@@ -1,0 +1,450 @@
+@{
+    ViewData["Title"] = "Activity Templates";
+    var productId = ViewBag.ProductId;
+    var productName = ViewBag.ProductName;
+    var companyId = ViewBag.CompanyId;
+    var companyName = ViewBag.CompanyName;
+    
+    var meddics = ViewBag.Meddics as List<CRM.Core.Models.ProductMeddicTemplate> ?? new List<CRM.Core.Models.ProductMeddicTemplate>();
+    var whyQuestions = ViewBag.WhyQuestions as List<CRM.Core.Models.ProductWhyQuestionTemplate> ?? new List<CRM.Core.Models.ProductWhyQuestionTemplate>();
+    var bants = ViewBag.Bants as List<CRM.Core.Models.ProductBantTemplate> ?? new List<CRM.Core.Models.ProductBantTemplate>();
+    var anums = ViewBag.Anums as List<CRM.Core.Models.ProductAnumTemplate> ?? new List<CRM.Core.Models.ProductAnumTemplate>();
+    var spinSellings = ViewBag.SpinSellings as List<CRM.Core.Models.ProductSpinSellingTemplate> ?? new List<CRM.Core.Models.ProductSpinSellingTemplate>();
+}
+
+<link rel="stylesheet" href="https://unpkg.com/@@phosphor-icons/web@@2.0.3/src/regular/style.css">
+<!-- Bootstrap Icons -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
+<!-- Toastr CSS -->
+<link href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.css" rel="stylesheet" />
+
+<style>
+    /* --- Global Theme (Black & White) --- */
+    .form-control:focus, .form-select:focus { 
+        box-shadow: none !important; 
+        border-color: #000 !important; 
+    }
+    .btn:focus, .btn:active { 
+        box-shadow: none !important; 
+        outline: none !important; 
+    }
+
+    .activity-page {
+        font-family: 'Poppins', sans-serif;
+        padding: 20px;
+    }
+    
+    .activity-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 20px;
+    }
+    
+    .activity-title {
+        font-size: 16px;
+        font-weight: 600;
+        color: #40424C;
+        margin: 0;
+    }
+    
+    .template-tabs {
+        display: flex;
+        gap: 16px;
+        margin-bottom: 24px;
+        border-bottom: 2px solid #e0e0e0;
+    }
+    
+    .template-tab {
+        padding: 12px 24px;
+        cursor: pointer;
+        font-size: 14px;
+        font-weight: 500;
+        color: #6c757d;
+        border-bottom: 3px solid transparent;
+        margin-bottom: -2px;
+        transition: all 0.3s;
+    }
+    
+    .template-tab.active {
+        color: #40424C;
+        border-bottom-color: #262626;
+    }
+    
+    .template-content {
+        display: none;
+    }
+    
+    .template-content.active {
+        display: block;
+    }
+    
+    .template-card {
+        background: #fff;
+        border: 1px solid #e0e0e0;
+        border-radius: 8px;
+        padding: 24px;
+        margin-bottom: 16px;
+    }
+    
+    .template-card-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 16px;
+    }
+    
+    .template-card-title {
+        font-size: 16px;
+        font-weight: 600;
+        color: #40424C;
+        cursor: pointer;
+        padding: 4px 8px;
+        border-radius: 4px;
+        transition: background-color 0.2s;
+    }
+    
+    .template-card-title:hover {
+        background-color: #f8f9fa;
+    }
+    
+    .template-card-title.editing {
+        background-color: #fff;
+        border: 1px solid #262626;
+        outline: none;
+    }
+    
+    .empty-state {
+        text-align: center;
+        padding: 60px 20px;
+        color: #6c757d;
+    }
+    
+    .empty-state i {
+        font-size: 48px;
+        margin-bottom: 16px;
+        opacity: 0.5;
+    }
+</style>
+
+<div class="activity-page">
+    @Html.AntiForgeryToken()
+
+    <!-- Header -->
+    <div class="activity-header">
+        <div style="display: flex; align-items: center; gap: 16px;">
+            <h2 class="activity-title">Activity Templates - @productName</h2>
+        </div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="template-tabs">
+        <div class="template-tab active" data-tab="meddic">Meddic</div>
+        <div class="template-tab" data-tab="why-question">Why Question</div>
+        <div class="template-tab" data-tab="bant">Bant</div>
+        <div class="template-tab" data-tab="anum">Anum</div>
+        <div class="template-tab" data-tab="spin">SPIN Selling</div>
+    </div>
+
+    <!-- Template Contents -->
+    @{
+        var templateData = new Dictionary<string, string>
+        {
+            { "Meddic", "meddic" },
+            { "WhyQuestion", "why-question" },
+            { "Bant", "bant" },
+            { "Anum", "anum" },
+            { "SpinSelling", "spin" }
+        };
+        
+        var templateNames = new Dictionary<string, string>
+        {
+            { "Meddic", "Meddic" },
+            { "WhyQuestion", "Why Question" },
+            { "Bant", "Bant" },
+            { "Anum", "Anum" },
+            { "SpinSelling", "SPIN Selling" }
+        };
+    }
+
+    
+    <!-- Meddic Content -->
+    <div class="template-content active" id="meddic-content">
+        @{
+            var allMeddicCategories = meddics
+                .GroupBy(m => m.Category ?? "Uncategorized")
+                .OrderBy(g => g.Min(m => m.SortOrder))
+                .Select(g => g.Key)
+                .ToList();
+        }
+        
+        @if (allMeddicCategories.Any())
+        {
+            @foreach (var category in allMeddicCategories)
+            {
+                <div class="template-card">
+                    <div class="template-card-header">
+                        <h3 class="template-card-title" 
+                            contenteditable="false" 
+                            data-original="@category"
+                            data-template="Meddic"
+                            ondblclick="enableEdit(this)"
+                            onblur="saveCategory(this)"
+                            onkeydown="handleCategoryKeydown(event, this)">@category</h3>
+                    </div>
+                </div>
+            }
+        }
+        else
+        {
+            <div class="empty-state">
+                <i class="ph ph-folder-notch-open"></i>
+                <p>No Meddic templates created yet</p>
+            </div>
+        }
+    </div>
+    
+    <!-- Why Question Content -->
+    <div class="template-content" id="why-question-content">
+        @{
+            var allWhyQuestionCategories = whyQuestions
+                .GroupBy(m => m.Category ?? "Uncategorized")
+                .OrderBy(g => g.Min(m => m.SortOrder))
+                .Select(g => g.Key)
+                .ToList();
+        }
+        
+        @foreach (var category in allWhyQuestionCategories)
+        {
+            <div class="template-card">
+                <div class="template-card-header">
+                    <h3 class="template-card-title" 
+                        contenteditable="false" 
+                        data-original="@category"
+                        data-template="WhyQuestion"
+                        ondblclick="enableEdit(this)"
+                        onblur="saveCategory(this)"
+                        onkeydown="handleCategoryKeydown(event, this)">@category</h3>
+                </div>
+            </div>
+        }
+    </div>
+    
+    <!-- Bant Content -->
+    <div class="template-content" id="bant-content">
+        @{
+            var allBantCategories = bants
+                .GroupBy(m => m.Category ?? "Uncategorized")
+                .OrderBy(g => g.Min(m => m.SortOrder))
+                .Select(g => g.Key)
+                .ToList();
+        }
+        
+        @if (allBantCategories.Any())
+        {
+            @foreach (var category in allBantCategories)
+            {
+                <div class="template-card">
+                    <div class="template-card-header">
+                        <h3 class="template-card-title" 
+                            contenteditable="false" 
+                            data-original="@category"
+                            data-template="Bant"
+                            ondblclick="enableEdit(this)"
+                            onblur="saveCategory(this)"
+                            onkeydown="handleCategoryKeydown(event, this)">@category</h3>
+                    </div>
+                </div>
+            }
+        }
+        else
+        {
+            <div class="empty-state">
+                <i class="ph ph-folder-notch-open"></i>
+                <p>No Bant templates created yet</p>
+            </div>
+        }
+    </div>
+
+    
+    <!-- Anum Content -->
+    <div class="template-content" id="anum-content">
+        @{
+            var allAnumCategories = anums
+                .GroupBy(m => m.Category ?? "Uncategorized")
+                .OrderBy(g => g.Min(m => m.SortOrder))
+                .Select(g => g.Key)
+                .ToList();
+        }
+        
+        @if (allAnumCategories.Any())
+        {
+            @foreach (var category in allAnumCategories)
+            {
+                <div class="template-card">
+                    <div class="template-card-header">
+                        <h3 class="template-card-title" 
+                            contenteditable="false" 
+                            data-original="@category"
+                            data-template="Anum"
+                            ondblclick="enableEdit(this)"
+                            onblur="saveCategory(this)"
+                            onkeydown="handleCategoryKeydown(event, this)">@category</h3>
+                    </div>
+                </div>
+            }
+        }
+        else
+        {
+            <div class="empty-state">
+                <i class="ph ph-folder-notch-open"></i>
+                <p>No Anum templates created yet</p>
+            </div>
+        }
+    </div>
+    
+    <!-- SPIN Selling Content -->
+    <div class="template-content" id="spin-content">
+        @{
+            var allSpinCategories = spinSellings
+                .GroupBy(m => m.Category ?? "Uncategorized")
+                .OrderBy(g => g.Min(m => m.SortOrder))
+                .Select(g => g.Key)
+                .ToList();
+        }
+        
+        @if (allSpinCategories.Any())
+        {
+            @foreach (var category in allSpinCategories)
+            {
+                <div class="template-card">
+                    <div class="template-card-header">
+                        <h3 class="template-card-title" 
+                            contenteditable="false" 
+                            data-original="@category"
+                            data-template="SpinSelling"
+                            ondblclick="enableEdit(this)"
+                            onblur="saveCategory(this)"
+                            onkeydown="handleCategoryKeydown(event, this)">@category</h3>
+                    </div>
+                </div>
+            }
+        }
+        else
+        {
+            <div class="empty-state">
+                <i class="ph ph-folder-notch-open"></i>
+                <p>No SPIN Selling templates created yet</p>
+            </div>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <!-- jQuery -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <!-- Toastr JS -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.js"></script>
+    
+    <script>
+        toastr.options = {
+            "closeButton": true,
+            "progressBar": true,
+            "positionClass": "toast-bottom-right",
+            "timeOut": "3000"
+        };
+        
+        @if (TempData["Success"] != null)
+        {
+            <text>toastr.success('@TempData["Success"]');</text>
+        }
+        
+        @if (TempData["Error"] != null)
+        {
+            <text>toastr.error('@TempData["Error"]');</text>
+        }
+        
+        var productId = '@productId';
+        
+        // Tab switching
+        document.querySelectorAll('.template-tab').forEach(tab => {
+            tab.addEventListener('click', function() {
+                document.querySelectorAll('.template-tab').forEach(t => t.classList.remove('active'));
+                document.querySelectorAll('.template-content').forEach(c => c.classList.remove('active'));
+                
+                this.classList.add('active');
+                document.getElementById(this.dataset.tab + '-content').classList.add('active');
+            });
+        });
+        
+        // Enable editing on double click
+        function enableEdit(element) {
+            element.setAttribute('contenteditable', 'true');
+            element.classList.add('editing');
+            element.focus();
+            
+            // Select all text
+            var range = document.createRange();
+            range.selectNodeContents(element);
+            var sel = window.getSelection();
+            sel.removeAllRanges();
+            sel.addRange(range);
+        }
+        
+        // Handle keyboard events during editing
+        function handleCategoryKeydown(event, element) {
+            if (event.key === 'Enter') {
+                event.preventDefault();
+                element.blur();
+            } else if (event.key === 'Escape') {
+                event.preventDefault();
+                element.textContent = element.getAttribute('data-original');
+                element.blur();
+            }
+        }
+        
+        // Save category name
+        function saveCategory(element) {
+            element.setAttribute('contenteditable', 'false');
+            element.classList.remove('editing');
+            
+            var newName = element.textContent.trim();
+            var originalName = element.getAttribute('data-original');
+            var templateType = element.getAttribute('data-template');
+            
+            if (newName === '' || newName === originalName) {
+                element.textContent = originalName;
+                return;
+            }
+            
+            // Send AJAX request to update category name
+            $.ajax({
+                url: '@Url.Action("UpdateCategoryName", "ActivityTemplate")',
+                type: 'POST',
+                headers: {
+                    'RequestVerificationToken': $('input[name="__RequestVerificationToken"]').val()
+                },
+                data: {
+                    productId: productId,
+                    templateType: templateType,
+                    oldCategoryName: originalName,
+                    newCategoryName: newName
+                },
+                success: function(response) {
+                    if (response.success) {
+                        toastr.success('Category name updated successfully!');
+                        element.setAttribute('data-original', newName);
+                    } else {
+                        toastr.error('Failed to update: ' + (response.message || 'Unknown error'));
+                        element.textContent = originalName;
+                    }
+                },
+                error: function(xhr, status, error) {
+                    console.error('Error updating category:', error);
+                    toastr.error('Failed to update category name');
+                    element.textContent = originalName;
+                }
+            });
+        }
+    </script>
+}

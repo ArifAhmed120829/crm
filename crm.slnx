@@ -1,0 +1,7 @@
+<Solution>
+  <Project Path="CRM.Application/CRM.Application.csproj" />
+  <Project Path="CRM.Core/CRM.Core.csproj" />
+  <Project Path="CRM.DataAccess/CRM.DataAccess.csproj" />
+
+
+</Solution>

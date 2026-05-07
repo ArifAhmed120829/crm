@@ -1,0 +1,1945 @@
+@{
+    ViewData["Title"] = "Manager Dashboard";
+    var userRole = ViewBag.UserRole as string ?? "CMO";
+    var roleLabel = userRole == "CSO" ? "CSO" : "CMO";
+}
+
+@Html.AntiForgeryToken()
+
+<link href="https://unpkg.com/tabulator-tables/dist/css/tabulator_bootstrap5.min.css" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+<link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+
+<style>
+    .form-control:focus, .form-select:focus { box-shadow: none !important; border-color: #000 !important; }
+    .btn:focus, .btn:active { box-shadow: none !important; outline: none !important; }
+
+    .crm-card { background:#fff; border-radius:8px; box-shadow:0 2px 5px rgba(0,0,0,0.05); padding:16px; margin-bottom:24px; }
+    .responsive-card-container { display:flex; flex-direction:column; overflow:hidden; }
+
+    /* Stat Cards */
+    .stat-card-white {
+        background:#fff; border-radius:8px; box-shadow:0 2px 5px rgba(0,0,0,0.05);
+        padding:24px; margin-bottom:24px; cursor:default;
+        transition:transform 0.2s, box-shadow 0.2s; border:1px solid #f1f5f9; height:100%;
+    }
+    .stat-card-white:hover { transform:translateY(-2px); box-shadow:0 4px 12px rgba(0,0,0,0.08); }
+    .stat-number { font-size:2.2rem; font-weight:700; margin:0; color:#111827; line-height:1.1; margin-bottom:6px; }
+    .stat-label  { font-size:0.85rem; color:#6b7280; font-weight:600; text-transform:uppercase; letter-spacing:0.5px; }
+    .stat-icon-box { width:44px; height:44px; border-radius:8px; background:#f8fafc; display:flex; align-items:center; justify-content:center; font-size:20px; color:#1e293b; flex-shrink:0; border:1px solid #e2e8f0; }
+
+    /* Page Header */
+    .page-header { margin-bottom:24px; }
+    .page-header h2 { font-weight:700; color:#111827; margin-bottom:6px; font-size:1.5rem; }
+    .page-header p  { color:#64748b; margin:0; font-size:0.9rem; }
+
+    /* Binance-style controls */
+    .binance-select { padding:6px 12px; border:1px solid #e2e8f0; border-radius:6px; background:#fff; color:#374151; font-size:13px; font-weight:500; cursor:pointer; outline:none; transition:all 0.2s; height:36px; }
+    .binance-select:hover  { border-color:#cbd5e1; background:#f8f9fa; }
+    .binance-select:focus  { border-color:#111827; }
+    .binance-icon-btn { padding:6px 10px; border:1px solid #e2e8f0; border-radius:6px; background:#fff; color:#475569; cursor:pointer; transition:all 0.2s; font-size:14px; display:inline-flex; align-items:center; justify-content:center; height:36px; min-width:36px; }
+    .binance-icon-btn:hover { background:#f8f9fa; border-color:#cbd5e1; }
+
+    /* Chart Toggle Buttons */
+    .chart-toggle-btn { padding:6px 12px; border:none; background:transparent; color:#475569; border-radius:4px; cursor:pointer; transition:all 0.2s; font-size:12px; font-weight:500; }
+    .chart-toggle-btn:hover  { background:#e2e8f0; }
+    .chart-toggle-btn.active { background:#111827; color:#fff; }
+
+    /* Filter Buttons */
+    .filter-btn { padding:6px 14px; border:1px solid #e2e8f0; background:#fff; color:#475569; border-radius:6px; cursor:pointer; transition:all 0.2s; font-size:13px; font-weight:500; }
+    .filter-btn:hover  { background:#f8f9fa; border-color:#cbd5e1; }
+    .filter-btn.active { background:#111827; color:#fff; border-color:#111827; }
+
+    /* Activity Type Filter Buttons */
+    .act-filter-btn { border:1px solid #e2e8f0; background:#fff; color:#374151; border-radius:8px; padding:5px 12px; font-size:12px; font-weight:600; cursor:pointer; display:inline-flex; align-items:center; gap:5px; transition:all 0.15s; }
+    .act-filter-btn.active { background:#111827; color:#fff; border-color:#111827; }
+    .act-filter-btn:hover:not(.active) { background:#f8f9fa; border-color:#cbd5e1; }
+
+    /* Activities */
+    .activities-scroll { overflow-y:auto; max-height:460px; scrollbar-width:thin; scrollbar-color:#e5e7eb transparent; margin:0 -16px; padding:0 16px; }
+    .activity-group-header { padding:8px 14px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:6px; font-weight:600; font-size:12px; color:#334155; margin-bottom:8px; display:flex; align-items:center; gap:8px; }
+    .activity-card-item { background:#fff; border:1px solid #e5e7eb; border-radius:8px; padding:14px 16px; margin-bottom:8px; transition:all 0.2s; cursor:pointer; }
+    .activity-card-item:hover { box-shadow:0 2px 8px rgba(0,0,0,0.06); border-color:#cbd5e1; }
+    .act-badge { padding:3px 8px; border-radius:4px; font-size:10px; font-weight:600; text-transform:uppercase; border:1px solid #e2e8f0; color:#475569; background:#f8fafc; }
+    .act-meeting  { border-color:#bbf7d0; background:#f0fdf4; color:#166534; }
+    .act-call     { border-color:#bfdbfe; background:#eff6ff; color:#1e40af; }
+    .act-task     { border-color:#e9d5ff; background:#faf5ff; color:#6b21a8; }
+    .act-location { border-color:#fecaca; background:#fef2f2; color:#991b1b; }
+    .act-email    { border-color:#fed7aa; background:#fff7ed; color:#9a3412; }
+
+    /* Team Member Cards */
+    .team-member-card { display:flex; align-items:center; gap:14px; padding:14px 16px; border:1px solid #e5e7eb; border-radius:8px; margin-bottom:8px; background:#fff; transition:box-shadow 0.2s; }
+    .team-member-card:hover { box-shadow:0 2px 8px rgba(0,0,0,0.05); }
+    .member-avatar { width:40px; height:40px; border-radius:50%; background:#f1f5f9; color:#0f172a; display:flex; align-items:center; justify-content:center; font-size:14px; font-weight:700; flex-shrink:0; border:1px solid #e2e8f0; }
+
+    /* Funnel */
+    .funnel-bar { height:28px; border-radius:4px; background:#111827; display:flex; align-items:center; padding:0 12px; color:#fff; font-size:12px; font-weight:600; white-space:nowrap; overflow:hidden; transition:width 0.6s ease; min-width:4px; }
+
+    /* Smart Alerts + Funnel Cards - Equal Height */
+    .smart-alerts-funnel-row {
+        align-items: stretch;
+    }
+    .smart-alerts-funnel-row .crm-card {
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+    }
+    .smart-alerts-funnel-row > [class*="col"] {
+        display: flex;
+        flex-direction: column;
+        max-height: 360px;
+    }
+    .col-alerts { flex: 0 0 60%; max-width: 60%; }
+    .col-funnel { flex: 0 0 40%; max-width: 40%; }
+    .smart-alerts-scroll { 
+        overflow-y: auto; 
+        flex: 1;
+        min-height: 0;
+        scrollbar-width: thin; 
+        scrollbar-color: #e5e7eb transparent; 
+        margin: 0 -16px; 
+        padding: 0 16px; 
+    }
+    .smart-alerts-scroll::-webkit-scrollbar {
+        width: 6px;
+    }
+    .smart-alerts-scroll::-webkit-scrollbar-track {
+        background: transparent;
+    }
+    .smart-alerts-scroll::-webkit-scrollbar-thumb {
+        background: #e5e7eb;
+        border-radius: 3px;
+    }
+    .smart-alerts-scroll::-webkit-scrollbar-thumb:hover {
+        background: #cbd5e1;
+    }
+    .smart-alert-card { display:flex; align-items:stretch; border:1px solid #e5e7eb; border-radius:6px; margin-bottom:6px; background:#fff; overflow:hidden; transition:box-shadow 0.2s; cursor:default; }
+    .smart-alert-card:hover { box-shadow:0 2px 8px rgba(0,0,0,0.06); }
+    .alert-severity-bar { width:3px; flex-shrink:0; }
+    .alert-severity-bar.warning  { background:#f59e0b; }
+    .alert-severity-bar.info     { background:#3b82f6; }
+    .alert-severity-bar.success  { background:#16a34a; }
+    .alert-severity-bar.danger   { background:#dc2626; }
+    .alert-body { padding:8px 12px; flex:1; min-width:0; }
+    .alert-header { display:flex; align-items:center; gap:6px; margin-bottom:2px; }
+    .alert-icon-wrap { width:22px; height:22px; border-radius:5px; display:flex; align-items:center; justify-content:center; flex-shrink:0; font-size:11px; }
+    .alert-icon-wrap.warning  { background:#fef3c7; color:#d97706; }
+    .alert-icon-wrap.info     { background:#dbeafe; color:#2563eb; }
+    .alert-icon-wrap.success  { background:#dcfce7; color:#16a34a; }
+    .alert-icon-wrap.danger   { background:#fee2e2; color:#dc2626; }
+    .alert-title  { font-weight:700; font-size:12px; color:#111827; flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .alert-time   { font-size:10px; color:#9ca3af; flex-shrink:0; white-space:nowrap; }
+    .alert-desc   { font-size:11px; color:#4b5563; margin-bottom:3px; line-height:1.35; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .alert-footer { display:flex; align-items:center; gap:6px; flex-wrap:nowrap; overflow:hidden; }
+    .alert-sdr-chip { display:inline-flex; align-items:center; gap:3px; padding:1px 6px; background:#f1f5f9; border:1px solid #e2e8f0; border-radius:20px; font-size:10px; color:#475569; font-weight:600; white-space:nowrap; }
+    .alert-lead-link { font-size:10px; color:#2563eb; text-decoration:none; padding:1px 6px; border:1px solid #bfdbfe; border-radius:20px; background:#eff6ff; font-weight:600; white-space:nowrap; }
+    .alert-lead-link:hover { background:#dbeafe; }
+    .alert-period-btn { padding:5px 12px; border:none; background:transparent; color:#475569; border-radius:4px; cursor:pointer; transition:all 0.2s; font-size:12px; font-weight:600; }
+    .alert-period-btn:hover  { background:#e2e8f0; }
+    .alert-period-btn.active { background:#111827; color:#fff; }
+
+    /* Tabulator */
+    #leadsTable { border:1px solid #e5e7eb !important; border-radius:8px; overflow:hidden; }
+    .tabulator { background-color:#fff !important; border:none !important; }
+    .tabulator-header { background-color:#fff !important; border-bottom:1px solid #e5e7eb !important; }
+    .tabulator-col { background-color:#fff !important; border-right:1px solid #e5e7eb !important; }
+    .tabulator-col:last-child { border-right:none !important; }
+    .tabulator-col-title { color:#1e293b !important; font-weight:600 !important; font-size:13px !important; padding:14px 10px !important; text-align:center; }
+    .tabulator-row { background-color:#fff !important; border-bottom:1px solid #e5e7eb !important; }
+    .tabulator-row:last-child { border-bottom:none !important; }
+    .tabulator-row:hover { background-color:#f8fafc !important; cursor:pointer; }
+    .tabulator-cell { border-right:1px solid #e5e7eb !important; padding:12px 10px !important; font-size:13px; color:#374151; vertical-align:middle; text-align:center; }
+    .tabulator-cell:last-child { border-right:none !important; }
+    .tabulator-footer { display:none !important; }
+    .stage-badge { display:inline-block; padding:3px 10px; border-radius:4px; font-size:11px; font-weight:600; background:#f1f5f9; color:#334155; border:1px solid #e2e8f0; }
+
+    /* Custom Pagination */
+    .custom-footer { display:flex; align-items:center; justify-content:center; padding:14px 0 0 0; background:#fff; }
+    .pagination-wrapper { display:flex; align-items:center; gap:12px; flex-wrap:wrap; justify-content:center; }
+    .page-size-selector { display:flex; align-items:center; gap:8px; font-size:12px; color:#64748b; }
+    .page-size-dropdown { border:1px solid #e5e7eb; border-radius:4px; padding:4px 8px; outline:none; color:#333; background:#fff; cursor:pointer; font-size:12px; }
+    .pagination-btn { border:none; background:transparent; padding:4px 10px; cursor:pointer; color:#6b7280; border-radius:4px; font-size:13px; transition:all 0.2s; font-weight:500; display:flex; align-items:center; justify-content:center; min-width:28px; }
+    .pagination-btn:hover  { background-color:#f1f5f9; color:#0f172a; }
+    .pagination-btn.active { background-color:#111827; color:#fff; }
+    .results-text { font-size:12px; color:#64748b; }
+
+    /* Binance Date Modal */
+    .binance-modal { position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:9999; display:flex; align-items:center; justify-content:center; }
+    .binance-modal-content { background:#fff; border-radius:12px; width:90%; max-width:380px; box-shadow:0 10px 40px rgba(0,0,0,0.2); }
+    .binance-modal-header { display:flex; justify-content:space-between; align-items:center; padding:16px 20px; border-bottom:1px solid #e5e7eb; }
+    .binance-modal-close { border:none; background:transparent; color:#6b7280; font-size:16px; cursor:pointer; padding:4px; display:flex; align-items:center; justify-content:center; border-radius:4px; transition:all 0.2s; }
+    .binance-modal-close:hover { background:#f3f4f6; color:#111827; }
+    .binance-modal-body { padding:20px; }
+    .binance-modal-footer { display:flex; justify-content:flex-end; gap:12px; padding:16px 20px; border-top:1px solid #e5e7eb; }
+    .binance-date-display { display:flex; align-items:center; gap:8px; padding:12px; border:1px solid #e5e7eb; border-radius:8px; margin-bottom:16px; background:#f9fafb; }
+    .binance-date-display input { flex:1; border:none; background:transparent; outline:none; font-size:13px; color:#111827; font-weight:500; text-align:center; width:100%; }
+    .binance-calendar { display:flex; justify-content:center; width:100%; }
+    .binance-calendar .flatpickr-calendar.inline { box-shadow:none !important; border:1px solid #e5e7eb; border-radius:8px; margin:0 auto; }
+    .binance-btn-secondary { padding:8px 20px; border:1px solid #e5e7eb; border-radius:6px; background:#fff; color:#374151; font-size:13px; font-weight:500; cursor:pointer; transition:all 0.2s; }
+    .binance-btn-secondary:hover { background:#f9fafb; }
+    .binance-btn-primary { padding:8px 20px; border:none; border-radius:6px; background:#111827; color:#fff; font-size:13px; font-weight:500; cursor:pointer; transition:all 0.2s; }
+    .binance-btn-primary:hover { background:#000; }
+    .binance-btn-add-range { width:100%; padding:8px 16px; border:1px solid #e5e7eb; border-radius:6px; background:#fff; color:#374151; font-size:13px; font-weight:500; cursor:pointer; transition:all 0.2s; display:flex; align-items:center; justify-content:center; gap:6px; margin-top:12px; }
+    .binance-btn-add-range:hover { background:#f9fafb; border-color:#cbd5e1; }
+    .selected-ranges-list { display:flex; flex-direction:column; gap:8px; max-height:160px; overflow-y:auto; }
+    .selected-range-item { display:flex; align-items:center; justify-content:space-between; padding:8px 12px; background:#f9fafb; border:1px solid #e5e7eb; border-radius:6px; font-size:13px; color:#374151; }
+    .selected-range-remove { border:none; background:transparent; color:#9ca3af; cursor:pointer; padding:2px 4px; border-radius:4px; transition:all 0.2s; font-size:15px; line-height:1; }
+    .selected-range-remove:hover { background:#e5e7eb; color:#ef4444; }
+
+    /* Flatpickr black theme */
+    .flatpickr-day.selected, .flatpickr-day.startRange, .flatpickr-day.endRange,
+    .flatpickr-day.selected:hover, .flatpickr-day.startRange:hover, .flatpickr-day.endRange:hover {
+        background:#000 !important; border-color:#000 !important; color:#fff !important;
+    }
+    .flatpickr-day.inRange { background:#e5e7eb !important; border-color:#e5e7eb !important; color:#000 !important; box-shadow:-5px 0 0 #e5e7eb, 5px 0 0 #e5e7eb !important; }
+    .flatpickr-day.today { border-color:#000 !important; }
+    .flatpickr-day:hover { background:#f3f4f6 !important; border-color:#e5e7eb !important; }
+
+    /* Activity Row Styles (from Index.cshtml) */
+    .activity-row-item { padding:12px 15px; border-bottom:1px solid #f1f5f9; transition:background 0.15s; cursor:pointer; }
+    .activity-row-item:hover { background:#f8fafc; }
+    .status-indicator-overdue { border-left:3px solid #dc2626; background:#fef2f2; }
+    .activity-bucket { margin-bottom:0; }
+    .bucket-header { position:sticky; top:0; z-index:10; }
+    .bucket-content { max-height:none; }
+    @@keyframes spin { from { transform:rotate(0deg); } to { transform:rotate(360deg); } }
+    .spin { animation:spin 1s linear infinite; }
+
+    .empty-state { text-align:center; padding:40px 20px; color:#94a3b8; }
+    .empty-state i { font-size:3rem; margin-bottom:12px; opacity:0.5; display:block; }
+
+    /* Team Activity Log */
+    .activity-log-scroll { overflow-y:auto; flex:1; min-height:0; scrollbar-width:thin; scrollbar-color:#e5e7eb transparent; margin:0 -16px; padding:0 16px; }
+    .activity-log-scroll::-webkit-scrollbar { width:6px; }
+    .activity-log-scroll::-webkit-scrollbar-track { background:transparent; }
+    .activity-log-scroll::-webkit-scrollbar-thumb { background:#e5e7eb; border-radius:3px; }
+    .activity-log-scroll::-webkit-scrollbar-thumb:hover { background:#cbd5e1; }
+    .activity-log-item { display:flex; align-items:center; gap:12px; padding:10px 12px; border:1px solid #e5e7eb; border-radius:8px; margin-bottom:6px; background:#fff; transition:box-shadow 0.15s; }
+    .activity-log-item:hover { box-shadow:0 2px 6px rgba(0,0,0,0.06); border-color:#cbd5e1; }
+    .log-icon-wrap { width:30px; height:30px; border-radius:7px; display:flex; align-items:center; justify-content:center; flex-shrink:0; font-size:13px; }
+    .log-icon-wrap.create { background:#dcfce7; color:#16a34a; }
+    .log-icon-wrap.update { background:#dbeafe; color:#2563eb; }
+    .log-icon-wrap.delete { background:#fee2e2; color:#dc2626; }
+    .log-icon-wrap.login  { background:#e0e7ff; color:#4338ca; }
+    .log-icon-wrap.view   { background:#f1f5f9; color:#475569; }
+    .log-content { flex:1; min-width:0; }
+    .log-actor  { font-weight:700; font-size:12px; color:#111827; }
+    .log-action { font-size:12px; color:#4b5563; }
+    .log-entity { font-size:11px; color:#9ca3af; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .log-time   { font-size:11px; color:#9ca3af; flex-shrink:0; white-space:nowrap; }
+    .log-period-btn { padding:5px 12px; border:none; background:transparent; color:#475569; border-radius:4px; cursor:pointer; transition:all 0.2s; font-size:12px; font-weight:600; }
+    .log-period-btn:hover  { background:#e2e8f0; }
+    .log-period-btn.active { background:#111827; color:#fff; }
+
+    /* Stale Leads Tracker */
+    .stale-leads-scroll { overflow-y:auto; flex:1; min-height:0; scrollbar-width:thin; scrollbar-color:#e5e7eb transparent; margin:0 -16px; padding:0 16px; }
+    .stale-leads-scroll::-webkit-scrollbar { width:6px; }
+    .stale-leads-scroll::-webkit-scrollbar-track { background:transparent; }
+    .stale-leads-scroll::-webkit-scrollbar-thumb { background:#e5e7eb; border-radius:3px; }
+    .stale-leads-scroll::-webkit-scrollbar-thumb:hover { background:#cbd5e1; }
+    .stale-lead-item { display:flex; align-items:center; gap:12px; padding:10px 12px; border:1px solid #e5e7eb; border-radius:8px; margin-bottom:6px; background:#fff; transition:box-shadow 0.15s; cursor:pointer; text-decoration:none; }
+    .stale-lead-item:hover { box-shadow:0 2px 6px rgba(0,0,0,0.06); border-color:#cbd5e1; text-decoration:none; }
+    .days-badge { display:inline-flex; align-items:center; justify-content:center; min-width:44px; padding:4px 8px; border-radius:6px; font-size:11px; font-weight:700; flex-shrink:0; white-space:nowrap; }
+    .days-badge.mild     { background:#fef9c3; color:#713f12; border:1px solid #fde68a; }
+    .days-badge.warn     { background:#fed7aa; color:#9a3412; border:1px solid #fdba74; }
+    .days-badge.critical { background:#fee2e2; color:#991b1b; border:1px solid #fca5a5; }
+    .stale-content { flex:1; min-width:0; }
+    .stale-lead-name   { font-weight:700; font-size:12px; color:#111827; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .stale-lead-meta   { font-size:11px; color:#6b7280; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .stale-stage-badge { font-size:10px; padding:2px 8px; border-radius:4px; background:#f1f5f9; color:#334155; border:1px solid #e2e8f0; flex-shrink:0; white-space:nowrap; }
+    .stale-days-btn { padding:5px 12px; border:none; background:transparent; color:#475569; border-radius:4px; cursor:pointer; transition:all 0.2s; font-size:12px; font-weight:600; }
+    .stale-days-btn:hover  { background:#e2e8f0; }
+    .stale-days-btn.active { background:#111827; color:#fff; }
+
+    /* Bottom cards row equal height */
+    .bottom-cards-row .crm-card { height:480px; display:flex; flex-direction:column; }
+
+    /* --- Full Width Container Breakout --- */
+    .full-width-breakout {
+        margin-left: calc(-50vw + 50%);
+        margin-right: calc(-50vw + 50%);
+        padding-left: 1.5rem;
+        padding-right: 1.5rem;
+    }
+
+    /* --- Responsive Design --- */
+    @@media (max-width: 1200px) {
+        .full-width-breakout {
+            padding-left: 1rem;
+            padding-right: 1rem;
+        }
+    }
+
+    @@media (max-width: 768px) {
+        .full-width-breakout {
+            padding-left: 0.75rem;
+            padding-right: 0.75rem;
+        }
+    }
+
+    @@media (max-width: 576px) {
+        .full-width-breakout {
+            margin-left: 0 !important;
+            margin-right: 0 !important;
+            padding-left: 4px !important;
+            padding-right: 4px !important;
+            width: 100% !important;
+        }
+    }
+</style>
+
+<div id="dashboardWrapper">
+<div class="full-width-breakout py-3">
+
+    <div class="mb-4">
+        <h4 style="margin-left: 20px;"><i class="bi bi-speedometer2 me-2" style="color:#111827;"></i>Manager Dashboard</h4>
+        <p style="margin-left: 20px; color:#64748b; font-size:0.9rem;">Team performance for <strong>@ViewBag.UserName</strong>
+            <span class="badge ms-1" style="background:#111827; color:#fff; font-size:11px;">@roleLabel</span>
+        </p>
+    </div>
+
+    <!-- Stat Cards -->
+    <div class="row g-3 mb-4" style="padding: 0 20px;">
+        <div class="col-6 col-md-4 col-lg-2">
+            <div class="stat-card-white">
+                <div class="d-flex justify-content-between align-items-start mb-3"><div class="stat-icon-box"><i class="bi bi-people"></i></div></div>
+                <div class="stat-number" id="statTeamSize">—</div><div class="stat-label">Team Size</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-4 col-lg-2">
+            <div class="stat-card-white">
+                <div class="d-flex justify-content-between align-items-start mb-3"><div class="stat-icon-box"><i class="bi bi-funnel"></i></div></div>
+                <div class="stat-number" id="statTotalLeads">—</div><div class="stat-label">Total Leads</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-4 col-lg-2">
+            <div class="stat-card-white">
+                <div class="d-flex justify-content-between align-items-start mb-3"><div class="stat-icon-box"><i class="bi bi-check-circle"></i></div></div>
+                <div class="stat-number" id="statActiveLeads">—</div><div class="stat-label">Active Leads</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-4 col-lg-2">
+            <div class="stat-card-white">
+                <div class="d-flex justify-content-between align-items-start mb-3"><div class="stat-icon-box"><i class="bi bi-trophy"></i></div></div>
+                <div class="stat-number" id="statClosedLeads">—</div><div class="stat-label">Closed Leads</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-4 col-lg-2">
+            <div class="stat-card-white">
+                <div class="d-flex justify-content-between align-items-start mb-3"><div class="stat-icon-box"><i class="bi bi-currency-dollar"></i></div></div>
+                <div class="stat-number" id="statRevenue">—</div><div class="stat-label">Total Revenue</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-4 col-lg-2">
+            <div class="stat-card-white">
+                <div class="d-flex justify-content-between align-items-start mb-3"><div class="stat-icon-box"><i class="bi bi-lightning"></i></div></div>
+                <div class="stat-number" id="statTodayActivities">—</div><div class="stat-label">Today Activities</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Chart Card -->
+    <div class="row g-4 mb-4" style="padding: 0 20px;">
+        <div class="col-12">
+            <div class="crm-card">
+                <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+                    <h5 class="mb-0" id="chartTitle" style="font-weight:600; color:#0f172a; white-space:nowrap; flex-shrink:0;">Team Lead Trends</h5>
+                    <div class="d-flex gap-2 flex-wrap align-items-center" style="flex:1; justify-content:flex-end; position:relative;">
+                        <!-- Chart type toggle (line/bar) -->
+                        <div style="display:flex; gap:4px; background:#f8fafc; border-radius:6px; padding:2px;">
+                            <button class="chart-toggle-btn" data-type="line" title="Line Chart"><i class="bi bi-graph-up"></i></button>
+                            <button class="chart-toggle-btn active" data-type="bar"  title="Bar Chart"><i class="bi bi-bar-chart-fill"></i></button>
+                        </div>
+                        <!-- Metric toggle (leads/amount) -->
+                        <div style="display:flex; gap:4px; background:#f8fafc; border-radius:6px; padding:2px;">
+                            <button class="chart-toggle-btn active" data-metric="leads"   title="Show Leads"><i class="bi bi-people-fill"></i></button>
+                            <button class="chart-toggle-btn"        data-metric="revenue" title="Show Amount"><i class="bi bi-currency-dollar"></i></button>
+                        </div>
+                        <!-- Date type toggle (Start/Created) -->
+                        <div style="display:flex; gap:4px; background:#f8fafc; border-radius:6px; padding:2px;">
+                            <button class="chart-toggle-btn active" data-date-type="start"   title="Start Date">Start</button>
+                            <button class="chart-toggle-btn"        data-date-type="created" title="Created Date">Created</button>
+                        </div>
+                        <!-- SDR Filter -->
+                        <select id="sdrSelect" class="binance-select" onchange="onSdrChange()" title="Filter by SDR">
+                            <option value="">All SDRs</option>
+                        </select>
+                        <!-- Status Filter -->
+                        <select id="statusFilter" class="binance-select" onchange="onStatusChange()" title="Filter by Status">
+                            <option value="">All Statuses</option>
+                        </select>
+                        <!-- Period buttons -->
+                        <div style="display:flex; gap:4px; background:#f8fafc; border-radius:6px; padding:2px;">
+                            <button class="chart-toggle-btn"        data-period="weekly"    title="Weekly">W</button>
+                            <button class="chart-toggle-btn active" data-period="monthly"   title="Monthly">M</button>
+                            <button class="chart-toggle-btn"        data-period="quarterly" title="Quarterly">Q</button>
+                            <button class="chart-toggle-btn"        data-period="yearly"    title="Yearly">Y</button>
+                            <button class="chart-toggle-btn" data-period="none" id="nonePeriodBtn" title="Show each range separately" style="display:none;">N</button>
+                        </div>
+                        <!-- Calendar button -->
+                        <button class="binance-icon-btn" id="openDateModal" title="Select Date Range"><i class="bi bi-calendar3"></i></button>
+                        <!-- Clear all filters button -->
+                        <button class="binance-icon-btn" id="clearAllFilters" title="Clear All Filters" style="display:none;"><i class="bi bi-x-circle"></i></button>
+                    </div>
+                </div>
+
+                <!-- Date Range Modal -->
+                <div class="binance-modal" id="dateRangeModal" style="display:none;">
+                    <div class="binance-modal-content">
+                        <div class="binance-modal-header">
+                            <h6 class="mb-0" style="font-weight:600; color:#111827; font-size:15px;">Select Date Range</h6>
+                            <button class="binance-modal-close" id="closeDateModal"><i class="bi bi-x-lg"></i></button>
+                        </div>
+                        <div class="binance-modal-body">
+                            <div class="binance-date-display">
+                                <input type="text" id="startDateDisplay" readonly placeholder="Start date">
+                                <i class="bi bi-arrow-right mx-2" style="color:#6b7280; flex-shrink:0;"></i>
+                                <input type="text" id="endDateDisplay"   readonly placeholder="End date">
+                                <i class="bi bi-calendar3" style="color:#6b7280; flex-shrink:0;"></i>
+                            </div>
+                            <div id="rangeCalendar" class="binance-calendar"></div>
+                            <button class="binance-btn-add-range" id="addRangeBtn">
+                                <i class="bi bi-plus-circle"></i> Add Range
+                            </button>
+                            <div id="selectedRangesContainer" style="margin-top:16px; display:none;">
+                                <div style="font-size:12px; color:#6b7280; font-weight:600; margin-bottom:8px;">SELECTED RANGES</div>
+                                <div id="selectedRangesList" class="selected-ranges-list"></div>
+                            </div>
+                        </div>
+                        <div class="binance-modal-footer">
+                            <button class="binance-btn-secondary" id="closeDateModalBtn">Close</button>
+                            <button class="binance-btn-primary"   id="confirmDateBtn">Confirm</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div style="height:1px; background:#e5e7eb; margin:0 -16px 16px -16px;"></div>
+                <div style="position:relative; height:400px;">
+                    <canvas id="mainChart"></canvas>
+                </div>
+                <div class="mt-3 text-center" style="font-size:13px; color:#6c757d;">
+                    <span id="chartSummary">Loading...</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Leads + Activities -->
+    <div class="row g-4 mb-4" style="padding: 0 20px;">
+
+        <!-- Leads Table -->
+        <div class="col-lg-8">
+            <div class="crm-card responsive-card-container h-100" style="border:1px solid #e5e7eb; margin-bottom:0;">
+                <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+                    <div class="d-flex align-items-center gap-3">
+                        <h5 class="mb-0" style="font-weight:600; color:#0f172a;">Team Leads</h5>
+                        <span id="leadsCount" style="font-size:13px; color:#6b7280;">0 leads</span>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <button class="filter-btn active" id="allLeadsBtn"    onclick="setLeadsFilter('all')">All</button>
+                        <button class="filter-btn"        id="activeLeadsBtn" onclick="setLeadsFilter('active')">Active</button>
+                        <button class="filter-btn"        id="closedLeadsBtn" onclick="setLeadsFilter('closed')">Closed</button>
+                    </div>
+                </div>
+                <div style="height:1px; background:#e5e7eb; margin:0 -16px 16px -16px;"></div>
+                <div id="leadsTable" style="flex-grow:1;"></div>
+                <div style="height:1px; background:#e5e7eb; margin:12px -16px 0 -16px;"></div>
+                <div class="custom-footer">
+                    <div class="pagination-wrapper">
+                        <div class="page-size-selector">
+                            Page Size:
+                            <select class="page-size-dropdown" id="pageSizeSelect">
+                                <option value="10" selected>10</option>
+                                <option value="20">20</option>
+                                <option value="50">50</option>
+                            </select>
+                        </div>
+                        <button class="pagination-btn" id="btnPrev"><i class="bi bi-caret-left-fill"></i></button>
+                        <div id="paginationNumbers" style="display:flex; gap:2px;"></div>
+                        <button class="pagination-btn" id="btnNext"><i class="bi bi-caret-right-fill"></i></button>
+                        <div class="results-text" id="resultsText">Results: 0 - 0 of 0</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Activities -->
+        <div class="col-lg-4">
+            <div class="crm-card responsive-card-container h-100" style="border:1px solid #e5e7eb; margin-bottom:0;">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 style="font-weight: 600; margin: 0;">Activities</h5>
+                    <span id="overdueBadge" class="badge bg-danger rounded-pill" style="font-size: 10px;">0 Overdue</span>
+                </div>
+                <div style="height:1px; background:#e5e7eb; margin:0 -16px 12px -16px;"></div>
+
+                <div class="mb-3">
+                    <select id="employeeFilter" class="form-select select2" style="width: 100%;" onchange="loadActivities()">
+                        <option value="">All Employees</option>
+                    </select>
+                </div>
+
+                <div class="mb-3" style="position:relative;">
+                    <input type="text" id="activityDatePicker" placeholder="Filter by date range" readonly
+                        style="width:100%; border:1px solid #e2e8f0; border-radius:8px; padding:7px 12px; font-size:13px; color:#374151; background:#fff; cursor:pointer; outline:none;">
+                </div>
+
+                <div class="d-flex gap-2 mb-3 flex-wrap" id="activityTypeButtons">
+                    <button class="act-filter-btn active" data-type="all" onclick="setActivityFilter('all', this)" title="All"
+                        style="border:1px solid #e2e8f0; background:#111827; color:#fff; border-radius:8px; padding:5px 12px; font-size:12px; font-weight:600; cursor:pointer; display:inline-flex; align-items:center; gap:5px; transition:all 0.15s;">
+                        <i class="bi bi-grid-fill"></i> All
+                    </button>
+                    <button class="act-filter-btn" data-type="meeting" onclick="setActivityFilter('meeting', this)" title="Meeting"
+                        style="border:1px solid #e2e8f0; background:#fff; color:#374151; border-radius:8px; padding:5px 12px; font-size:12px; font-weight:600; cursor:pointer; display:inline-flex; align-items:center; gap:5px; transition:all 0.15s;">
+                        <i class="bi bi-telephone-fill"></i> Meeting
+                    </button>
+                    <button class="act-filter-btn" data-type="call" onclick="setActivityFilter('call', this)" title="Call"
+                        style="border:1px solid #e2e8f0; background:#fff; color:#374151; border-radius:8px; padding:5px 12px; font-size:12px; font-weight:600; cursor:pointer; display:inline-flex; align-items:center; gap:5px; transition:all 0.15s;">
+                        <i class="bi bi-phone"></i> Call
+                    </button>
+                    <button class="act-filter-btn" data-type="task" onclick="setActivityFilter('task', this)" title="Task"
+                        style="border:1px solid #e2e8f0; background:#fff; color:#374151; border-radius:8px; padding:5px 12px; font-size:12px; font-weight:600; cursor:pointer; display:inline-flex; align-items:center; gap:5px; transition:all 0.15s;">
+                        <i class="bi bi-check2-square"></i> Task
+                    </button>
+                    <button class="act-filter-btn" data-type="location" onclick="setActivityFilter('location', this)" title="Location"
+                        style="border:1px solid #e2e8f0; background:#fff; color:#374151; border-radius:8px; padding:5px 12px; font-size:12px; font-weight:600; cursor:pointer; display:inline-flex; align-items:center; gap:5px; transition:all 0.15s;">
+                        <i class="bi bi-geo-alt-fill"></i> Location
+                    </button>
+                    <button class="act-filter-btn" data-type="email" onclick="setActivityFilter('email', this)" title="Email"
+                        style="border:1px solid #e2e8f0; background:#fff; color:#374151; border-radius:8px; padding:5px 12px; font-size:12px; font-weight:600; cursor:pointer; display:inline-flex; align-items:center; gap:5px; transition:all 0.15s;">
+                        <i class="bi bi-envelope-fill"></i> Email
+                    </button>
+                    <button class="act-filter-btn" data-type="participant" onclick="setActivityFilter('participant', this)" title="Participant Activities"
+                        style="border:1px solid #e2e8f0; background:#fff; color:#374151; border-radius:8px; padding:5px 12px; font-size:12px; font-weight:600; cursor:pointer; display:inline-flex; align-items:center; gap:5px; transition:all 0.15s;">
+                        <i class="bi bi-people-fill"></i> Participants
+                    </button>
+                </div>
+                <input type="hidden" id="activityTypeFilter" value="all">
+                <input type="hidden" id="activityDateFilter" value="all">
+
+                <div class="activities-scroll" id="activitiesContainer">
+                    <div class="text-center text-muted py-4" id="activitiesLoading">
+                        <div class="spinner-border spinner-border-sm me-2"></div> Loading...
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Smart Alerts + Funnel -->
+    <div class="row g-4 mb-4 smart-alerts-funnel-row" style="padding: 0 20px;">
+        <div class="col-alerts">
+            <div class="crm-card" style="border:1px solid #e5e7eb;">
+                <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
+                    <div class="d-flex align-items-center gap-2">
+                        <h5 class="mb-0" style="font-weight:600; color:#0f172a;">Smart Alerts</h5>
+                        <span id="alertCountBadge" class="badge" style="background:#111827; color:#fff; font-size:11px; padding:4px 9px; border-radius:20px;">0</span>
+                    </div>
+                    <div style="display:flex; gap:4px; background:#f8fafc; border-radius:6px; padding:2px;">
+                        <button class="alert-period-btn active" data-alert-period="daily"   title="Last 24 hours">D</button>
+                        <button class="alert-period-btn"        data-alert-period="weekly"  title="Last 7 days">W</button>
+                        <button class="alert-period-btn"        data-alert-period="monthly" title="Last 30 days">M</button>
+                    </div>
+                </div>
+                <div style="height:1px; background:#e5e7eb; margin:0 -16px 10px -16px;"></div>
+                <div id="smartAlertsContainer" class="smart-alerts-scroll">
+                    <div class="text-center text-muted py-4">
+                        <div class="spinner-border spinner-border-sm me-2"></div> Loading...
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-funnel">
+            <div class="crm-card" style="border:1px solid #e5e7eb;">
+                <div class="mb-3">
+                    <h5 class="mb-0" style="font-weight:600; color:#0f172a;">Team Funnel</h5>
+                </div>
+                <div style="height:1px; background:#e5e7eb; margin:0 -16px 16px -16px;"></div>
+                <div id="funnelContainer" style="padding-top:8px;">
+                    <div class="text-center text-muted py-3"><div class="spinner-border spinner-border-sm"></div></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Team Activity Log + Stale Leads Tracker -->
+    <div class="row g-4 mb-4 bottom-cards-row" style="padding: 0 20px;">
+
+        <!-- Team Activity Log -->
+        <div class="col-lg-6">
+            <div class="crm-card" style="border:1px solid #e5e7eb;">
+                <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+                    <div class="d-flex align-items-center gap-2">
+                        <h5 class="mb-0" style="font-weight:600; color:#0f172a;">Team Activity Log</h5>
+                        <span id="actLogCountBadge" class="badge" style="background:#111827; color:#fff; font-size:11px; padding:4px 9px; border-radius:20px;">0</span>
+                    </div>
+                    <div style="display:flex; gap:4px; background:#f8fafc; border-radius:6px; padding:2px;">
+                        <button class="log-period-btn active" data-log-period="daily"   title="Last 24 hours">D</button>
+                        <button class="log-period-btn"        data-log-period="weekly"  title="Last 7 days">W</button>
+                        <button class="log-period-btn"        data-log-period="monthly" title="Last 30 days">M</button>
+                    </div>
+                </div>
+                <div style="height:1px; background:#e5e7eb; margin:0 -16px 12px -16px;"></div>
+                <div id="teamActivityLogContainer" class="activity-log-scroll">
+                    <div class="text-center text-muted py-4">
+                        <div class="spinner-border spinner-border-sm me-2"></div> Loading...
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Stale Leads Tracker -->
+        <div class="col-lg-6">
+            <div class="crm-card" style="border:1px solid #e5e7eb;">
+                <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+                    <div class="d-flex align-items-center gap-2">
+                        <h5 class="mb-0" style="font-weight:600; color:#0f172a;">Stale Leads Tracker</h5>
+                        <span id="staleLeadsCountBadge" class="badge" style="background:#6b7280; color:#fff; font-size:11px; padding:4px 9px; border-radius:20px;">0</span>
+                    </div>
+                    <div style="display:flex; gap:4px; background:#f8fafc; border-radius:6px; padding:2px;">
+                        <button class="stale-days-btn active" data-stale-days="3"  title="Stuck 3+ days">3d</button>
+                        <button class="stale-days-btn"        data-stale-days="7"  title="Stuck 7+ days">7d</button>
+                        <button class="stale-days-btn"        data-stale-days="14" title="Stuck 14+ days">14d</button>
+                    </div>
+                </div>
+                <div style="height:1px; background:#e5e7eb; margin:0 -16px 12px -16px;"></div>
+                <div id="staleLeadsContainer" class="stale-leads-scroll">
+                    <div class="text-center text-muted py-4">
+                        <div class="spinner-border spinner-border-sm me-2"></div> Loading...
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+</div>
+
+<!-- Activity Detail Modal -->
+<div class="modal fade" id="activityDetailModal" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content" style="border-radius:12px; border:none; box-shadow:0 8px 32px rgba(0,0,0,0.18);">
+            <div class="modal-header border-0 pb-0">
+                <h5 class="modal-title fw-bold" id="activityModalTitle">Activity Detail</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body pt-2" id="activityModalBody">Loading…</div>
+        </div>
+    </div>
+</div>
+
+<script src="https://unpkg.com/tabulator-tables/dist/js/tabulator.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/moment/moment.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+
+<script>
+    // ── State ─────────────────────────────────────────────────────────────────
+    let leadsTable         = null;
+    let currentLeadsFilter = 'all';
+    let teamMembers        = [];
+    let currentAlertPeriod       = 'daily';
+    let currentActivityLogPeriod = 'daily';
+    let currentStaleDays         = 3;
+    let mainChart                = null;
+    let chartType       = 'bar';
+    let currentMetric   = 'leads';
+    let currentPeriod   = 'monthly';
+    let currentDateType = 'start';
+
+    // Date range state (mirrors Index.cshtml)
+    let customDateRanges  = [];   // confirmed ranges affecting chart + table
+    let multipleRanges    = [];   // staging area inside the modal
+    let selectedStartDate = null;
+    let selectedEndDate   = null;
+    let selectedChartPeriod = null; // set when user clicks a chart bar
+    let rangeCalendar     = null;
+
+    // Activity state (mirrors Index.cshtml)
+    const pipelineBaseUrl = '@Url.Action("Pipeline", "Lead")';
+    const _loadedThreads = new Set();
+    const _activityCommentSent = new Set();
+    const _activityLastSent = {};
+    let participantFilterActive = false;
+    let activityLoadTimeout;
+
+    // ── Init ──────────────────────────────────────────────────────────────────
+    document.addEventListener('DOMContentLoaded', function () {
+        loadTeamMembers();
+        loadStats();
+        initLeadsTable();
+        loadActivityEmployeeFilter();
+        restoreParticipantFilter();
+        loadActivities();
+        loadFunnel();
+        loadLeadStatuses();
+        initChartToggles();
+        initBinanceCalendar();
+        initDateModal();
+        initActivityDatePicker();
+        loadChartData();
+        initAlertPeriodToggles();
+        loadSmartAlerts();
+        initActivityLogPeriodToggles();
+        loadTeamActivityLog();
+        initStaleDaysToggles();
+        loadStaleLeads();
+
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape') {
+                if (document.getElementById('dateRangeModal').style.display !== 'none') {
+                    closeDateModal();
+                } else if (selectedChartPeriod) {
+                    resetChartSelection();
+                }
+            }
+        });
+    });
+
+    function refreshAll() {
+        loadStats();
+        if (leadsTable) leadsTable.setPage(1);
+        loadActivities();
+        loadFunnel();
+        loadChartData();
+    }
+
+    // ── Helpers ───────────────────────────────────────────────────────────────
+    function getSelectedSdrName() {
+        const sel = document.getElementById('sdrSelect');
+        if (!sel.value) return null;
+        return sel.options[sel.selectedIndex]?.dataset?.name || null;
+    }
+    function getSelectedSdrId() { return document.getElementById('sdrSelect').value || null; }
+    function getSelectedStatus() { return document.getElementById('statusFilter').value || null; }
+
+    // ── Team Members (SDR selector only) ─────────────────────────────────────
+    function loadTeamMembers() {
+        fetch('@Url.Action("GetManagerTeamMembers", "Dashboard")')
+            .then(r => r.json())
+            .then(data => {
+                if (!data.success) return;
+                teamMembers = data.data || [];
+                populateSdrSelector(teamMembers);
+            }).catch(() => {});
+    }
+
+    function populateSdrSelector(members) {
+        const sel = document.getElementById('sdrSelect');
+        while (sel.options.length > 1) sel.remove(1);
+        members.forEach(m => {
+            const opt = document.createElement('option');
+            opt.value = m.id;
+            opt.dataset.name = m.fullName;
+            opt.textContent = m.fullName;
+            sel.appendChild(opt);
+        });
+    }
+
+    // ── Stats ─────────────────────────────────────────────────────────────────
+    function loadStats() {
+        fetch('@Url.Action("GetManagerStats", "Dashboard")')
+            .then(r => r.json())
+            .then(data => {
+                if (!data.success) return;
+                document.getElementById('statTeamSize').textContent        = data.teamSize ?? 0;
+                document.getElementById('statTotalLeads').textContent      = data.totalLeads ?? 0;
+                document.getElementById('statActiveLeads').textContent     = data.activeLeads ?? 0;
+                document.getElementById('statClosedLeads').textContent     = data.closedLeads ?? 0;
+                document.getElementById('statTodayActivities').textContent = data.todayActivities ?? 0;
+                const rev = data.totalRevenue ?? 0;
+                document.getElementById('statRevenue').textContent = rev >= 1000000
+                    ? (rev / 1000000).toFixed(1) + 'M'
+                    : rev >= 1000 ? (rev / 1000).toFixed(1) + 'K' : rev.toLocaleString();
+            }).catch(() => {});
+    }
+
+    // ── Lead Statuses ─────────────────────────────────────────────────────────
+    function loadLeadStatuses() {
+        fetch('@Url.Action("GetAvailableLeadStatuses", "Dashboard")')
+            .then(r => r.json())
+            .then(data => {
+                const sel = document.getElementById('statusFilter');
+                (data.statuses || []).forEach(s => {
+                    const opt = document.createElement('option');
+                    opt.value = s; opt.textContent = s;
+                    sel.appendChild(opt);
+                });
+            }).catch(() => {});
+    }
+
+    // ── Filter Change Handlers ────────────────────────────────────────────────
+    function onSdrChange()    { updateClearButtonVisibility(); loadChartData(); loadLeadsTable(); loadActivities(); }
+    function onStatusChange() { updateClearButtonVisibility(); loadChartData(); loadLeadsTable(); }
+
+    // ── Chart Toggles ─────────────────────────────────────────────────────────
+    function initChartToggles() {
+        document.querySelectorAll('[data-type]').forEach(btn => {
+            btn.addEventListener('click', function () {
+                chartType = this.dataset.type;
+                document.querySelectorAll('[data-type]').forEach(b => b.classList.remove('active'));
+                this.classList.add('active');
+                loadChartData();
+            });
+        });
+
+        document.querySelectorAll('[data-metric]').forEach(btn => {
+            btn.addEventListener('click', function () {
+                currentMetric = this.dataset.metric;
+                document.querySelectorAll('[data-metric]').forEach(b => b.classList.remove('active'));
+                this.classList.add('active');
+                document.getElementById('chartTitle').textContent =
+                    currentMetric === 'leads' ? 'Team Lead Trends' : 'Team Amount Trends';
+                selectedChartPeriod = null;
+                loadChartData();
+            });
+        });
+
+        document.querySelectorAll('[data-date-type]').forEach(btn => {
+            btn.addEventListener('click', function () {
+                currentDateType = this.dataset.dateType;
+                document.querySelectorAll('[data-date-type]').forEach(b => b.classList.remove('active'));
+                this.classList.add('active');
+                updateClearButtonVisibility();
+                loadChartData();
+                loadLeadsTable();
+            });
+        });
+
+        document.querySelectorAll('[data-period]').forEach(btn => {
+            btn.addEventListener('click', function () {
+                currentPeriod = this.dataset.period;
+                document.querySelectorAll('[data-period]').forEach(b => b.classList.remove('active'));
+                this.classList.add('active');
+                selectedChartPeriod = null;
+                updateClearButtonVisibility();
+                loadChartData();
+                loadLeadsTable();
+            });
+        });
+    }
+
+    // ── Date Range Modal ──────────────────────────────────────────────────────
+    function initBinanceCalendar() {
+        rangeCalendar = flatpickr('#rangeCalendar', {
+            inline: true,
+            mode: 'range',
+            dateFormat: 'Y-m-d',
+            onChange: function (selectedDates) {
+                if (selectedDates.length === 2) {
+                    selectedStartDate = moment(selectedDates[0]).format('YYYY-MM-DD');
+                    selectedEndDate   = moment(selectedDates[1]).format('YYYY-MM-DD');
+                    document.getElementById('startDateDisplay').value = moment(selectedDates[0]).format('DD MMM YYYY');
+                    document.getElementById('endDateDisplay').value   = moment(selectedDates[1]).format('DD MMM YYYY');
+                } else if (selectedDates.length === 1) {
+                    document.getElementById('startDateDisplay').value = moment(selectedDates[0]).format('DD MMM YYYY');
+                    document.getElementById('endDateDisplay').value   = '';
+                }
+            }
+        });
+    }
+
+    function initDateModal() {
+        document.getElementById('openDateModal').addEventListener('click', function () {
+            document.getElementById('dateRangeModal').style.display = 'flex';
+        });
+
+        ['closeDateModal', 'closeDateModalBtn'].forEach(id => {
+            document.getElementById(id).addEventListener('click', closeDateModal);
+        });
+
+        document.getElementById('dateRangeModal').addEventListener('click', function (e) {
+            if (e.target === this) closeDateModal();
+        });
+
+        document.getElementById('addRangeBtn').addEventListener('click', function () {
+            if (selectedStartDate && selectedEndDate) {
+                multipleRanges.push({ start: selectedStartDate, end: selectedEndDate });
+                updateSelectedRangesDisplay();
+                selectedStartDate = null;
+                selectedEndDate   = null;
+                document.getElementById('startDateDisplay').value = '';
+                document.getElementById('endDateDisplay').value   = '';
+                rangeCalendar.clear();
+            }
+        });
+
+        document.getElementById('confirmDateBtn').addEventListener('click', function () {
+            if (selectedStartDate && selectedEndDate) {
+                multipleRanges.push({ start: selectedStartDate, end: selectedEndDate });
+            }
+            if (multipleRanges.length > 0) {
+                selectedChartPeriod = null;
+                customDateRanges = multipleRanges.slice();
+                updateNonePeriodButtonVisibility();
+                updateClearButtonVisibility();
+                loadChartData();
+                loadLeadsTable();
+            }
+            closeDateModal();
+        });
+
+        document.getElementById('clearAllFilters').addEventListener('click', resetAllFilters);
+    }
+
+    function closeDateModal() {
+        document.getElementById('dateRangeModal').style.display = 'none';
+        selectedStartDate = null;
+        selectedEndDate   = null;
+        document.getElementById('startDateDisplay').value = '';
+        document.getElementById('endDateDisplay').value   = '';
+    }
+
+    function updateSelectedRangesDisplay() {
+        const container = document.getElementById('selectedRangesContainer');
+        const list      = document.getElementById('selectedRangesList');
+        if (!multipleRanges.length) { container.style.display = 'none'; return; }
+        container.style.display = 'block';
+        list.innerHTML = multipleRanges.map((r, i) =>
+            `<div class="selected-range-item">
+                <span style="font-weight:500; flex:1;">${moment(r.start).format('DD MMM YYYY')} – ${moment(r.end).format('DD MMM YYYY')}</span>
+                <button class="selected-range-remove" onclick="removeRange(${i})"><i class="bi bi-x-lg"></i></button>
+            </div>`
+        ).join('');
+        updateNonePeriodButtonVisibility();
+    }
+
+    function removeRange(index) {
+        multipleRanges.splice(index, 1);
+        updateSelectedRangesDisplay();
+    }
+
+    function updateNonePeriodButtonVisibility() {
+        const btn = document.getElementById('nonePeriodBtn');
+        if (customDateRanges.length > 0 || multipleRanges.length > 0) {
+            btn.style.display = '';
+        } else {
+            btn.style.display = 'none';
+            if (currentPeriod === 'none') {
+                currentPeriod = 'monthly';
+                document.querySelectorAll('[data-period]').forEach(b => b.classList.remove('active'));
+                document.querySelector('[data-period="monthly"]').classList.add('active');
+            }
+        }
+    }
+
+    function updateClearButtonVisibility() {
+        const hasEmp    = !!document.getElementById('sdrSelect').value;
+        const hasStatus = !!document.getElementById('statusFilter').value;
+        const hasDate   = customDateRanges.length > 0 || selectedChartPeriod !== null;
+        const hasNonDefaultPeriod   = currentPeriod   !== 'monthly';
+        const hasNonDefaultDateType = currentDateType !== 'start';
+        const show = hasEmp || hasStatus || hasDate || hasNonDefaultPeriod || hasNonDefaultDateType;
+        document.getElementById('clearAllFilters').style.display = show ? '' : 'none';
+    }
+
+    function resetAllFilters() {
+        document.getElementById('sdrSelect').value    = '';
+        document.getElementById('statusFilter').value = '';
+        currentDateType = 'start';
+        currentPeriod   = 'monthly';
+        customDateRanges  = [];
+        multipleRanges    = [];
+        selectedChartPeriod = null;
+        selectedStartDate   = null;
+        selectedEndDate     = null;
+
+        document.querySelectorAll('[data-date-type]').forEach(b => b.classList.remove('active'));
+        document.querySelector('[data-date-type="start"]').classList.add('active');
+        document.querySelectorAll('[data-period]').forEach(b => b.classList.remove('active'));
+        document.querySelector('[data-period="monthly"]').classList.add('active');
+        updateNonePeriodButtonVisibility();
+        updateClearButtonVisibility();
+        loadChartData();
+        loadLeadsTable();
+        loadActivities();
+    }
+
+    // ── Chart Bar Click → leads table date filter ─────────────────────────────
+    function handleChartClick(label) {
+        let start = null, end = null;
+        const pipeMatch = label.match(/^(\d{4}-\d{2}-\d{2})\|(\d{4}-\d{2}-\d{2})\|/);
+        if (pipeMatch) { start = pipeMatch[1]; end = pipeMatch[2]; }
+        else {
+            const mMonth = label.match(/^([A-Za-z]+ \d{4})$/);
+            const mQ     = label.match(/^Q(\d) (\d{4})$/);
+            const mYear  = label.match(/^(\d{4})$/);
+            if (mMonth) {
+                const d = moment(label, 'MMM YYYY');
+                start = d.startOf('month').format('YYYY-MM-DD');
+                end   = d.endOf('month').format('YYYY-MM-DD');
+            } else if (mQ) {
+                const qStart = moment(`${mQ[2]}-${(parseInt(mQ[1]) - 1) * 3 + 1}-01`);
+                start = qStart.format('YYYY-MM-DD');
+                end   = qStart.endOf('quarter').format('YYYY-MM-DD');
+            } else if (mYear) {
+                start = `${mYear[1]}-01-01`;
+                end   = `${mYear[1]}-12-31`;
+            }
+        }
+        if (start && end) {
+            if (customDateRanges.length > 0) {
+                const intersected = customDateRanges
+                    .map(r => ({ start: r.start > start ? r.start : start, end: r.end < end ? r.end : end }))
+                    .filter(r => r.start <= r.end);
+                selectedChartPeriod = intersected.length > 0 ? { start, end, ranges: intersected } : null;
+            } else {
+                selectedChartPeriod = { start, end };
+            }
+            updateClearButtonVisibility();
+            loadLeadsTable();
+        }
+    }
+
+    function resetChartSelection() {
+        selectedChartPeriod = null;
+        updateClearButtonVisibility();
+        loadLeadsTable();
+    }
+
+    // ── Chart Data ────────────────────────────────────────────────────────────
+    function loadChartData() { currentMetric === 'leads' ? loadLeadChart() : loadRevenueChart(); }
+
+    function buildChartUrl(base) {
+        const effectivePeriod = (currentPeriod === 'none' && customDateRanges.length === 0) ? 'monthly' : currentPeriod;
+        let url = base + '?period=' + effectivePeriod + '&dateType=' + encodeURIComponent(currentDateType);
+        const emp    = getSelectedSdrName();
+        const status = getSelectedStatus();
+        if (emp)    url += '&employee='   + encodeURIComponent(emp);
+        if (status) url += '&leadStatus=' + encodeURIComponent(status);
+        if (customDateRanges.length > 0)
+            url += '&customRanges=' + encodeURIComponent(JSON.stringify(customDateRanges.map(r => ({ start: r.start, end: r.end }))));
+        return url;
+    }
+
+    function loadLeadChart() {
+        const url = buildChartUrl('@Url.Action("GetManagerLeadStats", "Dashboard")');
+        fetch(url)
+            .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+            .then(data => {
+                renderChart(data.labels || [], data.data || [], 'Number of Leads');
+                const total = (data.data || []).reduce((a, b) => a + b, 0);
+                document.getElementById('chartSummary').innerHTML = `Total Leads: <strong>${total}</strong>`;
+            })
+            .catch(() => { document.getElementById('chartSummary').textContent = 'Error loading chart data'; });
+    }
+
+    function loadRevenueChart() {
+        const url = buildChartUrl('@Url.Action("GetManagerAmountStats", "Dashboard")');
+        fetch(url)
+            .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+            .then(data => {
+                const status = getSelectedStatus();
+                const statusLabel = status ? `Amount — ${status}` : 'Amount (All Statuses)';
+                renderChart(data.labels || [], data.amounts || [], statusLabel);
+                const total = (data.amounts || []).reduce((a, b) => a + b, 0);
+                const leads = (data.leadCounts || []).reduce((a, b) => a + b, 0);
+                document.getElementById('chartSummary').innerHTML =
+                    `Total Amount: <strong>${total.toLocaleString()}</strong> | Leads: <strong>${leads}</strong>`;
+            })
+            .catch(() => { document.getElementById('chartSummary').textContent = 'Error loading chart data'; });
+    }
+
+    function renderChart(labels, data, label) {
+        const ctx = document.getElementById('mainChart').getContext('2d');
+        if (mainChart) mainChart.destroy();
+        const isRevenue = label.includes('Amount') || label.includes('Revenue');
+
+        // Strip pipe-encoded date prefix from weekly labels
+        const displayLabels = labels.map(l => {
+            const m = l.match(/^\d{4}-\d{2}-\d{2}\|\d{4}-\d{2}-\d{2}\|(.+)$/);
+            return m ? m[1] : l;
+        });
+
+        mainChart = new Chart(ctx, {
+            type: chartType,
+            data: {
+                labels: displayLabels,
+                datasets: [{
+                    label,
+                    data,
+                    borderColor: '#000',
+                    backgroundColor: chartType === 'bar' ? 'rgba(0,0,0,0.8)' : 'rgba(0,0,0,0.1)',
+                    borderWidth: 2,
+                    tension: 0.4,
+                    fill: chartType === 'line',
+                    pointBackgroundColor: '#000',
+                    pointBorderColor: '#fff',
+                    pointBorderWidth: 2,
+                    pointRadius: chartType === 'line' ? 4 : 0,
+                    pointHoverRadius: chartType === 'line' ? 6 : 0
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                onClick: (event, activeElements) => {
+                    if (activeElements.length > 0) {
+                        handleChartClick(labels[activeElements[0].index]);
+                    } else {
+                        resetChartSelection();
+                    }
+                },
+                plugins: {
+                    legend: { display: true, position: 'top', labels: { color: '#374151', font: { size: 12, weight: '500' } } },
+                    tooltip: {
+                        backgroundColor: '#000', titleColor: '#fff', bodyColor: '#fff',
+                        borderColor: '#000', borderWidth: 1, padding: 12, displayColors: false,
+                        callbacks: {
+                            label: function (ctx) {
+                                return isRevenue
+                                    ? `${ctx.dataset.label}: ${ctx.parsed.y.toLocaleString()}`
+                                    : `Leads: ${ctx.parsed.y}`;
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            color: '#374151', font: { size: 11 }, precision: 0,
+                            callback: function (v) {
+                                if (isRevenue && v >= 1000000) return (v / 1000000).toFixed(1) + 'M';
+                                if (isRevenue && v >= 1000)    return (v / 1000).toFixed(0) + 'K';
+                                return v;
+                            }
+                        },
+                        grid: { color: '#e5e7eb', drawBorder: false }
+                    },
+                    x: {
+                        ticks: { color: '#374151', font: { size: 11 } },
+                        grid: { display: false, drawBorder: false }
+                    }
+                }
+            }
+        });
+    }
+
+    // ── Leads Table ───────────────────────────────────────────────────────────
+    function setLeadsFilter(filter) {
+        currentLeadsFilter = filter;
+        document.querySelectorAll('#allLeadsBtn, #activeLeadsBtn, #closedLeadsBtn').forEach(b => b.classList.remove('active'));
+        document.getElementById(filter + 'LeadsBtn').classList.add('active');
+        if (leadsTable) leadsTable.setPage(1);
+    }
+
+    function initLeadsTable() {
+        leadsTable = new Tabulator('#leadsTable', {
+            layout: 'fitColumns',
+            pagination: true,
+            paginationMode: 'remote',
+            paginationSize: 10,
+            ajaxURL: '@Url.Action("GetManagerLeads", "Dashboard")',
+            ajaxConfig: 'GET',
+            ajaxURLGenerator: function (url, config, params) {
+                const qp = new URLSearchParams();
+                qp.append('page', params.page || 1);
+                qp.append('size', params.size || 10);
+                const emp    = getSelectedSdrName();
+                const status = getSelectedStatus();
+                if (emp)    qp.append('employee',   emp);
+                if (status) qp.append('leadStatus', status);
+                qp.append('dateType', currentDateType);
+
+                // Date filtering: bar-click takes priority over custom ranges
+                if (selectedChartPeriod) {
+                    if (selectedChartPeriod.ranges) {
+                        qp.append('customRanges', JSON.stringify(selectedChartPeriod.ranges));
+                    } else {
+                        qp.append('startDate', selectedChartPeriod.start);
+                        qp.append('endDate',   selectedChartPeriod.end);
+                    }
+                } else if (customDateRanges.length > 0) {
+                    qp.append('customRanges', JSON.stringify(customDateRanges.map(r => ({ start: r.start, end: r.end }))));
+                }
+                return url + '?' + qp.toString();
+            },
+            ajaxResponse: function (url, params, response) {
+                const total = response.total || 0;
+                document.getElementById('leadsCount').textContent = total + ' lead' + (total !== 1 ? 's' : '');
+                let data = response.data || [];
+                if (currentLeadsFilter === 'active') {
+                    data = data.filter(l => !l.leadStatus.toLowerCase().includes('closed'));
+                } else if (currentLeadsFilter === 'closed') {
+                    data = data.filter(l => l.leadStatus.toLowerCase().includes('closed'));
+                }
+                return { data, last_page: response.last_page, total: response.total, current_page: response.current_page, per_page: response.per_page };
+            },
+            columns: [
+                { title: '#', field: 'no', width: 80,
+                  formatter: 'link', formatterParams: { labelField: 'no', url: cell => '/crm/Lead/Pipeline/' + cell.getRow().getData().id, target: '_blank' } },
+                { title: 'Company',  field: 'company',     minWidth: 120, formatter: 'textarea' },
+                { title: 'Product',  field: 'productName', minWidth: 100, formatter: 'textarea' },
+                { title: 'Amount',   field: 'amount',      width: 95,
+                  formatter: function (cell) {
+                      const v = cell.getValue();
+                      if (v && v > 0) return `<span style="font-weight:500;">${v.toLocaleString()}</span>`;
+                      return '<span style="color:#9ca3af;">—</span>';
+                  }},
+                { title: 'Stage', field: 'leadStatus', minWidth: 130,
+                  formatter: function (cell) {
+                      const v = cell.getValue() || 'No Stage';
+                      const isWin  = v.toLowerCase().includes('win');
+                      const isLost = v.toLowerCase().includes('lost') || v.toLowerCase().includes('lose');
+                      const bg    = isWin ? '#e8f5e9' : isLost ? '#fce4ec' : '#f3f4f6';
+                      const color = isWin ? '#2e7d32' : isLost ? '#c62828' : '#374151';
+                      return `<span class="stage-badge" style="background:${bg}; color:${color};">${v}</span>`;
+                  }},
+                { title: 'SDR',        field: 'leadAssigned', minWidth: 110 },
+                { title: 'Start Date', field: 'startDate',    width: 110,
+                  formatter: function (cell) {
+                      const v = cell.getValue();
+                      return v ? moment(v).format('DD MMM YYYY') : '—';
+                  }},
+            ],
+            rowClick: function (e, row) { window.open('/crm/Lead/Pipeline/' + row.getData().id, '_blank'); },
+            placeholder: `<div class="empty-state"><i class="bi bi-inbox"></i><h6>No Leads Found</h6></div>`,
+        });
+
+        leadsTable.on('pageLoaded', updatePagination);
+        document.getElementById('pageSizeSelect').addEventListener('change', function () { leadsTable.setPageSize(parseInt(this.value)); });
+        document.getElementById('btnPrev').addEventListener('click', function () { leadsTable.previousPage(); });
+        document.getElementById('btnNext').addEventListener('click', function () { leadsTable.nextPage(); });
+    }
+
+    function updatePagination() {
+        const maxPage  = leadsTable.getPageMax() || 1;
+        const currPage = leadsTable.getPage() || 1;
+        let startPage = Math.max(1, currPage - 1);
+        let endPage   = Math.min(maxPage, startPage + 3);
+        if (endPage - startPage < 3 && startPage > 1) startPage = Math.max(1, endPage - 3);
+
+        let html = '';
+        for (let i = startPage; i <= endPage; i++) {
+            html += i === currPage
+                ? `<button class="pagination-btn active">${i}</button>`
+                : `<button class="pagination-btn page-num" data-page="${i}">${i}</button>`;
+        }
+        if (endPage < maxPage) html += `<button class="pagination-btn page-num" data-page="${maxPage}">Last</button>`;
+        document.getElementById('paginationNumbers').innerHTML = html;
+        document.querySelectorAll('.page-num').forEach(btn => {
+            btn.addEventListener('click', function () { leadsTable.setPage(parseInt(this.dataset.page)); });
+        });
+
+        const pageSize = leadsTable.getPageSize();
+        const total    = leadsTable.getDataCount('active');
+        const start    = total === 0 ? 0 : ((currPage - 1) * pageSize) + 1;
+        const end      = Math.min(start + pageSize - 1, total);
+        document.getElementById('resultsText').textContent = `Results: ${start} - ${end} of ${total}`;
+    }
+
+    function loadLeadsTable() { if (leadsTable) leadsTable.setPage(1); }
+
+    // ── Activity Employee Filter (Select2 dropdown for team SDRs) ──────────
+    function loadActivityEmployeeFilter() {
+        $.ajax({
+            url: '@Url.Action("GetManagerTeamMembers", "Dashboard")',
+            type: 'GET',
+            success: function(res) {
+                if (res.success && res.data) {
+                    const select = $('#employeeFilter');
+                    const isInitialized = select.hasClass('select2-hidden-accessible');
+                    if (isInitialized) select.select2('destroy');
+                    select.empty();
+                    select.append('<option value="">All Employees</option>');
+                    res.data.forEach(function(u) {
+                        select.append('<option value="' + u.id + '">' + u.fullName + '</option>');
+                    });
+                    select.select2({ placeholder: 'All Employees', allowClear: true, width: '100%' });
+                }
+            }
+        });
+    }
+
+    // ── Activity Date Picker ──────────────────────────────────────────────────
+    function initActivityDatePicker() {
+        flatpickr('#activityDatePicker', {
+            mode: 'range',
+            dateFormat: 'Y-m-d',
+            allowInput: false,
+            appendTo: document.body,
+            onChange: function (selectedDates) {
+                if (selectedDates.length === 2) {
+                    const s = moment(selectedDates[0]).format('YYYY-MM-DD');
+                    const e = moment(selectedDates[1]).format('YYYY-MM-DD');
+                    $('#activityDateFilter').val(s + ' to ' + e);
+                } else if (selectedDates.length === 1) {
+                    $('#activityDateFilter').val(moment(selectedDates[0]).format('YYYY-MM-DD'));
+                } else {
+                    $('#activityDateFilter').val('all');
+                }
+                loadActivities();
+            },
+            onReady: function (_, __, instance) {
+                const clearBtn = document.createElement('button');
+                clearBtn.textContent = '×';
+                clearBtn.style.cssText = 'position:absolute; right:8px; top:50%; transform:translateY(-50%); background:none; border:none; font-size:16px; color:#9ca3af; cursor:pointer; line-height:1; padding:0; z-index:10;';
+                clearBtn.title = 'Clear date filter';
+                clearBtn.onclick = function (ev) {
+                    ev.stopPropagation();
+                    instance.clear();
+                    $('#activityDateFilter').val('all');
+                    loadActivities();
+                };
+                instance.element.parentElement.style.position = 'relative';
+                instance.element.parentElement.appendChild(clearBtn);
+            }
+        });
+    }
+
+    // ── Activity Filter ───────────────────────────────────────────────────────
+    function setActivityFilter(type, btn) {
+        if (type === 'participant') {
+            participantFilterActive = !participantFilterActive;
+            btn.style.background = participantFilterActive ? '#111827' : '#fff';
+            btn.style.color = participantFilterActive ? '#fff' : '#374151';
+            btn.style.borderColor = participantFilterActive ? '#111827' : '#e2e8f0';
+            sessionStorage.setItem('mgrParticipantFilterActive', participantFilterActive);
+        } else {
+            document.querySelectorAll('.act-filter-btn:not([data-type="participant"])').forEach(b => {
+                b.style.background = '#fff'; b.style.color = '#374151'; b.style.borderColor = '#e2e8f0';
+            });
+            btn.style.background = '#111827'; btn.style.color = '#fff'; btn.style.borderColor = '#111827';
+            $('#activityTypeFilter').val(type);
+        }
+        loadActivities();
+    }
+
+    function restoreParticipantFilter() {
+        if (sessionStorage.getItem('mgrParticipantFilterActive') === 'true') {
+            participantFilterActive = true;
+            const participantBtn = document.querySelector('.act-filter-btn[data-type="participant"]');
+            if (participantBtn) {
+                participantBtn.style.background = '#111827';
+                participantBtn.style.color = '#fff';
+                participantBtn.style.borderColor = '#111827';
+            }
+        }
+    }
+
+    // ── Activities (Index.cshtml-style bucket rendering) ──────────────────────
+    function loadActivities() {
+        clearTimeout(activityLoadTimeout);
+        activityLoadTimeout = setTimeout(_loadActivitiesImpl, 150);
+    }
+
+    function _loadActivitiesImpl() {
+        const typeFilter = $('#activityTypeFilter').val() || 'all';
+        const dateFilter = $('#activityDateFilter').val() || 'all';
+        const employeeFilter = $('#employeeFilter').val() || '';
+
+        $('#activitiesContainer').html('<div class="text-center py-5"><div class="spinner-border text-primary" role="status"></div></div>');
+
+        $.ajax({
+            url: '@Url.Action("GetManagerActivities", "Dashboard")',
+            data: { type: typeFilter, dateFilter: dateFilter, employeeId: employeeFilter },
+            type: 'GET',
+            success: function (res) {
+                if (!res.success && !res.groups) return;
+
+                // Client-side participant filter
+                if (participantFilterActive && res.groups) {
+                    let overdueCount = 0;
+                    res.groups = res.groups.map(group => {
+                        const filtered = group.items.filter(item => item.isParticipant === true || (item.participants && item.participants.length > 0));
+                        filtered.forEach(a => { if (a.status === 'Overdue') overdueCount++; });
+                        return { ...group, items: filtered, count: filtered.length };
+                    }).filter(group => group.count > 0);
+                    if (res.summary) res.summary.overdueCount = overdueCount;
+                }
+
+                const overdueCount = res.summary ? res.summary.overdueCount : 0;
+                $('#overdueBadge').text(`${overdueCount} Overdue`);
+
+                let html = '';
+                if (!res.groups || res.groups.length === 0) {
+                    html = '<div class="text-center py-5 text-muted">No activities found</div>';
+                } else {
+                    res.groups.forEach(group => {
+                        const isOverdue = group.groupName === 'Due Activities' || group.groupName === 'Overdue';
+                        const isToday = group.groupName === 'Today';
+                        const shouldExpand = isOverdue || isToday;
+                        const hasExpandOption = group.count > 3;
+
+                        html += `
+                            <div class="activity-bucket" style="border-bottom: 1px solid #f1f5f9;">
+                                <div class="bucket-header d-flex justify-content-between align-items-center"
+                                     style="position: sticky; top: 0; z-index: 10; cursor: pointer; background: ${isOverdue ? '#fef2f2' : '#f8fafc'}; color: ${isOverdue ? '#dc2626' : '#64748b'}; padding: 8px 15px; border-bottom: 1px solid #e2e8f0; font-size: 12px; font-weight: 600;">
+                                    <div onclick="toggleBucketWithIcon(this)" style="flex-grow: 1;">
+                                        <i class="bi bi-caret-${shouldExpand ? 'down' : 'right'}-fill me-1"></i>
+                                        ${group.groupName} (${group.count})
+                                    </div>
+                                    ${hasExpandOption ? `<span onclick="toggleExpandAll(this, event)" style="font-size: 11px; cursor: pointer; text-decoration: underline;">Expand all</span>` : ''}
+                                </div>
+                                <div class="bucket-content" style="display: ${shouldExpand ? 'block' : 'none'};">
+                                    ${group.count === 0 ? '<div class="text-center py-3 text-muted" style="font-size: 12px;">No activities available</div>' : ''}
+                                    ${group.items.map((item, idx) => {
+                                        let updatedInfoHTML = '';
+                                        if (item.updatedByName || item.dateUpdated) {
+                                            let updatedTime = '';
+                                            if (item.dateUpdated) {
+                                                const dt = new Date(item.dateUpdated);
+                                                if (!isNaN(dt.getTime())) {
+                                                    const datePart = dt.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Asia/Dhaka' });
+                                                    const timePart = dt.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'Asia/Dhaka' });
+                                                    updatedTime = datePart + ', ' + timePart;
+                                                }
+                                            }
+                                            const updatedBy = item.updatedByName || '';
+                                            if (updatedBy && updatedTime) {
+                                                updatedInfoHTML = '<div style="padding:2px 0 4px 0; display:flex; align-items:center; gap:4px; font-size:11px; color:#94a3b8; margin-top:4px;"><i class="bi bi-clock-history" style="font-size:10px;"></i><span>Updated ' + updatedTime + ' by <strong style="color:#64748b;">' + updatedBy + '</strong></span></div>';
+                                            } else if (updatedTime) {
+                                                updatedInfoHTML = '<div style="padding:2px 0 4px 0; display:flex; align-items:center; gap:4px; font-size:11px; color:#94a3b8; margin-top:4px;"><i class="bi bi-clock-history" style="font-size:10px;"></i><span>Updated ' + updatedTime + '</span></div>';
+                                            }
+                                        }
+                                        const commentBadge = item.commentCount > 0 ? item.commentCount : '';
+                                        return `
+                                        <div class="activity-row-item ${item.status === 'Overdue' ? 'status-indicator-overdue' : ''} ${(isToday && idx === 0) ? 'bg-light' : ''}"
+                                             style="${idx >= 3 ? 'display: none;' : ''}"
+                                             data-overflow="${idx >= 3}"
+                                             onclick="window.location.href=pipelineBaseUrl+'/${item.leadId}?activityId=${item.activityId}'"
+                                             style="cursor:pointer;">
+                                            <div style="display:flex; align-items:center; gap:8px; justify-content:space-between; margin-bottom:6px;">
+                                                <div style="display:flex; align-items:center; gap:6px; flex:1; flex-wrap:wrap;">
+                                                    <span class="badge bg-light text-dark border" style="font-size:10px;">${item.type}</span>
+                                                    ${item.tags && item.tags.length > 0 ? item.tags.map(t => '<span style="display:inline-flex; align-items:center; padding:2px 8px; border-radius:12px; font-size:11px; font-weight:500; background:#f0f2f5; color:#374151;">' + t + '</span>').join('') : ''}
+                                                    ${item.stageName ? '<span style="font-size:11px; color:#555; font-weight:500; background-color:#e2e8f0; padding:2px 8px; border-radius:12px; border:1px solid #cbd5e1;">' + item.stageName + '</span>' : ''}
+                                                    ${(item.isParticipant || (item.participants && item.participants.length > 0)) ? '<span style="font-size:10px; font-weight:600; background:#fef9c3; color:#92400e; border:1px solid #fde68a; padding:2px 8px; border-radius:10px; display:inline-flex; align-items:center; gap:3px;"><i class=\'bi bi-person-check-fill\'></i> Participant</span>' : ''}
+                                                </div>
+                                                <div style="display:flex; align-items:center; gap:4px; flex-shrink:0;">
+                                                    <button onclick="event.stopPropagation(); markActivityComplete('${item.activityId}', '${item.activityType}', this)"
+                                                        id="done-${item.activityId}"
+                                                        style="border:none; background:none; cursor:pointer; padding:2px 6px; border-radius:4px; font-size:13px; display:inline-flex; align-items:center; gap:3px; transition:all 0.15s; color:${item.status === 'Done' ? '#16a34a' : '#94a3b8'};"
+                                                        onmouseover="this.style.color='#16a34a';"
+                                                        onmouseout="this.style.color=document.getElementById('done-${item.activityId}').dataset.done==='1' ? '#16a34a' : '#94a3b8';"
+                                                        data-done="${item.status === 'Done' ? '1' : '0'}"
+                                                        title="${item.status === 'Done' ? 'Mark as Open' : 'Mark as Complete'}">
+                                                        <i class="bi ${item.status === 'Done' ? 'bi-check-circle-fill' : 'bi-check-circle'}"></i>
+                                                    </button>
+                                                    <button onclick="event.stopPropagation(); toggleCommentThread('${item.activityId}', '${item.activityType}')"
+                                                        style="border:none; background:none; cursor:pointer; padding:2px 6px; border-radius:4px; color:#64748b; font-size:13px; display:inline-flex; align-items:center; gap:3px; transition:all 0.15s;"
+                                                        onmouseover="this.style.background='#f1f5f9'; this.style.color='#0f172a';"
+                                                        onmouseout="this.style.background='none'; this.style.color='#64748b';"
+                                                        title="View / add comments">
+                                                        <i class="bi bi-chat-dots"></i>
+                                                        <span id="ccount-${item.activityId}" style="font-size:11px; font-weight:600;">${commentBadge}</span>
+                                                    </button>
+                                                </div>
+                                            </div>
+                                            <div style="display:flex; flex-direction:column; padding:4px 0;">
+                                                <div style="display:flex; align-items:center; gap:8px; cursor:pointer;"
+                                                     onclick="event.stopPropagation(); toggleAdminActivity('${item.activityId}')">
+                                                    <i id="ic-${item.activityId}" class="bi bi-chevron-right" style="font-size:11px; color:#64748b;"></i>
+                                                    <span style="font-weight:500; font-size:13px; color:${isOverdue ? '#dc2626' : '#1e293b'};">
+                                                        ${isToday && idx === 0 ? '<i class="bi bi-pin-angle-fill text-warning me-1"></i>' : ''}${item.contactPersonName ? item.subject + ' with <span style="color:#0891b2; font-weight:600;">' + item.contactPersonName + '</span>' : item.subject}
+                                                    </span>
+                                                </div>
+                                                ${item.participants && item.participants.length > 0 ? '<div style="display:flex; flex-wrap:wrap; gap:4px; margin-top:5px; padding-left:18px; align-items:center;"><i class=\'bi bi-people-fill\' style=\'font-size:11px; color:#94a3b8;\'></i>' + item.participants.map(p => '<span style="display:inline-flex; align-items:center; padding:2px 8px; border-radius:10px; font-size:11px; font-weight:500; background:#dbeafe; color:#1e40af;">' + (p || '') + '</span>').join('') + '</div>' : ''}
+                                                <div id="ec-${item.activityId}" style="display:none; padding-left:20px; margin-top:8px;">
+                                                    ${item.description ? '<p style="margin-bottom:8px; color:#666; font-size:13px;">' + item.description + '</p>' : ''}
+                                                    ${item.isReminderSet && item.reminderTime ? '<div style="font-size:12px; color:#6b7280; margin-bottom:6px;"><i class="bi bi-alarm" style="color:#f59e0b;"></i> Reminder: ' + new Date(item.reminderTime).toLocaleString('en-GB', {day:'2-digit', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit', hour12:true}) + '</div>' : ''}
+                                                </div>
+                                            </div>
+                                            <div style="font-size:12px; color:#64748b; margin-top:2px; padding-left:20px;">
+                                                ${(item.finalPrice > 0) ? '<span style="font-weight:600; color:#16a34a;">৳' + item.finalPrice.toLocaleString('en-IN') + '</span> • ' : ''}${item.companyName || ''}
+                                            </div>
+                                            <div style="display:flex; justify-content:space-between; align-items:flex-end; margin-top:4px;">
+                                                <div>${updatedInfoHTML}</div>
+                                                <div style="font-size:10px; line-height:1.4; text-align:right;">
+                                                    ${(() => {
+                                                        let actDateStr = '';
+                                                        if (item.activityEndDate && item.activityType !== 'Email') {
+                                                            const d = new Date(item.activityEndDate);
+                                                            const formatted = d.toLocaleDateString('en-GB', {day:'2-digit', month:'short', year:'numeric', timeZone:'Asia/Dhaka'});
+                                                            let label = 'Date';
+                                                            if (item.activityType === 'Meeting') label = 'Meeting';
+                                                            else if (item.activityType === 'Task') label = 'Due';
+                                                            else if (item.activityType === 'Location') label = 'Visit';
+                                                            actDateStr = '<span class="d-block" style="color:#64748b;" title="Activity Date"><i class="bi bi-calendar-event"></i> ' + label + ': ' + formatted + '</span>';
+                                                        }
+                                                        return actDateStr;
+                                                    })()}
+                                                    ${item.endDate ? '<span class="text-danger d-block" title="Lead End Date"><i class="bi bi-calendar-x"></i> Lead End: ' + new Date(item.endDate).toLocaleDateString('en-GB', {day:'2-digit', month:'short', year:'numeric', timeZone:'Asia/Dhaka'}) + '</span>' : ''}
+                                                </div>
+                                            </div>
+                                            <!-- Inline Comment Thread -->
+                                            <div id="thread-${item.activityId}" style="display:none; margin-top:10px; border-top:1px solid #e5e7eb; padding-top:10px;"
+                                                 onclick="event.stopPropagation();">
+                                                <div id="thread-messages-${item.activityId}" style="max-height:240px; overflow-y:auto; display:flex; flex-direction:column; gap:8px; margin-bottom:10px;">
+                                                    <div style="text-align:center; color:#94a3b8; font-size:12px; padding:12px 0;"><i class="bi bi-arrow-repeat"></i> Loading...</div>
+                                                </div>
+                                                <div style="display:flex; flex-direction:column; gap:8px;">
+                                                    <div style="display:flex; gap:8px;">
+                                                        <div style="flex:1;">
+                                                            <label style="font-size:10px; color:#6b7280; font-weight:600; display:block; margin-bottom:3px;">Next Action</label>
+                                                            <select id="next-action-${item.activityId}"
+                                                                style="width:100%; font-size:12px; border:1px solid #d1d5db; border-radius:6px; padding:6px 8px; outline:none; background:#f9fafb; color:#111827;">
+                                                                <option value="">Select action...</option>
+                                                                <option value="Task">Task</option>
+                                                                <option value="Meeting">Meeting</option>
+                                                                <option value="Site Visit">Site Visit</option>
+                                                                <option value="Email">Email</option>
+                                                                <option value="Call">Call</option>
+                                                                <option value="Follow-up">Follow-up</option>
+                                                            </select>
+                                                        </div>
+                                                        <div style="flex:1;">
+                                                            <label style="font-size:10px; color:#6b7280; font-weight:600; display:block; margin-bottom:3px;">Date</label>
+                                                            <input type="text" id="next-action-date-${item.activityId}" readonly placeholder="Select date"
+                                                                style="width:100%; font-size:12px; border:1px solid #d1d5db; border-radius:6px; padding:6px 8px; outline:none; background:#f9fafb; color:#111827; cursor:pointer;" />
+                                                        </div>
+                                                    </div>
+                                                    <div style="display:flex; gap:8px; align-items:flex-end;">
+                                                        <textarea id="thread-input-${item.activityId}" rows="2"
+                                                            placeholder="Type an update or reply..."
+                                                            style="flex:1; font-size:12px; border:1px solid #d1d5db; border-radius:8px; padding:7px 10px; resize:none; outline:none; background:#f9fafb; color:#111827; line-height:1.4;"></textarea>
+                                                        <button id="send-btn-${item.activityId}" onclick="event.stopPropagation(); sendActivityComment('${item.activityId}', '${item.activityType}')"
+                                                            style="background:#111827; color:#fff; border:none; border-radius:8px; padding:8px 14px; font-size:12px; font-weight:600; cursor:pointer; white-space:nowrap;">
+                                                            Send <i class="bi bi-send-fill" style="font-size:11px;"></i>
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>`;
+                                    }).join('')}
+                                </div>
+                            </div>`;
+                    });
+                }
+                $('#activitiesContainer').html(html);
+            }
+        });
+    }
+
+    // ── Activity Helpers (from Index.cshtml) ──────────────────────────────────
+    function toggleBucketWithIcon(headerDiv) {
+        const bucketContent = headerDiv.parentElement.nextElementSibling;
+        const icon = headerDiv.querySelector('i');
+        if (bucketContent.style.display === 'none') {
+            bucketContent.style.display = 'block';
+            icon.classList.remove('bi-caret-right-fill');
+            icon.classList.add('bi-caret-down-fill');
+        } else {
+            bucketContent.style.display = 'none';
+            icon.classList.remove('bi-caret-down-fill');
+            icon.classList.add('bi-caret-right-fill');
+        }
+    }
+
+    window.toggleExpandAll = function(btn, event) {
+        event.stopPropagation();
+        const container = $(btn).closest('.activity-bucket').find('.bucket-content');
+        const hiddenItems = container.find('[data-overflow="true"]');
+        if (hiddenItems.is(':visible')) {
+            hiddenItems.hide();
+            $(btn).text('Expand all');
+        } else {
+            hiddenItems.show();
+            $(btn).text('Collapse');
+        }
+    };
+
+    function toggleAdminActivity(activityId) {
+        var ec = document.getElementById('ec-' + activityId);
+        var ic = document.getElementById('ic-' + activityId);
+        if (!ec || !ic) return;
+        if (ec.style.display === 'none' || ec.style.display === '') {
+            ec.style.display = 'block';
+            ic.className = 'bi bi-chevron-down';
+        } else {
+            ec.style.display = 'none';
+            ic.className = 'bi bi-chevron-right';
+        }
+    }
+
+    function markActivityComplete(activityId, activityType, btn) {
+        const isDone = btn.dataset.done === '1';
+        if (!isDone) {
+            const commentSent = _activityCommentSent.has(activityId);
+            const lastSent = _activityLastSent[activityId] || {};
+            const comment = document.getElementById('thread-input-' + activityId)?.value?.trim();
+            const nextAction = document.getElementById('next-action-' + activityId)?.value || lastSent.nextAction;
+            const nextDate = document.getElementById('next-action-date-' + activityId)?.value?.trim() || lastSent.nextDate;
+            const summaryLabel = activityType === 'Task' ? 'Task Summary' : activityType === 'Location' ? 'Location Summary' : activityType === 'Meeting' ? 'Meeting Summary' : activityType === 'Call' ? 'Call Summary' : 'Summary';
+            if (!comment && !commentSent) {
+                Swal.fire({ icon: 'warning', title: summaryLabel + ' Required', text: 'Please type a ' + summaryLabel.toLowerCase() + ' before marking as complete.', customClass: { container: 'swal-on-top' } });
+                const thread = document.getElementById('thread-' + activityId);
+                if (thread && thread.style.display === 'none') toggleCommentThread(activityId, activityType);
+                return;
+            }
+            if (!nextAction) {
+                Swal.fire({ icon: 'warning', title: 'Next Action Required', text: 'Please select a next action before marking as complete.', customClass: { container: 'swal-on-top' } });
+                const thread = document.getElementById('thread-' + activityId);
+                if (thread && thread.style.display === 'none') toggleCommentThread(activityId, activityType);
+                return;
+            }
+            if (!nextDate) {
+                Swal.fire({ icon: 'warning', title: 'Date Required', text: 'Please select a date for the next action before marking as complete.', customClass: { container: 'swal-on-top' } });
+                const thread = document.getElementById('thread-' + activityId);
+                if (thread && thread.style.display === 'none') toggleCommentThread(activityId, activityType);
+                return;
+            }
+        }
+        const token = document.querySelector('input[name="__RequestVerificationToken"]')?.value || '';
+        fetch('@Url.Action("MarkActivityComplete", "Dashboard")', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'RequestVerificationToken': token },
+            body: JSON.stringify({ activityId, activityType })
+        })
+        .then(r => r.json())
+        .then(res => {
+            if (!res.success) return;
+            const card = btn.closest('.activity-row-item');
+            if (!card) return;
+            btn.dataset.done = '1';
+            btn.title = 'Mark as Open';
+            btn.style.color = '#16a34a';
+            const icon = btn.querySelector('i');
+            if (icon) icon.className = 'bi bi-check-circle-fill';
+            card.classList.remove('status-indicator-overdue');
+            card.style.opacity = '1';
+            card.style.display = '';
+            card.dataset.overflow = 'false';
+            // Move card to Older bucket
+            let olderBucket = null;
+            document.querySelectorAll('.activity-bucket').forEach(b => {
+                const header = b.querySelector('.bucket-header');
+                if (header && header.textContent.trim().startsWith('Older')) olderBucket = b;
+            });
+            if (!olderBucket) {
+                olderBucket = document.createElement('div');
+                olderBucket.className = 'activity-bucket';
+                olderBucket.style.borderBottom = '1px solid #f1f5f9';
+                olderBucket.innerHTML = `<div class="bucket-header d-flex justify-content-between align-items-center" style="position:sticky; top:0; z-index:10; cursor:pointer; background:#f8fafc; color:#64748b; padding:8px 15px; border-bottom:1px solid #e2e8f0; font-size:12px; font-weight:600;"><div onclick="toggleBucketWithIcon(this)" style="flex-grow:1;"><i class="bi bi-caret-down-fill me-1"></i> Older (0)</div></div><div class="bucket-content" style="display:block;"></div>`;
+                document.getElementById('activitiesContainer').appendChild(olderBucket);
+            }
+            const olderContent = olderBucket.querySelector('.bucket-content');
+            olderContent.prepend(card);
+            // Update bucket counts
+            document.querySelectorAll('.activity-bucket').forEach(b => {
+                const hdr = b.querySelector('.bucket-header div');
+                const content = b.querySelector('.bucket-content');
+                if (hdr && content) {
+                    const count = content.querySelectorAll('.activity-row-item').length;
+                    const groupName = hdr.textContent.split('(')[0].trim();
+                    const caretIcon = hdr.querySelector('i');
+                    const caretClass = caretIcon ? caretIcon.className : 'bi bi-caret-down-fill';
+                    hdr.innerHTML = `<i class="${caretClass} me-1"></i> ${groupName} (${count})`;
+                }
+            });
+        })
+        .catch(err => console.error('MarkComplete error:', err));
+    }
+
+    function toggleCommentThread(activityId, activityType) {
+        const thread = document.getElementById('thread-' + activityId);
+        if (!thread) return;
+        const isVisible = thread.style.display !== 'none';
+        thread.style.display = isVisible ? 'none' : 'block';
+        if (!isVisible && !_loadedThreads.has(activityId)) {
+            _loadedThreads.add(activityId);
+            loadCommentThread(activityId, activityType);
+        }
+        if (!isVisible) {
+            setTimeout(() => {
+                const dateInput = document.getElementById('next-action-date-' + activityId);
+                if (dateInput && !dateInput._flatpickr) {
+                    flatpickr(dateInput, { enableTime: false, dateFormat: 'd-M-Y', minDate: 'today' });
+                }
+            }, 100);
+        }
+    }
+
+    function loadCommentThread(activityId, activityType) {
+        fetch(`@Url.Action("GetActivityComments", "Lead")?activityId=${activityId}&activityType=${encodeURIComponent(activityType)}`)
+            .then(r => { if (!r.ok) throw new Error('Network error'); return r.json(); })
+            .then(res => {
+                const container = document.getElementById('thread-messages-' + activityId);
+                if (!container) return;
+                if (res.success) renderCommentThread(container, res.data, activityId);
+                else container.innerHTML = '<div style="text-align:center; color:#f87171; font-size:12px;">Failed to load comments</div>';
+            })
+            .catch(err => console.error('Comment Load Error:', err));
+    }
+
+    function renderCommentThread(container, comments, activityId) {
+        const currentUserId = '@(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? "")';
+        if (!comments || comments.length === 0) {
+            container.innerHTML = '<div style="text-align:center; color:#94a3b8; font-size:12px; padding:12px 0;">No updates yet.</div>';
+            return;
+        }
+        container.innerHTML = comments.map(c => {
+            const isMe = c.senderUserId === currentUserId;
+            const dt = new Date(c.dateAdded);
+            const timeStr = dt.toLocaleDateString('en-GB', {day:'2-digit', month:'short'}) + ' ' + dt.toLocaleTimeString('en-US', {hour:'numeric', minute:'2-digit', hour12:true});
+            const roleColor = c.senderRole === 'SDR' ? '#3b82f6' : c.senderRole === 'Admin' ? '#ef4444' : '#8b5cf6';
+            let nextActionHtml = '';
+            if (c.nextAction || c.nextActionDate) {
+                const actionDate = c.nextActionDate ? new Date(c.nextActionDate).toLocaleDateString('en-GB', {day:'2-digit', month:'short', year:'numeric'}) : '';
+                nextActionHtml = `<div style="margin-top:6px; padding:6px 8px; background:${isMe ? 'rgba(255,255,255,0.1)' : '#e0e7ff'}; border-radius:6px; font-size:10px;"><div style="display:flex; align-items:center; gap:4px; color:${isMe ? '#a5b4fc' : '#4f46e5'};"><i class="bi bi-arrow-right-circle-fill"></i><span style="font-weight:600;">Next: ${c.nextAction || 'N/A'}</span>${actionDate ? `<span style="margin-left:auto;">📅 ${actionDate}</span>` : ''}</div></div>`;
+            }
+            return `<div style="display:flex; flex-direction:column; align-items:${isMe ? 'flex-end' : 'flex-start'};"><div style="display:flex; align-items:center; gap:5px; margin-bottom:3px; ${isMe ? 'flex-direction:row-reverse;' : ''}"><span style="width:22px; height:22px; border-radius:50%; background:${roleColor}; display:flex; align-items:center; justify-content:center; font-size:10px; font-weight:700; color:#fff;">${(c.senderName||'?')[0].toUpperCase()}</span><span style="font-size:11px; font-weight:600; color:#374151;">${c.senderName || 'Unknown'}</span><span style="font-size:10px; color:#94a3b8; background:#f1f5f9; padding:1px 6px; border-radius:10px;">${c.senderRole || ''}</span><span style="font-size:10px; color:#cbd5e1;">${timeStr}</span></div><div style="max-width:85%; background:${isMe ? '#111827' : '#f1f5f9'}; color:${isMe ? '#fff' : '#1f2937'}; padding:8px 12px; border-radius:${isMe ? '12px 2px 12px 12px' : '2px 12px 12px 12px'}; font-size:12px; line-height:1.5;">${c.message}${nextActionHtml}</div></div>`;
+        }).join('');
+        container.scrollTop = container.scrollHeight;
+    }
+
+    function sendActivityComment(activityId, activityType) {
+        const input = document.getElementById('thread-input-' + activityId);
+        const nextActionSelect = document.getElementById('next-action-' + activityId);
+        const nextActionDateInput = document.getElementById('next-action-date-' + activityId);
+        const sendBtn = document.getElementById('send-btn-' + activityId);
+        const msg = input?.value?.trim();
+        const nextAction = nextActionSelect?.value || null;
+        const nextActionDateStr = nextActionDateInput?.value || null;
+        if (!msg) { alert('Please enter a message'); return; }
+        let nextActionDate = null;
+        if (nextActionDateStr) {
+            const parts = nextActionDateStr.split('-');
+            if (parts.length === 3) {
+                const day = parts[0];
+                const monthMap = {'Jan':0,'Feb':1,'Mar':2,'Apr':3,'May':4,'Jun':5,'Jul':6,'Aug':7,'Sep':8,'Oct':9,'Nov':10,'Dec':11};
+                nextActionDate = new Date(parts[2], monthMap[parts[1]], day).toISOString();
+            }
+        }
+        if (sendBtn) { sendBtn.disabled = true; sendBtn.innerHTML = 'Sending... <i class="bi bi-arrow-repeat spin"></i>'; }
+        input.disabled = true;
+        if (nextActionSelect) nextActionSelect.disabled = true;
+        if (nextActionDateInput) nextActionDateInput.disabled = true;
+        const token = document.querySelector('input[name="__RequestVerificationToken"]')?.value || '';
+        fetch('@Url.Action("AddActivityComment", "Lead")', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'RequestVerificationToken': token },
+            body: JSON.stringify({ activityId, activityType, message: msg, nextAction, nextActionDate })
+        })
+        .then(async r => { const data = r.headers.get('content-type')?.includes('application/json') ? await r.json() : null; if (!r.ok) throw new Error(data?.message || 'Server error'); return data; })
+        .then(res => {
+            if (sendBtn) { sendBtn.disabled = false; sendBtn.innerHTML = 'Send <i class="bi bi-send-fill" style="font-size: 11px;"></i>'; }
+            input.disabled = false;
+            if (nextActionSelect) nextActionSelect.disabled = false;
+            if (nextActionDateInput) nextActionDateInput.disabled = false;
+            if (res && res.success) {
+                input.value = '';
+                if (nextActionSelect) nextActionSelect.value = '';
+                if (nextActionDateInput) { nextActionDateInput.value = ''; if (nextActionDateInput._flatpickr) nextActionDateInput._flatpickr.clear(); }
+                _activityCommentSent.add(activityId);
+                _activityLastSent[activityId] = { nextAction, nextDate: nextActionDateStr };
+                const badge = document.getElementById('ccount-' + activityId);
+                if (badge) badge.textContent = parseInt(badge.textContent || '0') + 1;
+                _loadedThreads.delete(activityId);
+                loadCommentThread(activityId, activityType);
+            }
+        })
+        .catch(err => {
+            if (sendBtn) { sendBtn.disabled = false; sendBtn.innerHTML = 'Send <i class="bi bi-send-fill" style="font-size: 11px;"></i>'; }
+            input.disabled = false;
+            if (nextActionSelect) nextActionSelect.disabled = false;
+            if (nextActionDateInput) nextActionDateInput.disabled = false;
+            console.error('Post Comment Error:', err);
+            alert('Error: ' + err.message);
+        });
+    }
+
+    // ── Smart Alerts ──────────────────────────────────────────────────────────
+    function initAlertPeriodToggles() {
+        document.querySelectorAll('[data-alert-period]').forEach(btn => {
+            btn.addEventListener('click', function () {
+                currentAlertPeriod = this.dataset.alertPeriod;
+                document.querySelectorAll('[data-alert-period]').forEach(b => b.classList.remove('active'));
+                this.classList.add('active');
+                loadSmartAlerts();
+            });
+        });
+    }
+
+    function loadSmartAlerts() {
+        const container = document.getElementById('smartAlertsContainer');
+        container.innerHTML = `<div class="text-center text-muted py-4"><div class="spinner-border spinner-border-sm me-2"></div> Loading...</div>`;
+        fetch('@Url.Action("GetManagerSmartAlerts", "Dashboard")?period=' + currentAlertPeriod)
+            .then(r => r.json())
+            .then(data => {
+                const alerts = data.alerts || [];
+                document.getElementById('alertCountBadge').textContent = alerts.length;
+                renderSmartAlerts(alerts);
+            })
+            .catch(() => {
+                container.innerHTML = `<div class="empty-state"><i class="bi bi-exclamation-circle"></i><p>Failed to load alerts.</p></div>`;
+            });
+    }
+
+    const ALERT_LABELS = {
+        stale:         'Stale SDR',
+        status_change: 'Stage Change',
+        activity_done: 'Completed',
+        lead_created:  'New Lead',
+        lead_updated:  'Updated',
+        overdue:       'Overdue',
+        deal_won:      'Won',
+        deal_lost:     'Lost',
+    };
+
+    function renderSmartAlerts(alerts) {
+        const container = document.getElementById('smartAlertsContainer');
+        if (!alerts.length) {
+            container.innerHTML = `<div class="empty-state"><i class="bi bi-bell-slash"></i><p>No alerts for this period.</p></div>`;
+            return;
+        }
+        container.innerHTML = alerts.map(a => {
+            const badgeLabel = ALERT_LABELS[a.alertType] || a.alertType;
+            const leadLink = a.leadId
+                ? `<a class="alert-lead-link" href="/crm/Lead/Pipeline/${a.leadId}" target="_blank">#${a.leadNumber || 'Lead'}</a>`
+                : '';
+            const sdrChip = a.sdrName
+                ? `<span class="alert-sdr-chip"><i class="bi bi-person-fill"></i>${a.sdrName}</span>`
+                : '';
+            return `<div class="smart-alert-card">
+                <div class="alert-severity-bar ${a.severity}"></div>
+                <div class="alert-body">
+                    <div class="alert-header">
+                        <div class="alert-icon-wrap ${a.severity}"><i class="bi ${a.icon}"></i></div>
+                        <span class="alert-title">${a.title}</span>
+                        <span class="alert-time">${a.timeLabel || ''}</span>
+                    </div>
+                    <div class="alert-desc">${a.description}</div>
+                    <div class="alert-footer">
+                        ${sdrChip}${leadLink}
+                        ${a.companyName ? `<span style="font-size:11px; color:#9ca3af;">${a.companyName}</span>` : ''}
+                    </div>
+                </div>
+            </div>`;
+        }).join('');
+    }
+
+    // ── Funnel ────────────────────────────────────────────────────────────────
+    function loadFunnel() {
+        fetch('@Url.Action("GetManagerLeadFunnel", "Dashboard")')
+            .then(r => r.json())
+            .then(data => {
+                if (!data.success || !data.data || !data.data.length) {
+                    document.getElementById('funnelContainer').innerHTML =
+                        `<div class="empty-state"><i class="bi bi-bar-chart"></i><p>No funnel data available.</p></div>`;
+                    return;
+                }
+                renderFunnel(data.data);
+            }).catch(() => {});
+    }
+
+    function renderFunnel(stages) {
+        const maxCount = Math.max(...stages.map(s => s.count), 1);
+        document.getElementById('funnelContainer').innerHTML = stages.map(s => {
+            const pct    = Math.max((s.count / maxCount) * 100, 4);
+            const isWin  = s.stageName.toLowerCase().includes('win');
+            const isLost = s.stageName.toLowerCase().includes('lost') || s.stageName.toLowerCase().includes('lose');
+            const bg = isWin ? '#2e7d32' : isLost ? '#c62828' : '#111827';
+            return `<div class="d-flex align-items-center gap-3 mb-3">
+                <div style="width:140px; font-size:12px; color:#374151; font-weight:600; text-align:right; flex-shrink:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${s.stageName}">${s.stageName}</div>
+                <div style="flex:1;"><div class="funnel-bar" style="width:${pct}%; background:${bg};">${s.count}</div></div>
+                <div style="width:64px; font-size:12px; color:#6b7280; text-align:right; flex-shrink:0;">${formatAmount(s.totalAmount)}</div>
+            </div>`;
+        }).join('');
+    }
+
+    function formatAmount(amount) {
+        if (!amount) return '—';
+        if (amount >= 1000000) return (amount / 1000000).toFixed(1) + 'M';
+        if (amount >= 1000)    return (amount / 1000).toFixed(1) + 'K';
+        return amount.toLocaleString();
+    }
+
+    // ── Team Activity Log ─────────────────────────────────────────────────────
+    function initActivityLogPeriodToggles() {
+        document.querySelectorAll('[data-log-period]').forEach(btn => {
+            btn.addEventListener('click', function () {
+                currentActivityLogPeriod = this.dataset.logPeriod;
+                document.querySelectorAll('[data-log-period]').forEach(b => b.classList.remove('active'));
+                this.classList.add('active');
+                loadTeamActivityLog();
+            });
+        });
+    }
+
+    function loadTeamActivityLog() {
+        const container = document.getElementById('teamActivityLogContainer');
+        container.innerHTML = `<div class="text-center text-muted py-4"><div class="spinner-border spinner-border-sm me-2"></div> Loading...</div>`;
+        fetch('@Url.Action("GetManagerTeamActivityLog", "Dashboard")?period=' + currentActivityLogPeriod)
+            .then(r => r.json())
+            .then(data => {
+                const logs = data.logs || [];
+                document.getElementById('actLogCountBadge').textContent = logs.length;
+                renderTeamActivityLog(logs);
+            })
+            .catch(() => {
+                container.innerHTML = `<div class="empty-state"><i class="bi bi-exclamation-circle"></i><p>Failed to load activity log.</p></div>`;
+            });
+    }
+
+    function renderTeamActivityLog(logs) {
+        const container = document.getElementById('teamActivityLogContainer');
+        if (!logs.length) {
+            container.innerHTML = `<div class="empty-state"><i class="bi bi-journal-x"></i><p>No activity in this period.</p></div>`;
+            return;
+        }
+        container.innerHTML = logs.map(l => {
+            const iconClass = l.iconClass || 'view';
+            return `<div class="activity-log-item">
+                <div class="log-icon-wrap ${iconClass}"><i class="bi ${l.icon || 'bi-activity'}"></i></div>
+                <div class="log-content">
+                    <div><span class="log-actor">${l.actor || 'Unknown'}</span> <span class="log-action">${l.action || ''}</span></div>
+                    ${l.detail ? `<div class="log-entity">${l.detail}</div>` : ''}
+                </div>
+                <span class="log-time">${l.timeLabel || ''}</span>
+            </div>`;
+        }).join('');
+    }
+
+    // ── Stale Leads Tracker ───────────────────────────────────────────────────
+    function initStaleDaysToggles() {
+        document.querySelectorAll('[data-stale-days]').forEach(btn => {
+            btn.addEventListener('click', function () {
+                currentStaleDays = parseInt(this.dataset.staleDays);
+                document.querySelectorAll('[data-stale-days]').forEach(b => b.classList.remove('active'));
+                this.classList.add('active');
+                loadStaleLeads();
+            });
+        });
+    }
+
+    function loadStaleLeads() {
+        const container = document.getElementById('staleLeadsContainer');
+        container.innerHTML = `<div class="text-center text-muted py-4"><div class="spinner-border spinner-border-sm me-2"></div> Loading...</div>`;
+        fetch('@Url.Action("GetManagerStaleLeads", "Dashboard")?staleDays=' + currentStaleDays)
+            .then(r => r.json())
+            .then(data => {
+                const leads = data.leads || [];
+                const badge = document.getElementById('staleLeadsCountBadge');
+                badge.textContent = leads.length;
+                badge.style.background = leads.length > 0 ? '#dc2626' : '#6b7280';
+                renderStaleLeads(leads);
+            })
+            .catch(() => {
+                container.innerHTML = `<div class="empty-state"><i class="bi bi-exclamation-circle"></i><p>Failed to load stale leads.</p></div>`;
+            });
+    }
+
+    function renderStaleLeads(leads) {
+        const container = document.getElementById('staleLeadsContainer');
+        if (!leads.length) {
+            container.innerHTML = `<div class="empty-state"><i class="bi bi-check-circle"></i><p>No stale leads — great job!</p></div>`;
+            return;
+        }
+        container.innerHTML = leads.map(l => {
+            const daysLabel = l.daysStuck === 1 ? '1 day' : `${l.daysStuck}d`;
+            const href      = l.id ? `/crm/Lead/Pipeline/${l.id}` : '#';
+            const meta      = [l.sdrName, l.leadNumber].filter(Boolean).join(' • ');
+            return `<a class="stale-lead-item" href="${href}" target="_blank">
+                <div class="days-badge ${l.severity}">${daysLabel}</div>
+                <div class="stale-content">
+                    <div class="stale-lead-name">${l.companyName || l.leadNumber || '—'}</div>
+                    ${meta ? `<div class="stale-lead-meta">${meta}</div>` : ''}
+                </div>
+                <span class="stale-stage-badge">${l.stageName || 'No Stage'}</span>
+            </a>`;
+        }).join('');
+    }
+</script>

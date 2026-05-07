@@ -1,0 +1,220 @@
+@{
+    ViewData["Title"] = "Zone & Area";
+    var companyId = ViewBag.CompanyId;
+}
+
+<style>
+    :root { --primary-dark:#111827; --border-color:#e5e7eb; --text-color:#374151; --text-muted:#6b7280; }
+    body { font-family:'Poppins',sans-serif; background:#fff; color:var(--text-color); font-size:13px; }
+    .page-container { padding:30px; background:#fff; min-height:80vh; }
+    .page-header { margin-bottom:24px; }
+    .page-title { font-size:18px; font-weight:600; margin:0; color:#0f172a; }
+    .page-subtitle { font-size:13px; color:var(--text-muted); margin:6px 0 0 0; font-weight:400; }
+    .header-toolbar { display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; flex-wrap:wrap; gap:15px; }
+    .toolbar-left { display:flex; align-items:center; gap:10px; }
+    .back-btn { height:38px; border-radius:6px; font-weight:500; font-size:13px; display:inline-flex; align-items:center; justify-content:center; cursor:pointer; transition:all 0.2s; padding:0 16px; background:#fff; color:var(--text-color); border:1px solid var(--border-color); gap:6px; }
+    .back-btn:hover { background:#f9fafb; }
+    .btn-create { height:38px; border-radius:6px; font-weight:500; font-size:13px; display:inline-flex; align-items:center; justify-content:center; cursor:pointer; transition:all 0.2s; padding:0 16px; background:var(--primary-dark); color:#fff; border:1px solid var(--primary-dark); gap:6px; }
+    .btn-create:hover { background:#000; }
+    #zones-table-root, #areas-table-root { border:1px solid var(--border-color); border-radius:6px; overflow:hidden; }
+    .tabulator { background:#fff !important; border:none !important; }
+    .tabulator-header { background:#fff !important; border-bottom:1px solid var(--border-color) !important; }
+    .tabulator-col { background:#fff !important; border-right:1px solid var(--border-color) !important; }
+    .tabulator-col:last-child { border-right:none !important; }
+    .tabulator-col-title { color:#1e293b; font-weight:600; font-size:13px; padding:14px 10px; }
+    .tabulator-row { background:#fff !important; border-bottom:1px solid var(--border-color) !important; }
+    .tabulator-row:last-child { border-bottom:none !important; }
+    .tabulator-row:hover { background:#f8fafc !important; }
+    .tabulator-cell { border-right:1px solid var(--border-color) !important; padding:16px 10px !important; font-size:13px; color:var(--text-color); vertical-align:middle; }
+    .tabulator-cell:last-child { border-right:none !important; }
+    .tabulator-footer { display:none !important; }
+    .action-icon { font-size:17px; cursor:pointer; color:#64748b; transition:color 0.2s; }
+    .action-icon:hover { color:#0f172a; }
+    .action-icon.delete-icon:hover { color:#dc2626; }
+    .action-icon.areas-icon:hover { color:#6366f1; }
+    .zone-badge { display:inline-block; background:#f1f5f9; color:#374151; border-radius:4px; padding:2px 10px; font-size:12px; font-weight:500; }
+</style>
+
+<div class="page-container">
+    @Html.AntiForgeryToken()
+
+    <div id="zones-view">
+        <div class="page-header">
+            <h1 class="page-title">Zone & Area</h1>
+            <p class="page-subtitle">Manage zones and their areas</p>
+        </div>
+        <div class="header-toolbar">
+            <div></div>
+            <button class="btn-create" onclick="loadCreateZoneForm()"><i class="ph ph-plus"></i> Create Zone</button>
+        </div>
+        <div id="zones-table-root"></div>
+    </div>
+
+    <div id="areas-view" style="display:none;">
+        <div class="page-header">
+            <h1 class="page-title">Areas — <span id="current-zone-name" class="zone-badge"></span></h1>
+            <p class="page-subtitle">Manage areas under this zone</p>
+        </div>
+        <div class="header-toolbar">
+            <div class="toolbar-left">
+                <button class="back-btn" onclick="showZonesView()"><i class="ph ph-arrow-left"></i> Back to Zones</button>
+            </div>
+            <button class="btn-create" onclick="loadCreateAreaForm()"><i class="ph ph-plus"></i> Create Area</button>
+        </div>
+        <div id="areas-table-root"></div>
+    </div>
+</div>
+
+<div class="offcanvas offcanvas-end" tabindex="-1" id="zoneOffcanvas" style="width:500px; font-family:'Poppins',sans-serif;">
+    <div class="offcanvas-header" style="background:#fff; border-bottom:1px solid #e5e7eb; padding:20px 24px;">
+        <h5 id="zoneOffcanvasLabel" class="offcanvas-title" style="font-size:16px; font-weight:600; color:#111827; margin:0;">Zone</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="offcanvas"></button>
+    </div>
+    <div class="offcanvas-body" style="background:#fff; padding:24px;">
+        <div id="zoneOffcanvasContent"></div>
+    </div>
+</div>
+
+<div class="offcanvas offcanvas-end" tabindex="-1" id="areaOffcanvas" style="width:500px; font-family:'Poppins',sans-serif;">
+    <div class="offcanvas-header" style="background:#fff; border-bottom:1px solid #e5e7eb; padding:20px 24px;">
+        <h5 id="areaOffcanvasLabel" class="offcanvas-title" style="font-size:16px; font-weight:600; color:#111827; margin:0;">Area</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="offcanvas"></button>
+    </div>
+    <div class="offcanvas-body" style="background:#fff; padding:24px;">
+        <div id="areaOffcanvasContent"></div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    var zonesTable, areasTable, currentZoneId = null;
+    var createZoneUrl  = '@Url.Action("CreateZone","Zone")';
+    var editZoneUrl    = '@Url.Action("EditZone","Zone")';
+    var deleteZoneUrl  = '@Url.Action("DeleteZone","Zone")';
+    var getZonesUrl    = '@Url.Action("GetZones","Zone")';
+    var createAreaUrl  = '@Url.Action("CreateArea","Zone")';
+    var editAreaUrl    = '@Url.Action("EditArea","Zone")';
+    var deleteAreaUrl  = '@Url.Action("DeleteArea","Zone")';
+    var getAreasUrl    = '@Url.Action("GetAreas","Zone")';
+
+    function zoneCanvas() { return bootstrap.Offcanvas.getOrCreateInstance(document.getElementById('zoneOffcanvas')); }
+    function areaCanvas() { return bootstrap.Offcanvas.getOrCreateInstance(document.getElementById('areaOffcanvas')); }
+
+    document.addEventListener('DOMContentLoaded', function () {
+        zonesTable = new Tabulator("#zones-table-root", {
+            ajaxURL: getZonesUrl + '?companyId=' + companyId, layout: "fitColumns", placeholder: "No zones found",
+            columns: [
+                { title:"S/N", formatter:"rownum", headerSort:false, width:70, hozAlign:"center", headerHozAlign:"center" },
+                { title:"Zone Name", field:"name", headerSort:true, hozAlign:"center", headerHozAlign:"center" },
+                { title:"Code", field:"code", headerSort:false, width:140, hozAlign:"center", headerHozAlign:"center" },
+                { title:"Action", headerSort:false, width:160, hozAlign:"center", headerHozAlign:"center",
+                  formatter: function(cell) {
+                    var r = cell.getRow().getData();
+                    return '<div style="display:flex;gap:12px;justify-content:center;">'
+                      +'<i class="ph ph-map-pin action-icon areas-icon" title="Manage Areas" onclick="showAreasView(\''+r.id+'\',\''+r.name+'\')"></i>'
+                      +'<i class="ph ph-pencil-simple action-icon edit-icon" title="Edit" onclick="loadEditZoneForm(\''+r.id+'\')"></i>'
+                      +'<i class="ph ph-trash action-icon delete-icon" title="Delete" onclick="confirmDeleteZone(\''+r.id+'\',\''+r.name+'\')"></i>'
+                      +'</div>';
+                  }
+                }
+            ]
+        });
+    });
+
+    function injectHTML(container, html) {
+        container.innerHTML = html;
+        container.querySelectorAll('script').forEach(function(oldScript) {
+            var newScript = document.createElement('script');
+            [...oldScript.attributes].forEach(function(a) { newScript.setAttribute(a.name, a.value); });
+            newScript.textContent = oldScript.textContent;
+            oldScript.parentNode.replaceChild(newScript, oldScript);
+        });
+    }
+
+    function showAreasView(zoneId, zoneName) {
+        currentZoneId = zoneId;
+        document.getElementById('current-zone-name').textContent = zoneName;
+        document.getElementById('zones-view').style.display = 'none';
+        document.getElementById('areas-view').style.display = 'block';
+        if (areasTable) { areasTable.destroy(); areasTable = null; }
+        areasTable = new Tabulator("#areas-table-root", {
+            ajaxURL: getAreasUrl + '?zoneId=' + zoneId, layout: "fitColumns", placeholder: "No areas found",
+            columns: [
+                { title:"S/N", formatter:"rownum", headerSort:false, width:70, hozAlign:"center", headerHozAlign:"center" },
+                { title:"Area Name", field:"name", headerSort:true, hozAlign:"center", headerHozAlign:"center" },
+                { title:"Code", field:"code", headerSort:false, width:140, hozAlign:"center", headerHozAlign:"center" },
+                { title:"Action", headerSort:false, width:120, hozAlign:"center", headerHozAlign:"center",
+                  formatter: function(cell) {
+                    var r = cell.getRow().getData();
+                    return '<div style="display:flex;gap:12px;justify-content:center;">'
+                      +'<i class="ph ph-pencil-simple action-icon edit-icon" title="Edit" onclick="loadEditAreaForm(\''+r.id+'\')"></i>'
+                      +'<i class="ph ph-trash action-icon delete-icon" title="Delete" onclick="confirmDeleteArea(\''+r.id+'\',\''+r.name+'\')"></i>'
+                      +'</div>';
+                  }
+                }
+            ]
+        });
+    }
+
+    function showZonesView() {
+        currentZoneId = null;
+        document.getElementById('areas-view').style.display = 'none';
+        document.getElementById('zones-view').style.display = 'block';
+        zonesTable.replaceData();
+    }
+
+    var companyId = '@companyId';
+
+    function loadCreateZoneForm() {
+        document.getElementById('zoneOffcanvasLabel').textContent = 'Create Zone';
+        document.getElementById('zoneOffcanvasContent').innerHTML = spinner();
+        zoneCanvas().show();
+        fetch(createZoneUrl+'?companyId='+companyId).then(r=>r.text()).then(html=>{ injectHTML(document.getElementById('zoneOffcanvasContent'), html); });
+    }
+    function loadEditZoneForm(id) {
+        document.getElementById('zoneOffcanvasLabel').textContent = 'Edit Zone';
+        document.getElementById('zoneOffcanvasContent').innerHTML = spinner();
+        zoneCanvas().show();
+        fetch(editZoneUrl+'/'+id+'?companyId='+companyId).then(r=>r.text()).then(html=>{ injectHTML(document.getElementById('zoneOffcanvasContent'), html); });
+    }
+    function confirmDeleteZone(id, name) {
+        Swal.fire({ title:'Delete Zone?', text:'"'+name+'" and all its areas will be deleted.', icon:'warning', showCancelButton:true, confirmButtonColor:'#dc3545', cancelButtonColor:'#6c757d', confirmButtonText:'Yes, delete it!' })
+        .then(function(result) {
+            if (result.isConfirmed) {
+                var token = document.querySelector('input[name="__RequestVerificationToken"]').value;
+                fetch(deleteZoneUrl, { method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded'}, body:'id='+id+'&__RequestVerificationToken='+encodeURIComponent(token) })
+                .then(r=>r.json()).then(function(res) {
+                    if (res.success) { toastr.success(res.message); zonesTable.replaceData(); } else toastr.error(res.message);
+                });
+            }
+        });
+    }
+
+    function loadCreateAreaForm() {
+        document.getElementById('areaOffcanvasLabel').textContent = 'Create Area';
+        document.getElementById('areaOffcanvasContent').innerHTML = spinner();
+        areaCanvas().show();
+        fetch(createAreaUrl+'?zoneId='+currentZoneId).then(r=>r.text()).then(html=>{ injectHTML(document.getElementById('areaOffcanvasContent'), html); });
+    }
+    function loadEditAreaForm(id) {
+        document.getElementById('areaOffcanvasLabel').textContent = 'Edit Area';
+        document.getElementById('areaOffcanvasContent').innerHTML = spinner();
+        areaCanvas().show();
+        fetch(editAreaUrl+'/'+id).then(r=>r.text()).then(html=>{ injectHTML(document.getElementById('areaOffcanvasContent'), html); });
+    }
+    function confirmDeleteArea(id, name) {
+        Swal.fire({ title:'Delete Area?', text:'Are you sure you want to delete "'+name+'"?', icon:'warning', showCancelButton:true, confirmButtonColor:'#dc3545', cancelButtonColor:'#6c757d', confirmButtonText:'Yes, delete it!' })
+        .then(function(result) {
+            if (result.isConfirmed) {
+                var token = document.querySelector('input[name="__RequestVerificationToken"]').value;
+                fetch(deleteAreaUrl, { method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded'}, body:'id='+id+'&__RequestVerificationToken='+encodeURIComponent(token) })
+                .then(r=>r.json()).then(function(res) {
+                    if (res.success) { toastr.success(res.message); areasTable.replaceData(); } else toastr.error(res.message);
+                });
+            }
+        });
+    }
+
+    function spinner() { return '<div class="text-center mt-5"><div class="spinner-border" style="color:#111827;" role="status"><span class="visually-hidden">Loading...</span></div></div>'; }
+</script>
+}

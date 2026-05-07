@@ -1,0 +1,203 @@
+@model CRM.Core.Models.PreScanLead
+
+@{
+    ViewData["Title"] = "Lead Details - Extra Data";
+}
+
+<link href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet">
+
+<style>
+    body {
+        background-color: #f8f9fa;
+    }
+
+    .crm-card {
+        background: #fff;
+        border-radius: 12px;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+        padding: 40px;
+        max-width: 1000px;
+        margin: 40px auto;
+        border: 1px solid #eee;
+    }
+
+    .back-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 20px;
+        background-color: #1a1a1a;
+        color: white;
+        border: none;
+        border-radius: 8px;
+        text-decoration: none;
+        font-size: 14px;
+        transition: all 0.3s ease;
+        margin-bottom: 30px;
+    }
+
+    .back-btn:hover {
+        background-color: #000;
+        color: white;
+        transform: translateY(-1px);
+        box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    }
+
+    .section-title {
+        font-size: 24px;
+        font-weight: 700;
+        color: #1a1a1a;
+        margin-bottom: 8px;
+        letter-spacing: -0.5px;
+    }
+
+    .section-subtitle {
+        font-size: 15px;
+        color: #666;
+        margin-bottom: 40px;
+        padding-bottom: 20px;
+        border-bottom: 2px solid #f8f9fa;
+    }
+
+    .details-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 24px 40px;
+    }
+
+    .detail-item {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+    }
+
+    .detail-label {
+        font-size: 12px;
+        font-weight: 600;
+        color: #888;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    .detail-value {
+        font-size: 16px;
+        color: #333;
+        font-weight: 500;
+        padding: 12px 16px;
+        background-color: #fcfcfc;
+        border: 1px solid #f0f0f0;
+        border-radius: 8px;
+        min-height: 48px;
+        display: flex;
+        align-items: center;
+    }
+
+    .full-width {
+        grid-column: span 2;
+    }
+
+    .no-data {
+        text-align: center;
+        padding: 80px 40px;
+        color: #999;
+        background-color: #fafafa;
+        border-radius: 12px;
+        border: 2px dashed #eee;
+    }
+
+    .no-data i {
+        font-size: 64px;
+        color: #ddd;
+        margin-bottom: 20px;
+    }
+
+    .no-data p {
+        font-size: 18px;
+        margin-bottom: 0;
+    }
+
+    @@media (max-width: 768px) {
+        .details-grid {
+            grid-template-columns: 1fr;
+        }
+        .full-width {
+            grid-column: span 1;
+        }
+    }
+</style>
+
+<div class="container py-4">
+    <div class="crm-card">
+        <a href="@Url.Action("Index", "PreScanLead")?campaignId=@Model.CampaignId" class="back-btn">
+            <i class='bx bx-arrow-back'></i>
+            Back to List
+        </a>
+
+        <div class="d-flex justify-content-between align-items-start">
+            <div>
+                <h4 class="section-title">Lead Extra Information</h4>
+                <p class="section-subtitle">Detailed view of additional data for <strong>@Model.CompanyName</strong></p>
+            </div>
+            <div class="text-end">
+                @if (Model.IsConverted)
+                {
+                    <span class="badge bg-success px-3 py-2 mb-2 d-inline-block" style="font-size: 13px; border-radius: 6px;">
+                        <i class='bx bx-check-circle me-1'></i> Qualified Lead
+                    </span>
+                }
+                <div class="text-muted small">Added on @(Model.DateAdded?.ToString("MMM dd, yyyy") ?? "N/A")</div>
+            </div>
+        </div>
+
+        @if (!string.IsNullOrEmpty(Model.Remarks))
+        {
+            <div class="mb-4 p-3 rounded" style="background-color: #fff9db; border-left: 5px solid #fcc419;">
+                <div class="detail-label" style="color: #666; margin-bottom: 5px;">General Remarks</div>
+                <div style="font-size: 15px; color: #333; font-style: italic;">@Model.Remarks</div>
+            </div>
+        }
+
+        @if (!string.IsNullOrEmpty(Model.ExtraData))
+        {
+            try
+            {
+                var extraData = System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, object>>(Model.ExtraData);
+                
+                if (extraData != null && extraData.Any())
+                {
+                    <div class="details-grid">
+                        @foreach (var item in extraData)
+                        {
+                            var isLongText = (item.Value?.ToString()?.Length ?? 0) > 50;
+                            <div class="detail-item @(isLongText ? "full-width" : "")">
+                                <span class="detail-label">@item.Key.Replace("_", " ").Replace("-", " ")</span>
+                                <div class="detail-value">@(item.Value?.ToString() ?? "N/A")</div>
+                            </div>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <div class="no-data">
+                        <i class='bx bx-info-circle'></i>
+                        <p>No extra data fields available for this lead.</p>
+                    </div>
+                }
+            }
+            catch
+            {
+                <div class="no-data">
+                    <i class='bx bx-error-circle' style="color: #dc3545;"></i>
+                    <p>Format error: Unable to parse the additional information.</p>
+                </div>
+            }
+        }
+        else
+        {
+            <div class="no-data">
+                <i class='bx bx-info-circle'></i>
+                <p>No additional information was found for this lead Record.</p>
+            </div>
+        }
+    </div>
+</div>

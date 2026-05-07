@@ -1,0 +1,881 @@
+@model CRM.Application.DTOs.ClientCompanyDto
+
+@* Persona Create/Edit Modal *@
+<div class="persona-modal-overlay" id="personaModalOverlay" style="display: none;"></div>
+<div class="persona-modal" id="personaModal" style="display: none;">
+    
+    <style>
+        /* CSS Reset specific to this modal to prevent conflicts */
+        .persona-modal * {
+            box-sizing: border-box;
+            font-family: 'Inter', 'Poppins', sans-serif;
+        }
+
+        .persona-modal-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 1040;
+        }
+
+        .persona-modal {
+            position: fixed;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            width: 95vw;
+            max-width: 1400px;
+            height: 95vh;
+            background: #ffffff;
+            border-radius: 16px;
+            z-index: 1050;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+            border: 1px solid #e5e7eb;
+        }
+
+        .modal-close-btn {
+            position: absolute;
+            top: 24px;
+            right: 24px;
+            background: none;
+            border: none;
+            font-size: 24px;
+            color: #111827;
+            cursor: pointer;
+            z-index: 10;
+        }
+
+        .persona-modal-body {
+            flex: 1;
+            overflow-y: auto;
+            padding: 32px;
+        }
+
+        .p-layout-grid {
+            display: grid;
+            grid-template-columns: 320px 1fr 40px;
+            gap: 40px;
+            height: 100%;
+        }
+
+        /* --- LEFT SIDEBAR --- */
+        .p-sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+
+        .avatar-wrapper {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 10px;
+        }
+
+        .profile-photo-container {
+            width: 160px;
+            height: 160px;
+            border-radius: 50%;
+            border: 1px solid #e5e7eb;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            cursor: pointer;
+            background: #fff;
+        }
+
+        #personaPhotoPreview i {
+            font-size: 48px !important;
+            color: #cbd5e1 !important;
+        }
+
+        .photo-edit-btn {
+            position: absolute;
+            bottom: 10px;
+            right: 15px;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background: #fff;
+            border: 1px solid #111827;
+            color: #111827;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        .sidebar-card {
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            overflow: hidden;
+            background: #fff;
+        }
+
+        .sidebar-header {
+            padding: 12px 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-weight: 500;
+            font-size: 14px;
+            color: #111827;
+        }
+
+        .sidebar-header i { cursor: pointer; color: #4b5563; }
+        .bg-green { background-color: #ecfdf5; }
+        .bg-pink { background-color: #fff1f2; }
+
+        .sidebar-content {
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .form-group label {
+            font-size: 12px;
+            color: #4b5563;
+            font-weight: 400;
+        }
+
+        .p-input {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid #e5e7eb;
+            border-radius: 6px;
+            font-size: 13px;
+            color: #111827;
+            outline: none;
+            box-sizing: border-box;
+        }
+        .p-input::placeholder { color: #9ca3af; }
+        .p-input:focus { border-color: #94a3b8; }
+
+        /* --- MAIN CONTENT --- */
+        .p-main {
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+            padding-right: 20px;
+        }
+
+        .section-label {
+            font-size: 13px;
+            font-weight: 600;
+            color: #111827;
+            margin-bottom: 12px;
+            display: block;
+        }
+
+        .grid-2col {
+            display: grid;
+            grid-template-columns: 1fr 1.2fr;
+            gap: 24px;
+        }
+
+        .bordered-box {
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            padding: 24px;
+            background: #fff;
+            height: 100%;
+        }
+
+        /* Personality Ratings */
+        .rating-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 20px;
+        }
+        .rating-row:last-child { margin-bottom: 0; }
+        
+        .rating-row span:first-child {
+            font-size: 12px;
+            color: #111827;
+            width: 120px;
+            text-align: right;
+            padding-right: 16px;
+        }
+
+        .star-rating {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex: 1;
+        }
+
+        .star-rating i {
+            font-size: 20px;
+            color: #e5e7eb;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .star-rating i.filled {
+            color: #fbbf24;
+        }
+        
+        .star-rating i:hover {
+            color: #fbbf24;
+        }
+
+        .rating-count {
+            font-size: 16px !important;
+            color: #6b7280 !important;
+            margin-left: 8px;
+            width: auto !important;
+            text-align: left !important;
+            padding: 0 !important;
+        }
+
+        /* Frustrations Container */
+        #frustrationsContainer {
+            max-height: 300px;
+            overflow-y: auto;
+            padding-right: 8px;
+        }
+        
+        #frustrationsContainer::-webkit-scrollbar {
+            width: 6px;
+        }
+        
+        #frustrationsContainer::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 3px;
+        }
+        
+        #frustrationsContainer::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 3px;
+        }
+        
+        #frustrationsContainer::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+
+        /* Frustration Item */
+        .frustration-item {
+            margin-bottom: 20px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid #f3f4f6;
+        }
+        
+        .frustration-item:last-child {
+            border-bottom: none;
+            margin-bottom: 0;
+        }
+        
+        .frustration-title-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+        
+        .frustration-title-label {
+            font-size: 12px;
+            color: #4b5563;
+            width: 80px;
+            text-align: right;
+            flex-shrink: 0;
+        }
+        
+        .frustration-title-input {
+            flex: 1;
+            border: 1px solid #e5e7eb;
+            border-radius: 6px;
+            padding: 10px 12px;
+            font-size: 13px;
+            color: #111827;
+            background: #fff;
+        }
+        
+        .frustration-actions {
+            display: flex;
+            gap: 8px;
+            color: #6b7280;
+            font-size: 18px;
+        }
+        
+        .frustration-actions i {
+            cursor: pointer;
+            transition: color 0.2s;
+        }
+        
+        .frustration-actions i:hover {
+            color: #111827;
+        }
+        
+        .frustration-subtitle-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 8px;
+            margin-left: 92px;
+        }
+        
+        .frustration-subtitle-label {
+            font-size: 11px;
+            color: #6b7280;
+            width: 70px;
+            text-align: right;
+            flex-shrink: 0;
+        }
+        
+        .frustration-subtitle-input {
+            flex: 1;
+            border: 1px solid #e5e7eb;
+            border-radius: 6px;
+            padding: 8px 12px;
+            font-size: 12px;
+            color: #111827;
+            background: #fff;
+        }
+        
+        .subtitle-actions {
+            display: flex;
+            gap: 8px;
+            color: #6b7280;
+            font-size: 16px;
+        }
+        
+        .subtitle-actions i {
+            cursor: pointer;
+            transition: color 0.2s;
+        }
+        
+        .subtitle-actions i:hover {
+            color: #111827;
+        }
+
+        /* Tools Container */
+        #toolsContainer {
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        
+        #toolsContainer::-webkit-scrollbar {
+            width: 6px;
+        }
+        
+        #toolsContainer::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 3px;
+        }
+        
+        #toolsContainer::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 3px;
+        }
+        
+        #toolsContainer::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        
+        .tool-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+        
+        .tool-item:last-child {
+            margin-bottom: 0;
+        }
+        
+        .tool-label {
+            font-size: 12px;
+            color: #4b5563;
+            width: 60px;
+            text-align: right;
+            flex-shrink: 0;
+        }
+        
+        .tool-input {
+            flex: 1;
+            border: 1px solid #e5e7eb;
+            border-radius: 6px;
+            padding: 10px 12px;
+            font-size: 13px;
+            color: #111827;
+            background: #fff;
+        }
+        
+        .tool-actions {
+            display: flex;
+            gap: 8px;
+            color: #6b7280;
+            font-size: 18px;
+        }
+        
+        .tool-actions i {
+            cursor: pointer;
+            transition: color 0.2s;
+        }
+        
+        .tool-actions i:hover {
+            color: #111827;
+        }
+
+        /* --- RIGHT TOOLBAR --- */
+        .p-toolbar {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            align-items: center;
+            padding-top: 40px;
+            border-left: 1px solid #e5e7eb;
+        }
+
+        .tb-icon {
+            width: 32px;
+            height: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #6b7280;
+            font-size: 16px;
+            cursor: pointer;
+            border-radius: 6px;
+            transition: all 0.2s;
+        }
+        .tb-icon:hover { background: #f3f4f6; color: #111827; }
+
+        /* --- FOOTER --- */
+        .persona-modal-footer {
+            padding: 24px 32px;
+            display: flex;
+            justify-content: flex-end;
+            gap: 12px;
+            background: #fff;
+        }
+
+        .btn-modal-cancel {
+            background-color: #111827;
+            color: #fff;
+            border: 1px solid #111827;
+            padding: 10px 24px;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+        }
+
+        .btn-modal-save, .btn-modal-save-new {
+            background-color: #fff;
+            color: #111827;
+            border: 1px solid #e5e7eb;
+            padding: 10px 24px;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+        }
+        .btn-modal-save:hover, .btn-modal-save-new:hover {
+            background-color: #f9fafb;
+            border-color: #d1d5db;
+        }
+
+        /* --- PERSONAS LIST MODAL --- */
+        .personas-list-modal-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 1060;
+        }
+
+        .personas-list-modal {
+            position: fixed;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            width: 90vw;
+            max-width: 600px;
+            max-height: 80vh;
+            background: #ffffff;
+            border-radius: 12px;
+            z-index: 1070;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        }
+
+        .modal-header-simple {
+            padding: 20px 24px;
+            border-bottom: 1px solid #e5e7eb;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .modal-header-simple h2 {
+            font-size: 18px;
+            font-weight: 600;
+            color: #111827;
+            margin: 0;
+        }
+
+        .modal-body-simple {
+            padding: 24px;
+            overflow-y: auto;
+            flex: 1;
+        }
+
+        .persona-card {
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            padding: 16px;
+            margin-bottom: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .persona-card:hover {
+            background: #f9fafb;
+            border-color: #d1d5db;
+        }
+
+        .persona-card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .persona-card-name {
+            font-size: 14px;
+            font-weight: 600;
+            color: #111827;
+        }
+
+        .persona-card-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .persona-card-actions button {
+            background: none;
+            border: none;
+            color: #6b7280;
+            cursor: pointer;
+            padding: 4px;
+            font-size: 16px;
+            transition: color 0.2s;
+        }
+
+        .persona-card-actions button:hover {
+            color: #111827;
+        }
+
+        .persona-card-info {
+            font-size: 12px;
+            color: #6b7280;
+        }
+
+        /* Required field blink animation (red) */
+        @@keyframes fieldBlink {
+            0%   { background-color: transparent; }
+            25%  { background-color: #fee2e2; box-shadow: 0 0 0 3px #f87171; }
+            50%  { background-color: transparent; }
+            75%  { background-color: #fee2e2; box-shadow: 0 0 0 3px #f87171; }
+            100% { background-color: transparent; box-shadow: none; }
+        }
+        .field-required-highlight {
+            animation: fieldBlink 1.6s ease-in-out;
+            border-radius: 6px;
+        }
+
+    </style>
+
+    <button class="modal-close-btn" onclick="closePersonaModal()">
+        <i class="ph ph-x"></i>
+    </button>
+    
+    <div class="persona-modal-body">
+        <form id="personaForm" style="height: 100%;">
+            <input type="hidden" id="personaId">
+            <input type="hidden" id="personaClientCompanyId" value="@Model.Id">
+            
+            <div class="p-layout-grid">
+                
+                <!-- Left Column -->
+                <div class="p-sidebar">
+                    
+                    <!-- Profile Photo -->
+                    <div class="avatar-wrapper">
+                        <div class="profile-photo-container" onclick="document.getElementById('personaPhoto').click()">
+                            <div id="personaPhotoPreview">
+                                <i class="ph ph-user"></i>
+                            </div>
+                            <input type="file" id="personaPhoto" accept="image/*" style="display: none;">
+                            <button type="button" class="photo-edit-btn">
+                                <i class="ph ph-power"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Demographic -->
+                    <div class="sidebar-card">
+                        <div class="sidebar-header bg-green">
+                            <span>Demographic</span>
+                            <i class="ph ph-pencil-simple"></i>
+                        </div>
+                        <div class="sidebar-content">
+                            <div class="form-group">
+                                <label>Name <span style="color: #dc3545;">*</span></label>
+                                <input type="text" id="personaName" class="p-input" placeholder="Enter name" required>
+                            </div>
+                            <div class="form-group">
+                                <label>Designation <span style="color: #dc3545;">*</span></label>
+                                <input type="text" id="personaDesignation" class="p-input" placeholder="Enter designation" required>
+                            </div>
+                            <div class="form-group">
+                                <label>Email <span style="color: #dc3545;">*</span></label>
+                                <input type="email" id="personaEmail" class="p-input" placeholder="Enter email" required>
+                            </div>
+                            <div class="form-group">
+                                <label>Phone <span style="color: #dc3545;">*</span></label>
+                                <input type="tel" id="personaPhone" class="p-input" placeholder="Enter phone" required>
+                            </div>
+                            <div class="form-group">
+                                <label>Age</label>
+                                <input type="number" id="personaAge" class="p-input" placeholder="Enter age">
+                            </div>
+                            <div class="form-group">
+                                <label>Location</label>
+                                <input type="text" id="personaLocation" class="p-input" placeholder="Enter location">
+                            </div>
+                            <div class="form-group">
+                                <label>Family Status</label>
+                                <input type="text" id="personaFamilyStatus" class="p-input" placeholder="Enter family status">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Social Network -->
+                    <div class="sidebar-card">
+                        <div class="sidebar-header bg-pink">
+                            <span>Social Network</span>
+                            <i class="ph ph-pencil-simple"></i>
+                        </div>
+                        <div class="sidebar-content">
+                            <div class="form-group">
+                                <label>Facebook</label>
+                                <input type="text" id="personaFacebook" class="p-input" placeholder="Facebook username">
+                            </div>
+                            <div class="form-group">
+                                <label>Twitter</label>
+                                <input type="text" id="personaTwitter" class="p-input" placeholder="Twitter username">
+                            </div>
+                            <div class="form-group">
+                                <label>Instagram</label>
+                                <input type="text" id="personaInstagram" class="p-input" placeholder="Instagram username">
+                            </div>
+                            <div class="form-group">
+                                <label>Location</label>
+                                <input type="text" id="personaSocialLocation" class="p-input" placeholder="Social location">
+                            </div>
+                            <div class="form-group">
+                                <label>Linkedin</label>
+                                <input type="text" id="personaLinkedin" class="p-input" placeholder="LinkedIn profile">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Main Content Column -->
+                <div class="p-main">
+                    
+                    <!-- About Me -->
+                    <div>
+                        <label class="section-label">About Me</label>
+                        <textarea id="personaAbout" class="p-input" rows="3" placeholder="Enter about me..."></textarea>
+                    </div>
+
+                    <!-- Grid: Personality & Frustrations -->
+                    <div class="grid-2col">
+                        <!-- Personality -->
+                        <div>
+                            <label class="section-label">Personality</label>
+                            <div class="bordered-box">
+                                <div class="rating-row">
+                                    <span>Behavior :</span>
+                                    <div class="star-rating" data-rating="0" data-field="behaviour">
+                                        <i class="ph-fill ph-star" data-value="1"></i>
+                                        <i class="ph-fill ph-star" data-value="2"></i>
+                                        <i class="ph-fill ph-star" data-value="3"></i>
+                                        <i class="ph-fill ph-star" data-value="4"></i>
+                                        <i class="ph-fill ph-star" data-value="5"></i>
+                                        <span class="rating-count">(0)</span>
+                                    </div>
+                                </div>
+                                <div class="rating-row">
+                                    <span>Payment :</span>
+                                    <div class="star-rating" data-rating="0" data-field="payment">
+                                        <i class="ph-fill ph-star" data-value="1"></i>
+                                        <i class="ph-fill ph-star" data-value="2"></i>
+                                        <i class="ph-fill ph-star" data-value="3"></i>
+                                        <i class="ph-fill ph-star" data-value="4"></i>
+                                        <i class="ph-fill ph-star" data-value="5"></i>
+                                        <span class="rating-count">(0)</span>
+                                    </div>
+                                </div>
+                                <div class="rating-row">
+                                    <span>Buying Capacity :</span>
+                                    <div class="star-rating" data-rating="0" data-field="buyingCapacity">
+                                        <i class="ph-fill ph-star" data-value="1"></i>
+                                        <i class="ph-fill ph-star" data-value="2"></i>
+                                        <i class="ph-fill ph-star" data-value="3"></i>
+                                        <i class="ph-fill ph-star" data-value="4"></i>
+                                        <i class="ph-fill ph-star" data-value="5"></i>
+                                        <span class="rating-count">(0)</span>
+                                    </div>
+                                </div>
+                                <div class="rating-row">
+                                    <span>Open to Idea :</span>
+                                    <div class="star-rating" data-rating="0" data-field="openToIdea">
+                                        <i class="ph-fill ph-star" data-value="1"></i>
+                                        <i class="ph-fill ph-star" data-value="2"></i>
+                                        <i class="ph-fill ph-star" data-value="3"></i>
+                                        <i class="ph-fill ph-star" data-value="4"></i>
+                                        <i class="ph-fill ph-star" data-value="5"></i>
+                                        <span class="rating-count">(0)</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Frustrations -->
+                        <div>
+                            <label class="section-label">Frustrations</label>
+                            <div class="bordered-box" style="padding: 16px;">
+                                <div id="frustrationsContainer">
+                                    <!-- Initial frustration item -->
+                                    <div class="frustration-item" data-frustration-id="0">
+                                        <div class="frustration-title-row">
+                                            <span class="frustration-title-label">Title Name :</span>
+                                            <input type="text" class="frustration-title-input" placeholder="Complex Interface" />
+                                            <div class="frustration-actions">
+                                                <i class="ph ph-plus add-frustration-btn" title="Add Frustration"></i>
+                                                <i class="ph ph-trash remove-frustration-btn" title="Remove Frustration"></i>
+                                            </div>
+                                        </div>
+                                        <div class="frustration-subtitles">
+                                            <div class="frustration-subtitle-row" data-subtitle-id="0">
+                                                <span class="frustration-subtitle-label">Sub Title :</span>
+                                                <input type="text" class="frustration-subtitle-input" placeholder="The system is too complicated — I can't find what I need quickly." />
+                                                <div class="subtitle-actions">
+                                                    <i class="ph ph-plus add-subtitle-btn" title="Add Subtitle"></i>
+                                                    <i class="ph ph-trash remove-subtitle-btn" title="Remove Subtitle"></i>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Goals -->
+                    <div>
+                        <label class="section-label">Goals:</label>
+                        <div class="bordered-box" style="padding: 16px 24px;">
+                            <textarea id="personaGoals" class="p-input" rows="2" style="border:none; padding:0; resize:none;" placeholder="Enter goals..."></textarea>
+                        </div>
+                    </div>
+
+                    <!-- Grid: Tools & Company Info -->
+                    <div class="grid-2col">
+                        <!-- Tools They Need -->
+                        <div>
+                            <label class="section-label">Tools They Need to Do Their Job</label>
+                            <div class="bordered-box" style="padding: 16px;">
+                                <div id="toolsContainer">
+                                    <!-- Initial tool item -->
+                                    <div class="tool-item" data-tool-id="0">
+                                        <span class="tool-label">Name :</span>
+                                        <input type="text" class="tool-input" placeholder="The system is too complicated — I can't find what I need quickly." />
+                                        <div class="tool-actions">
+                                            <i class="ph ph-plus add-tool-btn" title="Add Tool"></i>
+                                            <i class="ph ph-trash remove-tool-btn" title="Remove Tool"></i>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Company Information -->
+                        <div>
+                            <label class="section-label">Company Information</label>
+                            <div class="bordered-box" style="display: flex; flex-direction: column; gap: 16px;">
+                                <div class="form-group">
+                                    <label>Company Name</label>
+                                    <input type="text" id="personaCompanyName" class="p-input" value="@Model.CompName" readonly placeholder="Company Name">
+                                </div>
+                                <div class="form-group">
+                                    <label>Organization size :</label>
+                                    <input type="text" id="personaOrgSize" class="p-input" value="@Model.OrganizationSize" readonly placeholder="Organization Size">
+                                </div>
+                                <div class="form-group">
+                                    <label>Industry :</label>
+                                    <input type="text" id="personaIndustry" class="p-input" placeholder="Industry">
+                                </div>
+                                <div class="form-group">
+                                    <label>Website:</label>
+                                    <input type="text" id="personaWebsite" class="p-input" value="@Model.Website_Url" readonly placeholder="Website URL">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- Far Right Icon Toolbar -->
+                <!-- <div class="p-toolbar">
+                    <div class="tb-icon"><i class="ph ph-caret-double-left"></i></div>
+                    <div class="tb-icon"><i class="ph ph-palette"></i></div>
+                    <div class="tb-icon"><i class="ph ph-target"></i></div>
+                    <div class="tb-icon"><i class="ph ph-buildings"></i></div>
+                    <div class="tb-icon"><i class="ph ph-bullseye"></i></div>
+                    <div class="tb-icon"><i class="ph ph-plugs"></i></div>
+                    <div class="tb-icon"><i class="ph ph-columns"></i></div>
+                </div> -->
+
+            </div>
+        </form>
+    </div>
+
+    <!-- Footer -->
+    <div class="persona-modal-footer">
+        <button type="button" class="btn-modal-cancel" onclick="closePersonaModal()">Cancel</button>
+        <button type="button" class="btn-modal-save-new" onclick="savePersona(true)">Save & New</button>
+        <button type="button" class="btn-modal-save" onclick="savePersona(false)">Save</button>
+    </div>
+</div>
+
+@* Personas List Modal (Kept exactly as original) *@
+<div class="personas-list-modal-overlay" id="personasListOverlay" style="display: none;"></div>
+<div class="personas-list-modal" id="personasListModal" style="display: none;">
+    <div class="modal-header-simple">
+        <h2>Personas</h2>
+        <button class="modal-close-btn" onclick="closePersonasListModal()">
+            <i class="ph ph-x"></i>
+        </button>
+    </div>
+    <div class="modal-body-simple">
+        <div id="personasListContent">
+            <!-- Personas will be loaded here -->
+        </div>
+    </div>
+</div>

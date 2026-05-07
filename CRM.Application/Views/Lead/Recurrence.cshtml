@@ -1,0 +1,296 @@
+@{
+    Layout = null;
+}
+
+<!-- Recurrence Modal -->
+<div class="modal fade" id="recurrenceModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content recurrence-content">
+            <div class="modal-header border-0 pb-0">
+                <h5 class="modal-title fw-bold" id="recurrenceTitle">Recurrence Settings daily</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <!-- Recurrence Pattern -->
+                <div class="mb-3">
+                    <label class="form-label small fw-bold text-muted">Recurrence pattern:</label>
+                    <select class="form-select" id="recurrencePattern">
+                        <option value="Daily">Daily</option>
+                        <option value="Weekly">Weekly</option>
+                        <option value="Monthly">Monthly</option>
+                        <option value="Yearly">Yearly</option>
+                    </select>
+                </div>
+
+                <!-- Repeat Every -->
+                <div class="row align-items-center mb-4">
+                    <div class="col-auto">
+                        <label class="form-label mb-0 fw-bold text-muted">Repeat every</label>
+                    </div>
+                    <div class="col">
+                        <input type="number" class="form-control" id="repeatEvery" value="1" min="1">
+                    </div>
+                    <div class="col-auto">
+                        <span id="repeatUnitText">Day(s)</span>
+                    </div>
+                </div>
+
+                <!-- Weekly Specific: Days of Week -->
+                <div id="weeklyOptions" style="display:none;">
+                    <label class="form-label small fw-bold text-muted mb-2">Repeat on these days:</label>
+                    <div class="d-flex flex-wrap gap-2 mb-4">
+                        @foreach (var day in new[] { "Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat" })
+                        {
+                            <button type="button" class="btn btn-outline-dark day-pill" data-day="@day.ToUpper().Substring(0, 2)">@day</button>
+                        }
+                    </div>
+                </div>
+
+                <!-- Monthly/Yearly Specific: Months -->
+                <div id="monthlyYearlyOptions" style="display:none;">
+                    <label class="form-label small fw-bold text-muted mb-2">Repeat on these Month:</label>
+                    <div class="d-flex flex-wrap gap-2 mb-4">
+                        @foreach (var month in new[] { "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec" })
+                        {
+                            <button type="button" class="btn btn-outline-dark month-pill" data-month="@(Array.IndexOf(new[] { "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec" }, month) + 1)">@month</button>
+                        }
+                    </div>
+                </div>
+
+                <!-- Yearly Pattern Options -->
+                <div id="yearlyPatternOptions" style="display:none;">
+                    <label class="form-label small fw-bold text-muted mb-2">Yearly Pattern:</label>
+                    <div class="mb-3">
+                        <select class="form-select" id="yearlyPatternType">
+                            <option value="Weekday">Weekday Pattern</option>
+                            <option value="Specific">Specific Date</option>
+                        </select>
+                    </div>
+                    <div id="weekdayPatternDetails" class="row g-2 mb-4">
+                        <div class="col">
+                            <select class="form-select" id="weekdayOccurrence">
+                                <option value="1">First</option>
+                                <option value="2">Second</option>
+                                <option value="3">Third</option>
+                                <option value="4">Fourth</option>
+                                <option value="-1">Last</option>
+                            </select>
+                        </div>
+                        <div class="col">
+                            <select class="form-select" id="weekdayDay">
+                                <option value="MO">Monday</option>
+                                <option value="TU">Tuesday</option>
+                                <option value="WE">Wednesday</option>
+                                <option value="TH">Thursday</option>
+                                <option value="FR">Friday</option>
+                                <option value="SA">Saturday</option>
+                                <option value="SU">Sunday</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Start Date -->
+                <div class="mb-4">
+                    <label class="form-label small fw-bold text-muted">Start Date</label>
+                    <div class="input-group">
+                        <input type="text" class="form-control flatpickr-recurrence" id="recurrenceStartDate" placeholder="Select date" readonly>
+                    </div>
+                </div>
+
+                <!-- Ends -->
+                <div class="mb-4">
+                    <label class="form-label small fw-bold text-muted mb-2">Ends</label>
+                    <div class="bg-light p-3 rounded-3">
+                        <div class="form-check mb-3">
+                            <input class="form-check-input" type="radio" name="endsOption" id="endsNever" value="Never" checked>
+                            <label class="form-check-label fw-bold" for="endsNever">Never</label>
+                        </div>
+                        <div class="form-check d-flex align-items-center">
+                            <input class="form-check-input mt-0" type="radio" name="endsOption" id="endsOnDate" value="OnDate">
+                            <label class="form-check-label fw-bold me-3 mb-0" for="endsOnDate" style="min-width: 80px;">On Date</label>
+                            <input type="text" class="form-control form-control-sm flatpickr-recurrence" id="recurrenceEndDate" placeholder="Select date" readonly>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer border-0">
+                <button type="button" class="btn btn-light px-4" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-dark px-4" id="saveRecurrenceBtn">Save Settings</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    #recurrenceModal {
+        z-index: 2100 !important;
+    }
+    #recurrenceModal ~ .modal-backdrop {
+        z-index: 2050 !important;
+    }
+    .recurrence-content {
+        border-radius: 16px;
+        box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+    }
+    .day-pill, .month-pill {
+        min-width: 45px;
+        border-radius: 8px;
+        font-size: 13px;
+        font-weight: 500;
+        padding: 8px;
+        border-color: #eee;
+        color: #333;
+    }
+    .day-pill.active, .month-pill.active {
+        background-color: #111 !important;
+        color: #fff !important;
+        border-color: #111 !important;
+    }
+    .form-select, .form-control {
+        border-radius: 8px;
+        border: 1px solid #eee;
+        padding: 10px 14px;
+    }
+    .form-select:focus, .form-control:focus {
+        box-shadow: none;
+        border-color: #111;
+    }
+    
+    /* Flatpickr styling to match Pipeline.cshtml */
+    .flatpickr-calendar {
+        font-family: 'Poppins', sans-serif;
+        border: 1px solid #e5e5e5;
+        border-radius: 8px;
+        box-shadow: 0 4px 16px rgba(0,0,0,0.08);
+        z-index: 2150 !important;
+    }
+    .flatpickr-day.selected,
+    .flatpickr-day.selected:hover {
+        background: #40424C;
+        border-color: #40424C;
+    }
+    .flatpickr-day:hover {
+        background: #f3f4f6;
+    }
+    .flatpickr-months .flatpickr-month,
+    .flatpickr-weekdays,
+    span.flatpickr-weekday {
+        background: #40424C;
+        color: #fff;
+        fill: #fff;
+    }
+    .flatpickr-current-month .flatpickr-monthDropdown-months,
+    .flatpickr-current-month input.cur-year {
+        color: #fff;
+    }
+    .flatpickr-prev-month svg,
+    .flatpickr-next-month svg {
+        fill: #fff;
+    }
+</style>
+
+<script>
+    let recurrenceStartPicker, recurrenceEndPicker;
+    
+    $(document).ready(function() {
+        // Initialize flatpickr for recurrence dates
+        if (typeof flatpickr !== 'undefined') {
+            recurrenceStartPicker = flatpickr('#recurrenceStartDate', {
+                dateFormat: 'Y-m-d',
+                altInput: true,
+                altFormat: 'd M Y',
+                defaultDate: new Date()
+            });
+            
+            recurrenceEndPicker = flatpickr('#recurrenceEndDate', {
+                dateFormat: 'Y-m-d',
+                altInput: true,
+                altFormat: 'd M Y'
+            });
+        }
+        
+        // Pattern change logic
+        $('#recurrencePattern').on('change', function() {
+            const pattern = $(this).val();
+            $('#recurrenceTitle').text('Recurrence Settings ' + pattern.toLowerCase());
+            
+            // Update units
+            const units = { 'Daily': 'Day(s)', 'Weekly': 'Week(s)', 'Monthly': 'Month(s)', 'Yearly': 'Year(s)' };
+            $('#repeatUnitText').text(units[pattern]);
+
+            // Toggle sections
+            $('#weeklyOptions').toggle(pattern === 'Weekly');
+            $('#monthlyYearlyOptions').toggle(pattern === 'Monthly' || pattern === 'Yearly');
+            $('#yearlyPatternOptions').toggle(pattern === 'Yearly');
+        });
+
+        // Pill clicking
+        $('.day-pill, .month-pill').on('click', function() {
+            $(this).toggleClass('active');
+        });
+
+        // Save logic (Generate RRULE)
+        $('#saveRecurrenceBtn').on('click', function() {
+            const pattern = $('#recurrencePattern').val();
+            const interval = $('#repeatEvery').val();
+            const freq = pattern.toUpperCase();
+            
+            let rrule = `FREQ=${freq};INTERVAL=${interval}`;
+
+            if (pattern === 'Weekly') {
+                const days = $('.day-pill.active').map(function() { return $(this).data('day'); }).get().join(',');
+                if (days) rrule += `;BYDAY=${days}`;
+            } else if (pattern === 'Monthly' || pattern === 'Yearly') {
+                const months = $('.month-pill.active').map(function() { return $(this).data('month'); }).get().join(',');
+                if (months) rrule += `;BYMONTH=${months}`;
+                
+                if (pattern === 'Yearly' && $('#yearlyPatternType').val() === 'Weekday') {
+                    const occ = $('#weekdayOccurrence').val();
+                    const day = $('#weekdayDay').val();
+                    rrule += `;BYDAY=${occ}${day}`;
+                }
+            }
+
+            const endsOption = $('input[name="endsOption"]:checked').val();
+            if (endsOption === 'OnDate') {
+                const endDate = recurrenceEndPicker ? recurrenceEndPicker.selectedDates[0] : null;
+                if (endDate) {
+                    const year = endDate.getFullYear();
+                    const month = String(endDate.getMonth() + 1).padStart(2, '0');
+                    const day = String(endDate.getDate()).padStart(2, '0');
+                    const formattedDate = `${year}${month}${day}T000000Z`;
+                    rrule += `;UNTIL=${formattedDate}`;
+                }
+            }
+
+            // Put RRULE in hidden input of the parent form
+            const activeForm = $('.act-wrap form:visible');
+            let hiddenInput = activeForm.find('input[name="RecurrenceRule"]');
+            if (hiddenInput.length === 0) {
+                hiddenInput = $('<input type="hidden" name="RecurrenceRule">');
+                activeForm.append(hiddenInput);
+            }
+            hiddenInput.val(rrule);
+
+            // Update icon color to indicate recurrence is set
+            $('.bi-arrow-repeat').css('color', '#10b981'); // Green
+
+            $('#recurrenceModal').modal('hide');
+        });
+    });
+
+    window.openRecurrenceModal = function() {
+        const modalEl = document.getElementById('recurrenceModal');
+        let modal = bootstrap.Modal.getInstance(modalEl);
+        if (!modal) {
+            modal = new bootstrap.Modal(modalEl);
+        }
+        modal.show();
+
+        // Ensure backdrop is correctly layered
+        $(modalEl).on('shown.bs.modal', function () {
+            $('.modal-backdrop').last().css('z-index', '2050');
+        });
+    };
+</script>

@@ -1,0 +1,1238 @@
+
+<!DOCTYPE html>
+<html lang="en" class="light-style layout-menu-fixed">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - CRM.Application</title>
+
+    <!-- Google Fonts: Poppins -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Core Libraries -->
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/CRM.Application.styles.css" asp-append-version="true" />
+
+    <!-- Third Party CSS -->
+    <link href="https://unpkg.com/tabulator-tables/dist/css/tabulator_bootstrap5.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+    <link href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.css" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/intl-tel-input@23/build/css/intlTelInput.css" />
+
+    <!-- CUSTOM THEME STYLES -->
+    <style>
+        :root {
+            --bs-font-sans-serif: 'Poppins', sans-serif;
+            --bs-primary: #696cff;
+            --bs-body-bg: #fafafa; /* Light gray background to match design */
+            --bs-card-bg: #ffffff;
+            --bs-text-muted: #a1acb8;
+            --bs-heading-color: #566a7f;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: var(--bs-body-bg);
+            color: #697a8d;
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden;
+        }
+        
+        h1, h2, h3, h4, h5, h6, .btn, .form-control, .dropdown-item {
+            font-family: 'Poppins', sans-serif;
+        }
+
+        /* --- Layout Core --- */
+        .layout-wrapper {
+            display: flex;
+            min-height: 100vh;
+            width: 100%;
+            overflow: visible;
+        }
+
+        .layout-container {
+            display: flex;
+            flex: 1 1 auto;
+            align-items: stretch;
+            min-height: 100%;
+        }
+
+        .layout-page {
+            padding-top: 62px; /* Leave space for fixed navbar */
+            padding-right: 60px; /* Leave space for right sidebar */
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            width: 100%;
+            overflow-y: auto; 
+        }
+
+        .content-wrapper {
+            flex: 1 1 auto;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+        
+        .container-p-y {
+            padding-top: 1.625rem;
+            padding-bottom: 1.625rem;
+        }
+
+        /* --- Navbar Styles (Full Width & Fixed Top) --- */
+        .layout-navbar {
+            background-color: #ffffff;
+            border-bottom: 1px solid #e5e7eb;
+            height: 62px;
+            z-index: 1030;
+            display: flex;
+            align-items: center;
+            padding: 0 1.5rem;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+        }
+
+        /* --- Search Input & Dropdown (Centered) --- */
+        .navbar-center {
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 400px;
+        }
+
+        .search-input-group {
+            display: flex;
+            align-items: center;
+            color: var(--bs-text-muted);
+            cursor: pointer;
+            padding: 8px 16px;
+            border-radius: 6px;
+            border: 1px solid #e5e7eb;
+            background: #fff;
+            transition: all 0.2s;
+            width: 100%;
+        }
+        
+        .search-input-group:hover {
+            border-color: #d1d5db;
+        }
+        
+        .search-input-group i {
+            font-size: 1.1rem;
+            margin-right: 10px;
+            color: #9ca3af;
+        }
+
+        .search-input {
+            border: none;
+            background: transparent;
+            width: 100%;
+            outline: none;
+            color: #4b5563;
+            font-size: 0.9rem;
+        }
+        
+        .search-input::placeholder {
+            color: #9ca3af;
+        }
+
+        /* --- Right Sidebar Styles --- */
+        .right-sidebar {
+            position: fixed;
+            top: 62px; /* Right below navbar */
+            right: 0;
+            width: 60px;
+            height: calc(100vh - 62px);
+            background-color: #fff;
+            border-left: 1px solid #e5e7eb;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 1.5rem;
+            padding-top: 1.5rem;
+            z-index: 1020;
+            overflow-y: auto;
+        }
+
+        .side-icon {
+            width: 40px; 
+            height: 40px; 
+            display: flex; 
+            align-items: center; 
+            justify-content: center; 
+            border-radius: 6px; /* slightly square/rounded like screenshot */
+            color: #374151; 
+            cursor: pointer; 
+            transition: all 0.2s; 
+            text-decoration: none;
+            font-size: 18px;
+        }
+
+        .side-icon:hover {
+            background-color: #f3f4f6;
+            color: #111827;
+        }
+
+        /* Notification Icon */
+        .nav-link-icon {
+            color: #4b5563;
+            font-size: 20px;
+            transition: color 0.2s;
+        }
+        .nav-link-icon:hover {
+            color: #111827;
+        }
+
+        /* Notification Styles */
+        .notification-item {
+            padding: 12px 16px;
+            border-bottom: 1px solid #f3f4f6;
+            cursor: pointer;
+            transition: background-color 0.2s;
+            position: relative;
+        }
+        .notification-item:hover {
+            background-color: #f9fafb;
+        }
+        .notification-item.unread {
+            background-color: #eff6ff;
+        }
+        /* Deadline missed notifications: RED background */
+        .notification-item.deadline-missed {
+            background-color: #fef2f2 !important;
+            border-left: 4px solid #dc2626;
+        }
+        .notification-item.deadline-missed .notification-title {
+            color: #dc2626 !important;
+        }
+        .notification-item.deadline-missed .notif-cross {
+            display: inline-block !important;
+        }
+        .notif-cross {
+            display: none;
+            color: #dc2626;
+            font-weight: 700;
+            font-size: 16px;
+            margin-left: 6px;
+        }
+        .notification-title {
+            font-weight: 600;
+            font-size: 13px;
+            color: #111827;
+            margin-bottom: 4px;
+        }
+        .notification-message {
+            font-size: 12px;
+            color: #6c757d;
+            margin-bottom: 4px;
+        }
+        .notification-time {
+            font-size: 11px;
+            color: #9ca3af;
+        }
+        .notif-priority-badge { display: none; }
+        .badge-notifications {
+            animation: pulse 2s infinite;
+        }
+        @@keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+
+        /* ── Push Notification Toast ── */
+        #pushToastContainer {
+            position: fixed;
+            top: 75px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            pointer-events: none;
+            max-width: 420px;
+            width: 90%;
+        }
+        .push-toast {
+            pointer-events: all;
+            background: #fff;
+            border-radius: 10px;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.12), 0 2px 8px rgba(0,0,0,0.06);
+            padding: 16px 18px;
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            animation: pushSlideIn 0.4s cubic-bezier(0.22,1,0.36,1) forwards;
+            border-left: 4px solid #696cff;
+            cursor: pointer;
+            transition: opacity 0.3s, transform 0.3s;
+        }
+        .push-toast.toast-critical, .push-toast.toast-high {
+            border-left-color: #dc2626;
+            background: linear-gradient(135deg, #fff 0%, #fef2f2 100%);
+        }
+        .push-toast.toast-medium {
+            border-left-color: #696cff;
+        }
+        .push-toast.toast-dismissing {
+            opacity: 0;
+            transform: scale(0.9);
+        }
+        .push-toast-icon {
+            font-size: 22px;
+            flex-shrink: 0;
+            margin-top: 2px;
+        }
+        .push-toast-body { flex: 1; min-width: 0; }
+        .push-toast-title {
+            font-weight: 600;
+            font-size: 13px;
+            color: #111827;
+            margin-bottom: 4px;
+            line-height: 1.3;
+        }
+        .push-toast-message {
+            font-size: 12px;
+            color: #6b7280;
+            line-height: 1.4;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+        }
+        .push-toast-close {
+            background: none;
+            border: none;
+            color: #9ca3af;
+            font-size: 18px;
+            cursor: pointer;
+            padding: 0;
+            line-height: 1;
+            flex-shrink: 0;
+            transition: color 0.2s;
+        }
+        .push-toast-close:hover { color: #dc2626; }
+        /* Critical deadline toast: RED close icon is a cross ✕ */
+        .push-toast.toast-critical .push-toast-close { color: #dc2626; font-weight: 700; }
+        @@keyframes pushSlideIn {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Company Switcher Styles */
+        .company-item {
+            padding: 12px 16px;
+            border-bottom: 1px solid #f3f4f6;
+            cursor: pointer;
+            transition: background-color 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .company-item:hover {
+            background-color: #f9fafb;
+        }
+        .company-item.active {
+            background-color: #eff6ff;
+            border-left: 3px solid #696cff;
+        }
+        .company-info {
+            flex: 1;
+        }
+        .company-name {
+            font-weight: 600;
+            font-size: 13px;
+            color: #111827;
+            margin-bottom: 2px;
+        }
+        .company-role {
+            font-size: 11px;
+            color: #6c757d;
+        }
+        .company-actions {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+        .default-badge {
+            background-color: #696cff;
+            color: white;
+            font-size: 10px;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-weight: 500;
+        }
+        .set-default-btn {
+            color: #9ca3af;
+            font-size: 16px;
+            cursor: pointer;
+            transition: color 0.2s;
+        }
+        .set-default-btn:hover {
+            color: #696cff;
+        }
+        .company-logo {
+            width: 32px;
+            height: 32px;
+            border-radius: 6px;
+            object-fit: cover;
+            margin-right: 12px;
+            background-color: #f3f4f6;
+        }
+
+        /* Search Dropdown Overlay */
+        #globalSearchDropdown {
+            display: none;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: #fff;
+            border-radius: 8px;
+            box-shadow: 0 4px 24px rgba(0, 0, 0, 0.15);
+            padding: 25px 30px;
+            z-index: 1050;
+            width: 60%;
+            max-width: 800px;
+        }
+        
+        /* Search Overlay Background */
+        .search-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.4);
+            z-index: 1040;
+        }
+        
+        .search-header { display: flex; align-items: center; padding-bottom: 15px; border-bottom: 1px solid #e5e7eb; margin-bottom: 25px; }
+        .search-header i { font-size: 1.5rem; color: #6b7280; margin-right: 15px; }
+        #innerSearchInput { font-size: 1.1rem; padding: 0; border: none; outline: none; width: 100%; color: #374151; }
+        #innerSearchInput::placeholder { color: #9ca3af; }
+        .quick-access-container { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 15px; }
+        .quick-access-btn { display: inline-flex; align-items: center; gap: 10px; padding: 12px 20px; border: 1px solid #e5e7eb; border-radius: 8px; color: #40424C; text-decoration: none; font-size: 0.95rem; font-weight: 500; background: #fff; transition: all 0.15s ease; white-space: nowrap; }
+        .quick-access-btn:hover { border-color: #d1d5db; background: #f9fafb; color: #1f2937; }
+        .filter-btn { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border: 1px solid #e5e7eb; border-radius: 8px; color: #1f2937; font-size: 0.85rem; font-weight: 500; background: #fff; cursor: pointer; transition: all 0.15s ease; }
+        .filter-btn:hover { border-color: #d1d5db; background: #f9fafb; }
+        .section-label { font-size: 0.75rem; font-weight: 600; color: #374151; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 12px; }
+        .search-empty-state { text-align: center; padding: 40px 0 15px; color: #9ca3af; }
+        .search-empty-state i { font-size: 2.5rem; opacity: 0.3; margin-bottom: 10px; }
+        
+        /* --- Avatar Styles --- */
+        .avatar { position: relative; width: 2.375rem; height: 2.375rem; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; vertical-align: middle; }
+        .avatar img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+        .avatar-online::after { content: ""; position: absolute; bottom: 0; right: 0; width: 8px; height: 8px; border-radius: 50%; background-color: #71dd37; border: 2px solid #fff; }
+        
+        .dropdown-menu { border: 0; box-shadow: 0 0.25rem 1rem rgba(161, 172, 184, 0.45); border-radius: 0.5rem; padding: 0.5rem; }
+        .dropdown-item { border-radius: 0.375rem; padding: 0.5rem 1rem; color: #697a8d; }
+        .dropdown-item:hover { background-color: rgba(67, 89, 113, 0.04); color: #696cff; }
+
+        /* ── Mobile Responsive (≤768px) ── */
+        @@media (max-width: 768px) {
+            /* Hide right sidebar on mobile */
+            .right-sidebar { display: none !important; }
+
+            /* Remove right padding reserved for sidebar */
+            .layout-page { padding-right: 0 !important; }
+
+            /* Shrink navbar padding */
+            .layout-navbar { padding: 0 0.75rem; }
+
+            /* Hide centered search bar on very small screens, show compact version */
+            .navbar-center { display: none !important; }
+
+            /* Prevent horizontal overflow on the whole page */
+            body { overflow-x: hidden; }
+            .layout-wrapper { overflow-x: hidden; }
+
+            /* Make cards stack and not overflow */
+            .crm-card { padding: 12px !important; border-radius: 8px !important; }
+
+            /* Make tabulator tables horizontally scrollable */
+            .tabulator { overflow-x: auto !important; }
+
+            /* Stat cards: 2 per row on mobile */
+            .stat-card { padding: 14px !important; }
+
+            /* Dropdowns: full width */
+            .dropdown-menu { min-width: 100% !important; }
+
+            /* Buttons: allow wrapping */
+            .d-flex.gap-2, .d-flex.gap-3 { flex-wrap: wrap !important; }
+
+            /* Full-width breakout: remove negative margins on mobile */
+            .full-width-breakout {
+                margin-left: 0 !important;
+                margin-right: 0 !important;
+                padding-left: 0.75rem !important;
+                padding-right: 0.75rem !important;
+            }
+
+            /* Offcanvas: full width on mobile */
+            .offcanvas { width: 100% !important; }
+
+            /* Modals: full screen on mobile */
+            .modal-dialog { margin: 0 !important; max-width: 100% !important; }
+            .modal-content { border-radius: 0 !important; min-height: 100vh; }
+
+            /* Pipeline page: stack columns */
+            .pipeline-col { width: 100% !important; margin-bottom: 1rem; }
+
+            /* Tables inside cards: scroll horizontally */
+            .table-responsive-mobile { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+        }
+
+        /* ── Tablet (769px–1024px) ── */
+        @@media (min-width: 769px) and (max-width: 1024px) {
+            .navbar-center { width: 260px; }
+            .layout-page { padding-right: 60px; }
+        }
+    </style>
+    
+    @await RenderSectionAsync("Styles", required: false)
+</head>
+<body>
+    <!-- Push Notification Toast Container (visible from any page) -->
+    <div id="pushToastContainer"></div>
+
+    <div class="layout-wrapper">
+        <div class="layout-container">
+            
+            <!-- Navbar -->
+            <nav class="layout-navbar navbar navbar-expand-xl align-items-center" id="layout-navbar">
+                
+                <!-- Left Space Filler -->
+                <div class="me-auto d-flex align-items-center">
+                    <!-- You can place your logo/brand name here -->
+                </div>
+
+                <!-- Center Search -->
+                <div class="navbar-center">
+                    <div class="search-input-group" id="globalSearchTrigger">
+                        <i class="bx bx-search"></i>
+                        <input type="text" class="search-input" placeholder="Searching" readonly aria-label="Search...">
+                    </div>
+                </div>
+
+                <!-- Right Side Profile/Bell -->
+                <ul class="navbar-nav flex-row align-items-center ms-auto">
+                    <!-- Company Switcher -->
+                    <li class="nav-item me-3 dropdown">
+                        <a class="nav-link hide-arrow nav-link-icon position-relative" href="javascript:void(0);" data-bs-toggle="dropdown" id="companySwitcherDropdown" title="Switch Company">
+                            <i class="bx bx-buildings" style="font-size: 20px;"></i>
+                        </a>
+                        <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="companySwitcherDropdown" style="width: 320px; max-height: 450px; overflow-y: auto;">
+                            <li class="dropdown-header" style="padding: 12px 16px; border-bottom: 1px solid #e5e7eb;">
+                                <span style="font-weight: 600; font-size: 14px;">Switch Company</span>
+                            </li>
+                            <div id="companyList">
+                                <li class="text-center" style="padding: 2rem; color: #6c757d;">
+                                    <i class="bx bx-buildings" style="font-size: 48px; opacity: 0.3;"></i>
+                                    <p style="margin-top: 0.5rem; font-size: 14px;">Loading companies...</p>
+                                </li>
+                            </div>
+                            <li style="border-top: 1px solid #e5e7eb; padding: 8px 16px;">
+                                <a href="@Url.Action("Create", "Company")" class="btn btn-sm w-100" style="background-color: #696cff; color: white; border: none; padding: 8px 16px; border-radius: 6px; font-size: 13px; font-weight: 500; text-decoration: none; display: flex; align-items: center; justify-content: center; gap: 8px;">
+                                    <i class="bx bx-plus-circle" style="font-size: 16px;"></i>
+                                    Create New Company
+                                </a>
+                            </li>
+                        </ul>
+                    </li>
+
+                    <!-- Notification -->
+                    <li class="nav-item me-4 dropdown">
+                        <a class="nav-link hide-arrow nav-link-icon position-relative" href="javascript:void(0);" data-bs-toggle="dropdown" id="notificationDropdown">
+                            <i class="bx bx-bell"></i>
+                            <span class="badge rounded-pill bg-danger badge-notifications" id="notificationBadge" style="display: none; position: absolute; top: -5px; right: -5px; font-size: 10px; padding: 2px 5px;">0</span>
+                        </a>
+                        <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="notificationDropdown" style="width: 380px; max-height: 500px; overflow-y: auto;">
+                            <li class="dropdown-header d-flex justify-content-between align-items-center" style="padding: 12px 16px; border-bottom: 1px solid #e5e7eb;">
+                                <span style="font-weight: 600; font-size: 14px;">Notifications</span>
+                                <a href="javascript:void(0);" onclick="markAllAsRead()" style="font-size: 12px; color: #6c757d; text-decoration: none;">Mark all as read</a>
+                            </li>
+                            <div id="notificationList">
+                                <li class="text-center" style="padding: 2rem; color: #6c757d;">
+                                    <i class="bx bx-bell" style="font-size: 48px; opacity: 0.3;"></i>
+                                    <p style="margin-top: 0.5rem; font-size: 14px;">No notifications</p>
+                                </li>
+                            </div>
+                        </ul>
+                    </li>
+
+                    <!-- User Avatar & Name -->
+                    <li class="nav-item navbar-dropdown dropdown-user dropdown">
+                        <a class="nav-link dropdown-toggle hide-arrow d-flex align-items-center" href="#" data-bs-toggle="dropdown" aria-expanded="false">
+                            <div class="avatar avatar-online me-2">
+                                <img src="https://i.pravatar.cc/40?img=12" alt="User" class="w-px-40 h-auto rounded-circle">
+                            </div>
+                            @if (User.Identity?.IsAuthenticated == true)
+                            {
+                                <span class="fw-semibold d-none d-md-block" style="color: #374151;">@User.Identity.Name</span>
+                            }
+                            else
+                            {
+                                <!-- Default matching the screenshot -->
+                                <span class="fw-semibold d-none d-md-block" style="color: #374151;">Mason</span>
+                            }
+                        </a>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            @if (User.Identity?.IsAuthenticated == true)
+                            {
+                                <li><a class="dropdown-item" href="#">My Profile</a></li>
+                                <li><hr class="dropdown-divider"></li>
+                                <li>
+                                    <form asp-controller="Auth" asp-action="Logout" method="post" class="d-inline" id="logoutForm">
+                                        <button type="submit" class="dropdown-item" onclick="clearUserData()">Logout</button>
+                                    </form>
+                                </li>
+                            }
+                            else
+                            {
+                                <li><a class="dropdown-item" asp-controller="Auth" asp-action="Login">Login</a></li>
+                                <li><a class="dropdown-item" asp-controller="Auth" asp-action="Index">Register</a></li>
+                            }
+                        </ul>
+                    </li>
+                </ul>
+            </nav>
+            <!-- / Navbar -->
+
+            @{
+                var userRole = User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value;
+                var isSDR = userRole == "SDR";
+            }
+
+            <!-- Right Sidebar -->
+            <div class="right-sidebar">
+                <a href="@Url.Action("Index", "Dashboard")" class="side-icon" title="Dashboard">
+                    <i class="bi bi-speedometer2" style="font-size: 18px;"></i>
+                </a>
+                
+                @if (!isSDR)
+                {
+                    <a href="#" class="side-icon" id="companyLink" title="Company" onclick="navigateToCompany(event)">
+                        <i class="bi bi-buildings-fill" style="font-size: 18px;"></i>
+                    </a>
+                }
+                
+                <a href="#" class="side-icon" id="clientCompanyLink" title="Client Company" onclick="navigateToClientCompany(event)">
+                    <i class="ph ph-building-office"></i>
+                </a>
+                
+                @if (!isSDR)
+                {
+                    <a href="@Url.Action("Index", "Campaign")" class="side-icon" title="Campaign">
+                        <i class="bi bi-megaphone-fill" style="font-size: 18px;"></i>
+                    </a>
+                }
+                
+                <a href="@Url.Action("Index", "Lead")" class="side-icon" title="Lead">
+                    <i class="bi bi-person-fill-add" style="font-size: 18px;"></i>
+                </a>
+                
+                <!-- File Manager Icon -->
+                <a href="@Url.Action("Index", "FileManager")" class="side-icon" title="File Manager">
+                    <i class="bi bi-folder-fill" style="font-size: 18px;"></i>
+                </a>
+                
+                @if (!isSDR)
+                {
+                    <!-- NEW SETTINGS BUTTON linking to the Settings page -->
+                    <a href="@Url.Action("Index", "Settings")" class="side-icon" title="Settings" style="margin-top: 5px;">
+                        <i class="bi bi-gear" style="font-size: 18px;"></i>
+                    </a>
+                }
+
+                <a href="@Url.Action("Index", "SystemIssue")" class="side-icon" title="Issues" style="margin-top: 5px; color: #ff5b5c;">
+                    <i class="bi bi-bug-fill" style="font-size: 18px;"></i>
+                </a>
+            </div>
+            <!-- / Right Sidebar -->
+
+            <!-- Layout Page -->
+            <div class="layout-page">
+                
+                <!-- SEARCH OVERLAY BACKGROUND -->
+                <div class="search-overlay" id="searchOverlay"></div>
+                
+                <!-- SEARCH DROPDOWN OVERLAY -->
+                <div id="globalSearchDropdown">
+                    <div class="search-header">
+                        <i class="bx bx-search"></i>
+                        <input type="text" placeholder="Search..." id="innerSearchInput">
+                    </div>
+                    <div class="section-label">Quick Access</div>
+                    <div class="quick-access-container">
+                        <a href="@Url.Action("Index", "Dashboard")" class="quick-access-btn"><i class="bx bx-time-five"></i> Dashboard</a>
+                        <a href="@Url.Action("Index", "Home")" class="quick-access-btn"><i class="bx bx-cog"></i> Admin Dashboard</a>
+                        <a href="@Url.Action("Index", "Lead")" class="quick-access-btn"><i class="bx bx-target-lock"></i> Lead</a>
+                        <a href="@Url.Action("Index", "Deal")" class="quick-access-btn"><i class="bx bx-detail"></i> Deals</a>
+                        <a href="@Url.Action("Index", "Product")" class="quick-access-btn"><i class="bx bx-wrench"></i> Platform</a>
+                        <a href="@Url.Action("Index", "Company")" class="quick-access-btn"><i class="bx bxs-bank"></i> Account</a>
+                        <a href="@Url.Action("Index", "ActivityTemplate")" class="quick-access-btn"><i class="bx bx-grid-alt"></i> Template</a>
+                    </div>
+                    <div class="section-label" style="margin-top: 25px;">Filter By Type</div>
+                    <div class="d-flex gap-2">
+                        <button class="filter-btn"><i class="bx bx-filter-alt"></i> All</button>
+                        <button class="filter-btn"><i class="bx bx-filter-alt"></i> pipeline</button>
+                    </div>
+                    <div class="search-empty-state">
+                        <i class="bx bx-search"></i>
+                        <p>Start typing to search across Lead, Deals, Platform, account, Template</p>
+                        <small>Minimum 2 characters Required</small>
+                    </div>
+                </div>
+
+                <!-- Content Wrapper -->
+                <div class="content-wrapper">
+                    <div class="@(ViewData["ContainerClass"] ?? "container-xxl") container-p-y">
+                        <main role="main" class="pb-3">
+                            @RenderBody()
+                        </main>
+                    </div>
+                </div>
+                <!-- / Content Wrapper -->
+            </div>
+            <!-- / Layout Page -->
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    
+    <!-- Phosphor Icons -->
+    <script src="https://unpkg.com/@@phosphor-icons/web"></script>
+    
+    <!-- External Libraries -->
+    <script type="text/javascript" src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script type="text/javascript" src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script type="text/javascript" src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.23/jspdf.plugin.autotable.min.js"></script>
+    <script type="text/javascript" src="https://unpkg.com/tabulator-tables/dist/js/tabulator.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://cdn.jsdelivr.net/npm/intl-tel-input@23/build/js/intlTelInput.min.js"></script>
+
+    <!-- Global Search Logic -->
+    <script>
+        $(document).ready(function() {
+            var $searchTrigger = $('#globalSearchTrigger');
+            var $searchDropdown = $('#globalSearchDropdown');
+            var $searchOverlay = $('#searchOverlay');
+            var $innerInput = $('#innerSearchInput');
+
+            $searchTrigger.on('click', function(e) {
+                e.stopPropagation();
+                $searchOverlay.fadeIn(200);
+                $searchDropdown.fadeIn(200);
+                setTimeout(function(){ $innerInput.focus(); }, 100);
+            });
+
+            $searchOverlay.on('click', function() {
+                $searchOverlay.fadeOut(200);
+                $searchDropdown.fadeOut(200);
+            });
+
+            $(document).on('click', function(e) {
+                if (!$(e.target).closest('#globalSearchDropdown').length && !$(e.target).closest('#globalSearchTrigger').length) {
+                    $searchOverlay.fadeOut(200);
+                    $searchDropdown.fadeOut(200);
+                }
+            });
+            
+            $searchDropdown.on('click', function(e) {
+                e.stopPropagation();
+            });
+        });
+    </script>
+
+    <script>
+        function clearUserData() {
+            localStorage.removeItem('user_id');
+            localStorage.removeItem('company_id');
+            localStorage.removeItem('user_name');
+            localStorage.removeItem('user_email');
+            return true;
+        }
+
+        function navigateToCompany(event) {
+            event.preventDefault();
+            const companyId = localStorage.getItem('company_id');
+            
+            if (companyId) {
+                // Redirect to company details page
+                window.location.href = '@Url.Action("Details", "Company")' + '/' + companyId;
+            } else {
+                // Fallback to company index if no company ID found
+                window.location.href = '@Url.Action("Index", "Company")';
+            }
+        }
+
+        function navigateToClientCompany(event) {
+            event.preventDefault();
+            const companyId = localStorage.getItem('company_id');
+            
+            if (companyId) {
+                // Redirect to client company page with company filter
+                window.location.href = '@Url.Action("Index", "ClientCompany")' + '?companyId=' + companyId;
+            } else {
+                // Fallback to client company index without filter
+                window.location.href = '@Url.Action("Index", "ClientCompany")';
+            }
+        }
+    </script>
+
+    <!-- Notification System -->
+    <script>
+        // Base URL generated by Razor (path-base aware) — used to derive the app path base
+        var _leadIndexUrl = '@Url.Action("Index", "Lead")';
+        var _userRole     = '';
+
+        // Load notifications on page load
+        $(document).ready(function() {
+            loadNotifications();
+            loadUserCompanies();
+            // Refresh notifications every 30 seconds
+            setInterval(loadNotifications, 30000);
+
+            // Poll for push notifications every 15 seconds
+            pollPushNotifications();
+            setInterval(pollPushNotifications, 15000);
+            
+            // Fetch full notifications when dropdown is shown
+            $('#notificationDropdown').on('show.bs.dropdown', function() {
+                fetchFullNotifications();
+            });
+        });
+
+        function loadNotifications() {
+            $.ajax({
+                url: '@Url.Content("~/api/notifications")',
+                type: 'GET',
+                success: function(response) {
+                    if (response.success) {
+                        updateNotificationBadge(response.unreadCount);
+                    }
+                },
+                error: function(xhr, status, error) {
+                    console.error('Error loading notifications:', error);
+                }
+            });
+        }
+        
+        function fetchFullNotifications() {
+            $.ajax({
+                url: '@Url.Content("~/api/notifications")',
+                type: 'GET',
+                success: function(response) {
+                    if (response.success) {
+                        updateNotificationUI(response.notifications, response.unreadCount);
+                    }
+                },
+                error: function(xhr, status, error) {
+                    console.error('Error loading full notifications:', error);
+                }
+            });
+        }
+
+        function updateNotificationBadge(unreadCount) {
+            if (unreadCount > 0) {
+                $('#notificationBadge').text(unreadCount).show();
+            } else {
+                $('#notificationBadge').hide();
+            }
+        }
+
+        // ── Priority badge helper ──
+        function getPriorityBadge(priority) { return ''; }
+
+        function updateNotificationUI(notifications, unreadCount) {
+            updateNotificationBadge(unreadCount);
+
+            if (notifications && notifications.length > 0) {
+                let html = '';
+                notifications.forEach(function(notif) {
+                    const date = new Date(notif.DateAdded || notif.dateAdded);
+                    date.setHours(date.getHours() + 6);
+                    const timeAgo = getTimeAgo(date);
+                    const isUnread = !(notif.IsRead || notif.isRead);
+                    const notifType = notif.Type || notif.type || '';
+                    const isDeadlineMissed = notifType === 'DeadlineMissed';
+
+                    var classes = 'notification-item';
+                    if (isUnread) classes += ' unread';
+                    if (isDeadlineMissed) classes += ' deadline-missed';
+
+                    var pathBase = _leadIndexUrl.replace(/\/Lead\/Index$/, '').replace(/\/Lead$/, '');
+                    var rawUrl = notif.ActionUrl || notif.actionUrl || '';
+                    var finalUrl = '';
+                    if (rawUrl) {
+                        finalUrl = pathBase + rawUrl;
+                        var relatedId = notif.RelatedEntityId || notif.relatedEntityId;
+                        if (!rawUrl.includes('activityId=') && relatedId &&
+                            (notifType === 'ActivityAssigned' || notifType === 'Reminder')) {
+                            finalUrl += (rawUrl.includes('?') ? '&' : '?') + 'activityId=' + relatedId;
+                        }
+                    }
+                    
+                    var title = notif.Title || notif.title || 'Notification';
+                    var message = notif.Message || notif.message || '';
+                    var notifId = notif.Id || notif.id;
+
+                    html += `
+                        <li class="${classes}"
+                            data-notif-id="${notifId}"
+                            data-url="${finalUrl}"
+                            onclick="handleNotificationClick(this)">
+                            <div class="notification-title">
+                                ${title}
+                                <span class="notif-cross">✕</span>
+                            </div>
+                            <div class="notification-message">${message}</div>
+                            <div class="notification-time">${timeAgo}</div>
+                        </li>
+                    `;
+                });
+                $('#notificationList').html(html);
+            } else {
+                $('#notificationList').html(`
+                    <li class="text-center" style="padding: 2rem; color: #6c757d;">
+                        <i class="bx bx-bell" style="font-size: 48px; opacity: 0.3;"></i>
+                        <p style="margin-top: 0.5rem; font-size: 14px;">No notifications</p>
+                    </li>
+                `);
+            }
+        }
+
+        // ═══════════════════════════════════════════
+        // ── Push Notification Toast System ──
+        // ═══════════════════════════════════════════
+        var _shownPushIds = new Set(); // Prevent duplicate toasts in same session
+
+        function pollPushNotifications() {
+            $.ajax({
+                url: '@Url.Content("~/api/notifications/push")',
+                type: 'GET',
+                success: function(response) {
+                    if (response.success && response.pushNotifications) {
+                        response.pushNotifications.forEach(function(notif) {
+                            var id = notif.Id || notif.id;
+                            if (!_shownPushIds.has(id)) {
+                                _shownPushIds.add(id);
+                                showPushToast(notif);
+                            }
+                        });
+                    }
+                },
+                error: function() { /* silent fail */ }
+            });
+        }
+
+        function showPushToast(notif) {
+            var container = document.getElementById('pushToastContainer');
+            if (!container) return;
+
+            var id = notif.Id || notif.id;
+            var title = notif.Title || notif.title || 'Notification';
+            var message = notif.Message || notif.message || '';
+            var type = notif.Type || notif.type || '';
+            var actionUrl = notif.ActionUrl || notif.actionUrl || '';
+
+            // Determine toast class
+            var toastClass = 'push-toast' + (type === 'DeadlineMissed' ? ' toast-critical' : '');
+
+            // Icon based on type (Minimalist Bootstrap Icons)
+            var iconMap = {
+                'ActivityExpiring': '<i class="bi bi-clock"></i>',
+                'UpcomingMeeting': '<i class="bi bi-calendar-event"></i>',
+                'DeadlineMissed': '<i class="bi bi-exclamation-triangle"></i>',
+                'TaskCompleted': '<i class="bi bi-check-circle"></i>',
+                'LeadHot': '<i class="bi bi-fire"></i>',
+                'DealClosed': '<i class="bi bi-trophy"></i>',
+                'StageChange': '<i class="bi bi-arrow-repeat"></i>',
+                'InactiveLead': '<i class="bi bi-slash-circle"></i>',
+                'Approval': '<i class="bi bi-hourglass-split"></i>',
+                'WeeklySummary': '<i class="bi bi-bar-chart"></i>',
+                'MonthlyReport': '<i class="bi bi-file-earmark-text"></i>'
+            };
+            var icon = iconMap[type] || '<i class="bi bi-bell"></i>';
+
+            // Build URL
+            var pathBase = _leadIndexUrl.replace(/\/Lead\/Index$/, '').replace(/\/Lead$/, '');
+            var finalUrl = actionUrl ? pathBase + actionUrl : '';
+
+            var toast = document.createElement('div');
+            toast.className = toastClass;
+            toast.setAttribute('data-push-id', id);
+            toast.innerHTML = `
+                <div class="push-toast-icon">${icon}</div>
+                <div class="push-toast-body" onclick="if('${finalUrl}')window.location.href='${finalUrl}'">
+                    <div class="push-toast-title">${title}</div>
+                    <div class="push-toast-message">${message}</div>
+                </div>
+                <button class="push-toast-close" onclick="dismissPushToast(event, '${id}')">✕</button>
+            `;
+
+            container.appendChild(toast);
+
+            // Auto-dismiss after 8 seconds (critical after 15s)
+            var autoDismissMs = type === 'DeadlineMissed' ? 15000 : 8000;
+            setTimeout(function() {
+                dismissPushToastElement(toast, id);
+            }, autoDismissMs);
+        }
+
+        function dismissPushToast(event, notifId) {
+            event.stopPropagation();
+            var toast = document.querySelector('[data-push-id="' + notifId + '"]');
+            if (toast) dismissPushToastElement(toast, notifId);
+        }
+
+        function dismissPushToastElement(toastEl, notifId) {
+            if (!toastEl || toastEl.classList.contains('toast-dismissing')) return;
+            toastEl.classList.add('toast-dismissing');
+
+            // Call server to mark as dismissed
+            $.ajax({
+                url: '@Url.Action("Dismiss", "Notification")',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify({ notificationId: notifId })
+            });
+
+            setTimeout(function() {
+                if (toastEl.parentNode) toastEl.parentNode.removeChild(toastEl);
+            }, 350);
+        }
+
+        function handleNotificationClick(el) {
+            var notificationId = el.dataset.notifId;
+            var url = el.dataset.url;
+            // Mark as read in background
+            $.ajax({
+                url: '@Url.Action("MarkAsRead", "Notification")',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify({ notificationId: notificationId })
+            });
+            if (url) window.location.href = url;
+        }
+
+        function markAllAsRead() {
+            $.ajax({
+                url: '@Url.Action("MarkAllAsRead", "Notification")',
+                type: 'POST',
+                success: function(response) {
+                    if (response.success) {
+                        // Immediately clear badge and unread styles without waiting for next poll
+                        $('#notificationBadge').hide().text('0');
+                        $('#notificationList .notification-item').removeClass('unread');
+                    }
+                }
+            });
+        }
+
+        function getTimeAgo(date) {
+            const seconds = Math.floor((new Date() - date) / 1000);
+            
+            if (seconds < 60) return 'Just now';
+            if (seconds < 3600) return Math.floor(seconds / 60) + ' minutes ago';
+            if (seconds < 86400) return Math.floor(seconds / 3600) + ' hours ago';
+            if (seconds < 604800) return Math.floor(seconds / 86400) + ' days ago';
+            
+            return date.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+        }
+
+        // Company Switcher Functions
+        function loadUserCompanies() {
+            $.ajax({
+                url: '@Url.Action("GetUserCompanies", "CompanySwitch")',
+                type: 'GET',
+                success: function(response) {
+                    if (response.success && response.companies) {
+                        updateCompanyList(response.companies);
+                    }
+                },
+                error: function(xhr, status, error) {
+                    console.error('Error loading companies:', error);
+                    $('#companyList').html(`
+                        <li class="text-center" style="padding: 2rem; color: #dc3545;">
+                            <i class="bx bx-error" style="font-size: 48px; opacity: 0.3;"></i>
+                            <p style="margin-top: 0.5rem; font-size: 14px;">Error loading companies</p>
+                        </li>
+                    `);
+                }
+            });
+        }
+
+        function updateCompanyList(companies) {
+            const currentCompanyId = getCookie('ComId');
+            
+            if (companies && companies.length > 0) {
+                let html = '';
+                companies.forEach(function(company) {
+                    const isActive = company.companyId === currentCompanyId;
+                    const activeClass = isActive ? 'active' : '';
+                    const logoHtml = company.companyLogoPath 
+                        ? `<img src="${company.companyLogoPath}" class="company-logo" alt="${company.companyName}">` 
+                        : `<div class="company-logo d-flex align-items-center justify-content-center"><i class="bx bx-buildings"></i></div>`;
+                    
+                    html += `
+                        <li class="company-item ${activeClass}" onclick="switchCompany('${company.companyId}')">
+                            ${logoHtml}
+                            <div class="company-info">
+                                <div class="company-name">${company.companyName}</div>
+                                <div class="company-role">${company.roleName}</div>
+                            </div>
+                            <div class="company-actions">
+                                ${company.isDefault ? '<span class="default-badge">Default</span>' : `<i class="bx bx-star set-default-btn" onclick="setDefaultCompany(event, '${company.companyId}')" title="Set as default"></i>`}
+                            </div>
+                        </li>
+                    `;
+                });
+                $('#companyList').html(html);
+            } else {
+                $('#companyList').html(`
+                    <li class="text-center" style="padding: 2rem; color: #6c757d;">
+                        <i class="bx bx-buildings" style="font-size: 48px; opacity: 0.3;"></i>
+                        <p style="margin-top: 0.5rem; font-size: 14px;">No companies available</p>
+                    </li>
+                `);
+            }
+        }
+
+        function switchCompany(companyId) {
+            // Show loading overlay
+            showLoadingOverlay('Switching company...');
+            
+            // Close the dropdown immediately for better UX
+            const dropdown = bootstrap.Dropdown.getInstance(document.getElementById('companySwitcherDropdown'));
+            if (dropdown) {
+                dropdown.hide();
+            }
+
+            $.ajax({
+                url: '@Url.Action("SwitchCompany", "CompanySwitch")',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify({ companyId: companyId }),
+                success: function(response) {
+                    if (response.success) {
+                        // Update localStorage
+                        localStorage.setItem('company_id', companyId);
+                        
+                        // SECURITY FIX: Redirect to appropriate page based on new role
+                        // Don't just reload current page - user might not have access with new role
+                        if (response.requiresRedirect && response.redirectUrl) {
+                            // Redirect to role-appropriate dashboard
+                            window.location.href = response.redirectUrl;
+                        } else {
+                            // Fallback: redirect to dashboard based on role
+                            if (response.roleValue === 4) { // SDR
+                                window.location.href = '@Url.Action("SDR", "Dashboard")';
+                            } else {
+                                window.location.href = '@Url.Action("Index", "Dashboard")';
+                            }
+                        }
+                    } else {
+                        hideLoadingOverlay();
+                        if (typeof toastr !== 'undefined') {
+                            toastr.error(response.message || 'Failed to switch company');
+                        } else {
+                            alert(response.message || 'Failed to switch company');
+                        }
+                    }
+                },
+                error: function(xhr, status, error) {
+                    console.error('Error switching company:', error);
+                    hideLoadingOverlay();
+                    if (typeof toastr !== 'undefined') {
+                        toastr.error('Error switching company');
+                    } else {
+                        alert('Error switching company');
+                    }
+                }
+            });
+        }
+
+        function showLoadingOverlay(message) {
+            const overlay = $('<div id="companyLoadingOverlay" style="position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 9999; display: flex; align-items: center; justify-content: center;"><div style="background: white; padding: 30px 40px; border-radius: 12px; text-align: center; box-shadow: 0 4px 20px rgba(0,0,0,0.2);"><div class="spinner-border text-primary mb-3" role="status" style="width: 3rem; height: 3rem;"></div><div style="font-size: 16px; font-weight: 500; color: #333;">' + message + '</div></div></div>');
+            $('body').append(overlay);
+        }
+
+        function hideLoadingOverlay() {
+            $('#companyLoadingOverlay').remove();
+        }
+
+        function setDefaultCompany(event, companyId) {
+            event.stopPropagation(); // Prevent triggering company switch
+            
+            $.ajax({
+                url: '@Url.Action("SetDefaultCompany", "CompanySwitch")',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify({ companyId: companyId }),
+                success: function(response) {
+                    if (response.success) {
+                        if (typeof toastr !== 'undefined') {
+                            toastr.success('Default company updated');
+                        }
+                        loadUserCompanies(); // Reload company list
+                    } else {
+                        if (typeof toastr !== 'undefined') {
+                            toastr.error(response.message || 'Failed to set default company');
+                        } else {
+                            alert(response.message || 'Failed to set default company');
+                        }
+                    }
+                },
+                error: function(xhr, status, error) {
+                    console.error('Error setting default company:', error);
+                    if (typeof toastr !== 'undefined') {
+                        toastr.error('Error setting default company');
+                    } else {
+                        alert('Error setting default company');
+                    }
+                }
+            });
+        }
+
+        function getCookie(name) {
+            const value = `; ${document.cookie}`;
+            const parts = value.split(`; ${name}=`);
+            if (parts.length === 2) return parts.pop().split(';').shift();
+            return null;
+        }
+    </script>
+
+    <!-- Ensure Bootstrap dropdowns work properly -->
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Initialize all Bootstrap dropdowns normally
+            var dropdownElementList = [].slice.call(document.querySelectorAll('[data-bs-toggle="dropdown"]'));
+            var dropdownList = dropdownElementList.map(function (dropdownToggleEl) {
+                return new bootstrap.Dropdown(dropdownToggleEl);
+            });
+        });
+    </script>
+
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

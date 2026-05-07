@@ -1,0 +1,79 @@
+@model CRM.Core.Models.Designation
+
+<style>
+    .form-label { font-family:'Poppins',sans-serif; font-size:14px; font-weight:500; color:#374151; margin-bottom:8px; }
+    .form-control { font-family:'Poppins',sans-serif; font-size:13px; color:#111827; border:1px solid #d1d5db; border-radius:6px; padding:10px 12px; transition:border-color 0.2s,box-shadow 0.2s; }
+    .form-control:focus { border-color:#6366f1; box-shadow:0 0 0 3px rgba(99,102,241,0.1); outline:none; }
+    .btn-save { background-color:#111827; color:#fff; border:none; padding:10px 24px; border-radius:6px; font-size:14px; font-weight:500; cursor:pointer; width:100%; transition:background-color 0.2s; }
+    .btn-save:hover { background-color:#000; color:#fff; }
+    .dept-info { font-size:12px; color:#6b7280; margin-bottom:20px; }
+</style>
+
+<form id="desigForm" action="@Url.Action("SaveDesignation", "Department")" method="post" onsubmit="return false">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="Id" value="@Model.Id" />
+    <input type="hidden" name="DepartmentId" value="@Model.DepartmentId" />
+
+    @if (!string.IsNullOrEmpty(ViewBag.DepartmentName as string))
+    {
+        <p class="dept-info">Department: <strong>@ViewBag.DepartmentName</strong></p>
+    }
+
+    <div class="mb-4">
+        <label class="form-label">Designation Name <span class="text-danger">*</span></label>
+        <input name="Name" value="@Model.Name" class="form-control" placeholder="Enter designation name" />
+    </div>
+
+    <div id="desigFormAlert" class="alert alert-danger d-none" style="font-size:13px; padding:10px; margin-bottom:20px;"></div>
+
+    <div class="mt-4">
+        <button type="submit" class="btn-save" id="btnSaveDesig">
+            @(Model.Id == Guid.Empty ? "Create Designation" : "Save Changes")
+        </button>
+    </div>
+</form>
+
+<script>
+    (function () {
+        var form = document.getElementById('desigForm');
+        if (!form) return;
+        form.addEventListener('submit', function (e) {
+            e.preventDefault();
+            var nameVal = form.querySelector('[name="Name"]').value.trim();
+            var alertEl = document.getElementById('desigFormAlert');
+            if (!nameVal) {
+                alertEl.classList.remove('d-none');
+                alertEl.textContent = 'Designation Name is required.';
+                return;
+            }
+            alertEl.classList.add('d-none');
+            var btn = document.getElementById('btnSaveDesig');
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status"></span> Saving...';
+
+            var formData = new FormData(form);
+            fetch(form.action, {
+                method: 'POST',
+                body: new URLSearchParams(formData)
+            })
+            .then(function (r) { return r.json(); })
+            .then(function (res) {
+                if (res.success) {
+                    bootstrap.Offcanvas.getInstance(document.getElementById('desigOffcanvas')).hide();
+                    toastr.success('Designation saved successfully.');
+                    if (typeof designationsTable !== 'undefined') designationsTable.replaceData();
+                } else {
+                    alertEl.classList.remove('d-none');
+                    alertEl.textContent = res.message || 'Error saving designation.';
+                    btn.disabled = false;
+                    btn.textContent = 'Save';
+                }
+            })
+            .catch(function () {
+                alertEl.classList.remove('d-none');
+                alertEl.textContent = 'Server error occurred.';
+                btn.disabled = false;
+            });
+        });
+    })();
+</script>

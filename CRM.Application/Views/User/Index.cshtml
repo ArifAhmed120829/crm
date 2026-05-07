@@ -1,0 +1,2154 @@
+@{
+    ViewData["Title"] = "User Onboarding";
+    var companyId = ViewBag.CompanyId as Guid?;
+    var companyName = ViewBag.CompanyName as string ?? "this company";
+    var userRole = ViewBag.UserRole as string ?? "";
+    var isAdmin = userRole == "Admin";
+}
+
+<!-- Load Fonts and Icons -->
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/@@phosphor-icons/web"></script>
+<!-- Select2 CSS -->
+<link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+
+<style>
+    :root {
+        --primary-dark: #111827;
+        --border-color: #e5e7eb;
+        --text-color: #374151;
+        --text-muted: #6b7280;
+        --bg-body: #ffffff;
+        --label-color: #64748b;
+    }
+
+    body {
+        font-family: 'Poppins', sans-serif;
+        background-color: var(--bg-body);
+        color: var(--text-color);
+        font-size: 13px;
+    }
+
+    /* --- Page Container --- */
+    .page-container {
+        padding: 30px;
+        background: #fff;
+        min-height: 80vh;
+    }
+
+    /* --- Header Area --- */
+    .page-header {
+        margin-bottom: 24px;
+    }
+
+    .page-title {
+        font-size: 18px;
+        font-weight: 600;
+        margin: 0;
+        color: #0f172a;
+    }
+
+    .page-subtitle {
+        font-size: 13px;
+        color: var(--text-muted);
+        margin: 6px 0 0 0;
+        font-weight: 400;
+    }
+
+    /* --- Toolbar Area --- */
+    .header-toolbar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 20px;
+        flex-wrap: wrap;
+        gap: 15px;
+    }
+
+    .search-box {
+        position: relative;
+        width: 320px;
+    }
+
+    .search-box i {
+        position: absolute;
+        left: 14px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: #9ca3af;
+        font-size: 16px;
+    }
+
+    .search-box input {
+        width: 100%;
+        padding: 8px 16px 8px 40px;
+        border: 1px solid var(--border-color);
+        border-radius: 6px;
+        font-size: 13px;
+        color: var(--text-color);
+        outline: none;
+        transition: border-color 0.2s;
+    }
+
+    .search-box input:focus {
+        border-color: #94a3b8;
+    }
+
+    .toolbar-actions {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    /* Buttons Styling */
+    .btn-action {
+        height: 38px;
+        border-radius: 6px;
+        font-weight: 500;
+        font-size: 13px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: all 0.2s;
+        white-space: nowrap;
+        padding: 0 16px;
+    }
+
+    .btn-create {
+        background-color: var(--primary-dark);
+        color: #fff;
+        border: 1px solid var(--primary-dark);
+    }
+    .btn-create:hover { background-color: #000; }
+
+    .btn-import {
+        background-color: #fff;
+        color: var(--text-color);
+        border: 1px solid var(--border-color);
+    }
+    .btn-import:hover { background-color: #f9fafb; }
+
+    /* --- Tabulator Customization --- */
+    #tabulator-root { 
+        border: 1px solid var(--border-color); 
+        border-radius: 6px;
+        overflow: hidden;
+    }
+    .tabulator { 
+        background-color: #fff !important; 
+        border: none !important;
+    }
+    .tabulator-header {
+        background-color: #fff !important;
+        border-bottom: 1px solid var(--border-color) !important;
+    }
+    .tabulator-col { 
+        background-color: #fff !important; 
+        border-right: 1px solid var(--border-color) !important; 
+    }
+    .tabulator-col:last-child {
+        border-right: none !important;
+    }
+    .tabulator-col-title { 
+        color: #1e293b; 
+        font-weight: 600; 
+        font-size: 13px; 
+        padding: 14px 10px; 
+    }
+    .tabulator-row { 
+        background-color: #fff !important; 
+        border-bottom: 1px solid var(--border-color) !important; 
+    }
+    .tabulator-row:last-child {
+        border-bottom: none !important;
+    }
+    .tabulator-row:hover { 
+        background-color: #f8fafc !important; 
+    }
+    .tabulator-cell { 
+        border-right: 1px solid var(--border-color) !important; 
+        padding: 16px 10px !important; 
+        font-size: 13px; 
+        color: var(--text-color); 
+        vertical-align: middle; 
+    }
+    .tabulator-cell:last-child {
+        border-right: none !important;
+    }
+    .tabulator-footer { display: none !important; }
+
+    .role-badge {
+        display: inline-block; 
+        padding: 4px 16px; 
+        border-radius: 20px;
+        background-color: #f1f5f9; 
+        color: #0f172a; 
+        font-size: 12px; 
+        text-transform: capitalize; 
+        font-weight: 500;
+    }
+
+    .action-icon { font-size: 16px; cursor: pointer; color: #64748b; transition: color 0.2s; }
+    .action-icon:hover { color: #0f172a; }
+
+    /* --- Custom Pagination --- */
+    .custom-footer {
+        display: flex; 
+        align-items: center; 
+        justify-content: center; 
+        padding: 24px 0;
+        background: #fff;
+        gap: 8px;
+    }
+    .pagination-btn {
+        border: none; 
+        background: transparent; 
+        padding: 4px 10px; 
+        cursor: pointer; 
+        color: var(--text-muted);
+        border-radius: 4px; 
+        font-size: 13px; 
+        transition: all 0.2s;
+        font-weight: 500;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    .pagination-btn:hover { background-color: #f1f5f9; color: #0f172a; }
+    .pagination-btn.active { background-color: #0f172a; color: #fff; }
+    .results-text { font-size: 12px; color: #94a3b8; margin-left: 12px; }
+
+    /* --- Side Panel --- */
+    .side-panel-overlay {
+        position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.4); z-index: 1040; display: none;
+    }
+    .side-panel {
+        position: fixed; top: 0; right: 0; width: 800px; height: 100vh; background: #fff;
+        z-index: 1050; transform: translateX(100%); transition: transform 0.3s ease-out; display: flex; flex-direction: column;
+        box-shadow: -5px 0 25px rgba(0,0,0,0.1);
+    }
+    .side-panel.open { transform: translateX(0); }
+
+    .panel-header {
+        padding: 24px 40px 10px 40px; border-bottom: none; display: flex; justify-content: flex-end; align-items: center;
+    }
+    .panel-close { background: none; border: none; font-size: 22px; color: #94a3b8; cursor: pointer; transition: color 0.2s; }
+    .panel-close:hover { color: #0f172a; }
+
+    .panel-body { padding: 10px 60px 40px 60px; overflow-y: auto; flex: 1; }
+    
+    /* --- Form Design (Matches Screenshot 2) --- */
+    .form-label {
+        font-size: 12px; color: var(--label-color); margin-bottom: 8px; font-weight: 400; display: block;
+    }
+    .form-control-custom {
+        width: 100%; padding: 12px 14px; border: 1px solid #e2e8f0; border-radius: 8px;
+        font-size: 13px; color: #0f172a; outline: none; transition: border-color 0.2s; box-sizing: border-box; background-color: #fff;
+    }
+    .form-control-custom::placeholder { color: #94a3b8; }
+    .form-control-custom:focus { border-color: #94a3b8; }
+
+    /* Select2 Customization */
+    .select2-container {
+        width: 100% !important;
+    }
+    .select2-container--default .select2-selection--single {
+        border: 1px solid #e2e8f0 !important;
+        border-radius: 8px !important;
+        height: 44px !important;
+        padding: 8px 14px !important;
+        background: #fff;
+    }
+    .select2-container--default .select2-selection--single .select2-selection__rendered {
+        line-height: 28px !important;
+        color: #0f172a;
+        font-size: 13px;
+        padding-left: 0 !important;
+    }
+    .select2-container--default .select2-selection--single .select2-selection__placeholder {
+        color: #94a3b8;
+    }
+    .select2-container--default .select2-selection--single .select2-selection__arrow {
+        height: 42px !important;
+        right: 8px !important;
+    }
+    .select2-dropdown {
+        border: 1px solid #e2e8f0 !important;
+        border-radius: 6px !important;
+    }
+    .select2-search--dropdown .select2-search__field {
+        border: 1px solid #e2e8f0 !important;
+        border-radius: 6px !important;
+        padding: 8px 12px !important;
+        font-size: 13px;
+    }
+    .select2-results__option {
+        padding: 10px 14px !important;
+        font-size: 13px;
+    }
+    .select2-results__option--highlighted {
+        background-color: #f8fafc !important;
+        color: #0f172a !important;
+    }
+
+    /* Photo Upload */
+    .photo-upload-container {
+        display: flex; flex-direction: column; align-items: center; margin-bottom: 40px; margin-top: 10px;
+    }
+    .photo-preview-circle {
+        width: 130px; height: 130px; border-radius: 50%; background-color: #f8fafc;
+        border: 1px solid #f1f5f9; position: relative; cursor: pointer;
+        display: flex; align-items: center; justify-content: center; transition: all 0.2s;
+    }
+    .photo-preview-circle:hover { background-color: #f1f5f9; }
+    .photo-preview-content {
+        width: 100%; height: 100%; border-radius: 50%; overflow: hidden;
+        display: flex; align-items: center; justify-content: center;
+    }
+    .photo-preview-content img { width: 100%; height: 100%; object-fit: cover; }
+    
+    .upload-badge {
+        position: absolute; bottom: 0; right: 0; width: 34px; height: 34px;
+        background-color: #111827; color: #fff; border-radius: 8px;
+        display: flex; align-items: center; justify-content: center;
+        border: 2px solid #fff; font-size: 16px; transition: background-color 0.2s;
+    }
+    .photo-preview-circle:hover .upload-badge { background-color: #000; }
+    
+    .photo-upload-label { cursor: pointer; color: #475569; font-size: 14px; font-weight: 400; margin-top: 16px; }
+
+    /* Bootstrap-like Grid Fallback inside panel */
+    .row { display: flex; flex-wrap: wrap; margin-left: -15px; margin-right: -15px; }
+    .col-md-6 { width: 50%; padding-left: 15px; padding-right: 15px; }
+    .g-4 { gap: 1.5rem 0; }
+
+    /* Panel Footer Buttons */
+    .panel-footer-actions {
+        display: flex; justify-content: flex-end; gap: 12px; padding-top: 20px;
+    }
+    .btn-panel-black {
+        background-color: #111827; color: #fff; border: 1px solid #111827;
+        padding: 10px 24px; border-radius: 6px; font-weight: 500; font-size: 13px; cursor: pointer; transition: all 0.2s;
+    }
+    .btn-panel-black:hover { background-color: #000; }
+    
+    .btn-panel-white {
+        background-color: #fff; color: #0f172a; border: 1px solid #e2e8f0;
+        padding: 10px 24px; border-radius: 6px; font-weight: 500; font-size: 13px; cursor: pointer; transition: all 0.2s;
+    }
+    .btn-panel-white:hover { background-color: #f8fafc; border-color: #cbd5e1; }
+
+    /* --- Log Panel --- */
+    .log-panel {
+        position: fixed; top: 0; right: 0; width: 560px; height: 100vh; background: #fff;
+        z-index: 1060; transform: translateX(100%); transition: transform 0.3s ease-out; display: flex; flex-direction: column;
+        box-shadow: -5px 0 25px rgba(0,0,0,0.12);
+    }
+    .log-panel.open { transform: translateX(0); }
+
+    .log-panel-header {
+        padding: 24px 28px 16px 28px;
+        border-bottom: 1px solid var(--border-color);
+        display: flex; justify-content: space-between; align-items: flex-start;
+    }
+    .log-panel-title { font-size: 15px; font-weight: 600; color: #0f172a; margin: 0; }
+    .log-panel-subtitle { font-size: 12px; color: var(--text-muted); margin: 4px 0 0 0; }
+
+    .log-panel-body { padding: 20px 28px; overflow-y: auto; flex: 1; }
+
+    .log-empty { text-align: center; padding: 60px 20px; color: var(--text-muted); font-size: 13px; }
+    .log-empty i { font-size: 40px; display: block; margin-bottom: 12px; color: #cbd5e1; }
+
+    .log-timeline { position: relative; padding-left: 28px; }
+    .log-timeline::before {
+        content: ''; position: absolute; left: 8px; top: 0; bottom: 0;
+        width: 1px; background: var(--border-color);
+    }
+    .log-item {
+        position: relative; margin-bottom: 20px;
+    }
+    .log-dot {
+        position: absolute; left: -24px; top: 4px;
+        width: 10px; height: 10px; border-radius: 50%; border: 2px solid #fff;
+        box-shadow: 0 0 0 1px #e2e8f0;
+    }
+    .log-dot.create { background-color: #22c55e; }
+    .log-dot.update { background-color: #3b82f6; }
+    .log-dot.delete { background-color: #ef4444; }
+    .log-dot.other  { background-color: #94a3b8; }
+
+    .log-action-badge {
+        display: inline-block; padding: 2px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; margin-bottom: 4px;
+    }
+    .log-action-badge.create { background: #dcfce7; color: #15803d; }
+    .log-action-badge.update { background: #dbeafe; color: #1d4ed8; }
+    .log-action-badge.delete { background: #fee2e2; color: #b91c1c; }
+    .log-action-badge.other  { background: #f1f5f9; color: #475569; }
+
+    .log-desc { font-size: 13px; color: #374151; margin: 2px 0; }
+    .log-meta { font-size: 11px; color: #94a3b8; }
+
+</style>
+
+<div class="page-container">
+    <div class="page-header">
+        <h1 class="page-title">User Onboarding</h1>
+        <p class="page-subtitle">Manage and onboard new members</p>
+    </div>
+
+    <!-- Header Toolbar -->
+    <div class="header-toolbar">
+        <div class="search-box">
+            <i class="ph ph-magnifying-glass"></i>
+            <input type="text" id="userSearch" placeholder="Search users...">
+        </div>
+        
+        <div class="toolbar-actions">
+            <button class="btn-action btn-import" onclick="openImportModal()">
+                <i class="ph ph-download-simple" style="margin-right: 6px;"></i> Import
+            </button>
+            <button class="btn-action" style="background:#111827;color:#fff;border:none;padding:8px 16px;border-radius:6px;font-size:13px;font-weight:500;cursor:pointer;" onclick="openTeamAssignmentModal()">
+                <i class="ph ph-users-three" style="margin-right: 6px;"></i> Team Assignments
+            </button>
+            <button class="btn-action btn-create" id="btnCreate">
+                <i class="ph ph-plus" style="margin-right: 6px;"></i> Create User
+            </button>
+        </div>
+    </div>
+
+    <!-- Table -->
+    <div id="tabulator-root"></div>
+
+    <!-- Custom Pagination -->
+    <div class="custom-footer">
+        <button class="pagination-btn" id="btnPrev"><i class="ph ph-caret-left"></i></button>
+        <div id="paginationNumbers" style="display:flex; gap:2px;"></div>
+        <button class="pagination-btn" id="btnNext"><i class="ph ph-caret-right"></i></button>
+        <div class="results-text" id="resultsText">Results: 1 - 4 of 100</div>
+    </div>
+</div>
+
+<!-- Side Panel -->
+<div class="side-panel-overlay" id="sidePanelOverlay"></div>
+<div class="side-panel" id="sidePanel">
+    <div class="panel-header">
+        <button class="panel-close" id="btnClosePanel">
+            <i class="ph ph-x"></i>
+        </button>
+    </div>
+    
+    <div class="panel-body">
+        <form id="userForm">
+            <input type="hidden" id="userId">
+            <input type="hidden" id="companyId" value="@(companyId?.ToString() ?? "")">
+
+            <!-- Company Field -->
+            <div class="row g-4" style="margin-bottom: 0;">
+                <div class="col-12">
+                    <label class="form-label">Company</label>
+                    @if (isAdmin)
+                    {
+                        <select class="form-control-custom" id="companySelect" style="width:100%;">
+                            @if (companyId.HasValue)
+                            {
+                                <option value="@companyId" selected>@companyName</option>
+                            }
+                            else
+                            {
+                                <option value="">Select company...</option>
+                            }
+                        </select>
+                    }
+                    else
+                    {
+                        <input type="text" class="form-control-custom" value="@companyName" readonly
+                               style="background:#f8fafc; color:#6b7280; cursor:default;">
+                    }
+                </div>
+            </div>
+
+            <!-- Photo Upload -->
+            <div class="photo-upload-container">
+                <div class="photo-preview-circle" onclick="document.getElementById('photoUpload').click()">
+                    <div class="photo-preview-content" id="photoPreview">
+                        <i class="ph ph-user" style="font-size: 50px; color: #cbd5e1;"></i>
+                    </div>
+                    <div class="upload-badge">
+                        <i class="ph ph-upload-simple"></i>
+                    </div>
+                    <input type="file" id="photoUpload" accept="image/*" style="display: none;">
+                    <input type="hidden" id="photoPath">
+                </div>
+                <label class="photo-upload-label" onclick="document.getElementById('photoUpload').click()">Upload Profile Photo</label>
+            </div>
+
+            <!-- Form Grid Layout -->
+            <div class="row g-4">
+                <!-- Row 1 -->
+                <div class="col-md-6">
+                    <label class="form-label">Name</label>
+                    <input type="text" class="form-control-custom" id="fullName" placeholder="Enter full name">
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Role</label>
+                    <select class="form-control-custom" id="role">
+                        <option value="">Select Role</option>
+                        <option value="1">Admin</option>
+                        <option value="2">CMO</option>
+                        <option value="3">CSO</option>
+                        <option value="4">SDR</option>
+                    </select>
+                </div>
+
+                <!-- Row 2 -->
+                <div class="col-md-6">
+                    <label class="form-label">Zone</label>
+                    <select class="form-control-custom" id="zone">
+                        <option value="">Select Zone</option>
+                    </select>
+                    <input type="hidden" id="zoneId">
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Area</label>
+                    <select class="form-control-custom" id="area">
+                        <option value=""></option>
+                    </select>
+                    <input type="hidden" id="areaId">
+                </div>
+
+                <!-- Row 3 -->
+                <div class="col-md-6">
+                    <label class="form-label">Department</label>
+                    <select class="form-control-custom" id="department">
+                        <option value="">Select Department</option>
+                    </select>
+                    <input type="hidden" id="departmentId">
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label">Designation</label>
+                    <select class="form-control-custom" id="designation">
+                        <option value="">Select Designation</option>
+                    </select>
+                    <input type="hidden" id="designationId">
+                </div>
+
+                <!-- Row 4 -->
+                <div class="col-md-6">
+                    <label class="form-label">Contact</label>
+                    <input type="text" class="form-control-custom" id="contactPhone" placeholder="Enter phone number">
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Mail</label>
+                    <input type="email" class="form-control-custom" id="contactEmail" placeholder="Enter email address">
+                </div>
+            </div>
+
+            <!-- Panel Footer / Actions -->
+            <div class="panel-footer-actions" style="margin-top: 50px;">
+                <button type="button" class="btn-panel-black" id="btnCancel">Cancel</button>
+                <button type="button" class="btn-panel-white" id="btnSaveNew">Save & New</button>
+                <button type="button" class="btn-panel-white" id="btnSave">Save</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Log Side Panel -->
+<div class="side-panel-overlay" id="logPanelOverlay" style="z-index:1055; display:none;"></div>
+<div class="log-panel" id="logPanel">
+    <div class="log-panel-header">
+        <div>
+            <p class="log-panel-title">Activity Log</p>
+            <p class="log-panel-subtitle" id="logPanelSubtitle">User activity history</p>
+        </div>
+        <button class="panel-close" id="btnCloseLogPanel"><i class="ph ph-x"></i></button>
+    </div>
+    <div class="log-panel-body" id="logPanelBody">
+        <div class="log-empty"><i class="ph ph-clock-clockwise"></i>No logs yet</div>
+    </div>
+</div>
+
+@section Scripts {
+    <!-- Note: jQuery, Tabulator, Select2, SweetAlert2, XLSX are already loaded in _Layout.cshtml -->
+    <!-- Tabulator CSS (specific theme for this page) -->
+    <link href="https://cdn.jsdelivr.net/npm/tabulator-tables@5.5.0/dist/css/tabulator.min.css" rel="stylesheet">
+    
+    <script>
+        var table;
+        var currentEditId = null;
+        var filterCompanyId = '@(companyId?.ToString() ?? "")';
+        var currentCompanyName = '@companyName';
+
+        var isAdminUser = @(isAdmin ? "true" : "false");
+
+        $(document).ready(function () {
+            // Initialize company dropdown (Admin only)
+            if (isAdminUser) {
+                initCompanySelect();
+            }
+
+            // Initialize Zone and Area Select2
+            initializeZoneAreaDropdowns();
+
+            // Photo upload handler
+            $('#photoUpload').off('change').on('change', function(e) {
+                var file = e.target.files[0];
+                if (file) {
+                    if (!file.type.match('image.*')) {
+                        alert('Please select an image file');
+                        return;
+                    }
+                    
+                    if (file.size > 5 * 1024 * 1024) {
+                        alert('File size must be less than 5MB');
+                        return;
+                    }
+                    
+                    var reader = new FileReader();
+                    reader.onload = function(e) {
+                        var imgSrc = e.target.result;
+                        $('#photoPreview').html('<img src="' + imgSrc + '" style="width: 100%; height: 100%; object-fit: cover;">');
+                        $('#photoPath').val(imgSrc);
+                    };
+                    reader.onerror = function() {
+                        alert('Error reading file');
+                    };
+                    reader.readAsDataURL(file);
+                }
+            });
+
+            // Initialize Table
+            initializeTable();
+            loadUsers();
+
+            // Panel Handling
+            $('#btnCreate').on('click', openCreatePanel);
+            $('#btnClosePanel, #btnCancel, #sidePanelOverlay').on('click', closePanel);
+
+            // Pagination Events
+            $('#btnPrev').on('click', function() { table.previousPage(); });
+            $('#btnNext').on('click', function() { table.nextPage(); });
+
+            // Save Actions
+            $('#btnSave').on('click', function() { saveUser(false); });
+            $('#btnSaveNew').on('click', function() { saveUser(true); });
+
+            // Search Filter
+            $("#userSearch").on("keyup", function () {
+                var value = $(this).val();
+                if(value){
+                    table.setFilter([[
+                            {field:"fullName", type:"like", value:value},
+                            {field:"roleName", type:"like", value:value},
+                            {field:"zone", type:"like", value:value},
+                            {field:"area", type:"like", value:value},
+                            {field:"designation", type:"like", value:value},
+                            {field:"department", type:"like", value:value},
+                            {field:"contactPhone", type:"like", value:value},
+                            {field:"contactEmail", type:"like", value:value}
+                        ]
+                    ]);
+                } else {
+                    table.clearFilter();
+                }
+            });
+
+            // Log panel close handlers
+            $('#btnCloseLogPanel, #logPanelOverlay').on('click', function() {
+                $('#logPanel').removeClass('open');
+                $('#logPanelOverlay').fadeOut(200);
+            });
+        });
+
+        function initCompanySelect() {
+            $('#companySelect').select2({
+                placeholder: 'Search or select company...',
+                allowClear: true,
+                width: '100%',
+                dropdownParent: $('#sidePanel'),
+                ajax: {
+                    url: '@Url.Action("GetCompaniesForOnboarding", "User")',
+                    dataType: 'json',
+                    delay: 200,
+                    data: function(params) { return { q: params.term || '' }; },
+                    processResults: function(data) {
+                        if (!data.success) return { results: [] };
+                        var filtered = (params && params.term)
+                            ? data.data.filter(c => c.name.toLowerCase().includes((params.term || '').toLowerCase()))
+                            : data.data;
+                        return { results: data.data.map(c => ({ id: c.id, text: c.name })) };
+                    },
+                    cache: true,
+                    transport: function(params, success, failure) {
+                        // Load all companies once, then filter client-side
+                        if (window._companiesCache) {
+                            success({ success: true, data: window._companiesCache });
+                            return;
+                        }
+                        $.ajax({
+                            url: params.url,
+                            dataType: 'json',
+                            success: function(data) {
+                                if (data.success) window._companiesCache = data.data;
+                                success(data);
+                            },
+                            error: failure
+                        });
+                    }
+                }
+            }).on('change', function() {
+                var val = $(this).val();
+                $('#companyId').val(val || '');
+                // Also update filterCompanyId if it's a new company selection on create
+                if (!currentEditId) filterCompanyId = val || filterCompanyId;
+            });
+
+            // Pre-select the current company if one is set
+            var presetId = $('#companyId').val();
+            if (presetId) {
+                var presetName = currentCompanyName;
+                var option = new Option(presetName, presetId, true, true);
+                $('#companySelect').append(option).trigger('change');
+            }
+        }
+
+        function initializeZoneAreaDropdowns() {
+            // Zone dropdown — DB-based, scoped to current company
+            $('#zone').select2({
+                placeholder: 'Select Zone',
+                allowClear: true,
+                width: '100%',
+                dropdownParent: $('#sidePanel'),
+                ajax: {
+                    url: '@Url.Action("GetZones", "Zone")',
+                    dataType: 'json',
+                    delay: 250,
+                    data: function() {
+                        return { companyId: filterCompanyId };
+                    },
+                    processResults: function(data) {
+                        return {
+                            results: data.map(function(z) {
+                                return { id: z.id, text: z.name };
+                            })
+                        };
+                    },
+                    cache: true
+                },
+                minimumInputLength: 0
+            });
+
+            // Area dropdown — filtered by selected zone
+            $('#area').select2({
+                placeholder: 'Select Area',
+                allowClear: true,
+                width: '100%',
+                dropdownParent: $('#sidePanel'),
+                ajax: {
+                    url: '@Url.Action("GetAreas", "Zone")',
+                    dataType: 'json',
+                    delay: 250,
+                    data: function() {
+                        return { zoneId: $('#zone').val() };
+                    },
+                    processResults: function(data) {
+                        return {
+                            results: data.map(function(a) {
+                                return { id: a.id, text: a.name };
+                            })
+                        };
+                    },
+                    cache: false
+                },
+                minimumInputLength: 0
+            });
+
+            // When Zone changes, clear Area and store zone name
+            $('#zone').on('change', function() {
+                $('#area').val(null).trigger('change');
+                $('#areaId').val('');
+                var selected = $('#zone').select2('data');
+                // zoneId is the actual GUID stored in the select value
+            });
+
+            $('#area').on('change', function() {
+                // areaId is the actual GUID stored in the select value
+            });
+
+            // Department dropdown — DB-based, scoped to current company
+            $('#department').select2({
+                placeholder: 'Select Department',
+                allowClear: true,
+                width: '100%',
+                dropdownParent: $('#sidePanel'),
+                ajax: {
+                    url: '@Url.Action("GetDepartments", "Department")',
+                    dataType: 'json',
+                    delay: 250,
+                    data: function() {
+                        return { companyId: filterCompanyId };
+                    },
+                    processResults: function(data) {
+                        return {
+                            results: data.map(function(d) {
+                                return { id: d.id, text: d.name };
+                            })
+                        };
+                    },
+                    cache: true
+                },
+                minimumInputLength: 0
+            });
+
+            // Designation dropdown — filtered by selected department
+            $('#designation').select2({
+                placeholder: 'Select Designation',
+                allowClear: true,
+                width: '100%',
+                dropdownParent: $('#sidePanel'),
+                ajax: {
+                    url: '@Url.Action("GetDesignations", "Department")',
+                    dataType: 'json',
+                    delay: 250,
+                    data: function() {
+                        return { departmentId: $('#department').val() };
+                    },
+                    processResults: function(data) {
+                        return {
+                            results: data.map(function(d) {
+                                return { id: d.id, text: d.name };
+                            })
+                        };
+                    },
+                    cache: false
+                },
+                minimumInputLength: 0
+            });
+
+            // When Department changes, clear Designation
+            $('#department').on('change', function() {
+                $('#designation').val(null).trigger('change');
+                $('#designationId').val('');
+            });
+        }
+
+        function initializeTable() {
+            var columns =[
+                { 
+                    title: "Employee", 
+                    field: "fullName", 
+                    minWidth: 160,
+                    hozAlign: "center",
+                    headerHozAlign: "center",
+                    formatter: function(cell) {
+                        var data = cell.getRow().getData();
+                        var name = cell.getValue() || '-';
+                        
+                        // Add multi-company indicator
+                        if (data.isMultiCompany) {
+                            return name + ' <span style="background: #dbeafe; color: #1e40af; padding: 2px 6px; border-radius: 10px; font-size: 10px; margin-left: 4px;" title="Has access to ' + data.companyCount + ' companies"><i class="ph ph-buildings"></i> ' + data.companyCount + '</span>';
+                        }
+                        
+                        return name;
+                    }
+                },
+                { 
+                    title: "Role", 
+                    field: "roleName", 
+                    width: 140,
+                    hozAlign: "center",
+                    headerHozAlign: "center",
+                    formatter: function(cell) {
+                        var value = cell.getValue();
+                        if (!value) {
+                            // Fallback: get role number and convert to name
+                            var roleNum = cell.getRow().getData().role;
+                            if (roleNum === 1) value = "Admin";
+                            else if (roleNum === 2) value = "CMO";
+                            else if (roleNum === 3) value = "CSO";
+                            else if (roleNum === 4) value = "SDR";
+                        }
+                        return value ? '<span class="role-badge">' + value + '</span>' : '';
+                    }
+                },
+                { 
+                    title: "Zone", 
+                    field: "zone", 
+                    width: 130, 
+                    hozAlign: "center", 
+                    headerHozAlign: "center" 
+                },
+                { 
+                    title: "Area", 
+                    field: "area", 
+                    width: 130, 
+                    hozAlign: "center", 
+                    headerHozAlign: "center" 
+                },
+                { 
+                    title: "Designation", 
+                    field: "designation", 
+                    width: 160, 
+                    hozAlign: "center", 
+                    headerHozAlign: "center" 
+                },
+                { 
+                    title: "Department", 
+                    field: "department", 
+                    width: 160, 
+                    hozAlign: "center", 
+                    headerHozAlign: "center" 
+                },
+                { 
+                    title: "Contact", 
+                    field: "contactInfo", 
+                    minWidth: 220,
+                    hozAlign: "center",
+                    headerHozAlign: "center",
+                    formatter: function(cell) {
+                        var data = cell.getRow().getData();
+                        var phone = data.contactPhone || '';
+                        var email = data.contactEmail || '';
+                        return '<div style="line-height: 1.4;"><div style="color: #374151; margin-bottom: 2px;">' + phone + '</div><div style="color: #64748b; font-size: 12px;">' + email + '</div></div>';
+                    }
+                },
+                { 
+                    title: "Resend", 
+                    field: "resend", 
+                    width: 100, 
+                    hozAlign: "center", 
+                    headerHozAlign: "center",
+                    headerSort: false,
+                    formatter: function() {
+                        return '<i class="ph ph-share-fat action-icon resend-icon" title="Resend Email" style="font-size: 18px;"></i>';
+                    },
+                    cellClick: function(e, cell) {
+                        if($(e.target).hasClass('resend-icon')) {
+                            resendEmail(cell.getRow().getData());
+                        }
+                    }
+                },
+                { 
+                    title: "Action", 
+                    field: "actions", 
+                    width: 120, 
+                    hozAlign: "center", 
+                    headerHozAlign: "center",
+                    headerSort: false,
+                    formatter: function() {
+                        return '<div style="display:flex; gap:12px; justify-content:center;"><i class="ph ph-pencil-simple action-icon edit-icon" style="font-size: 17px;"></i> <i class="ph ph-trash action-icon delete-icon" style="font-size: 17px;"></i></div>';
+                    },
+                    cellClick: function(e, cell) {
+                        if($(e.target).hasClass('edit-icon')) editUser(cell.getRow().getData());
+                        if($(e.target).hasClass('delete-icon')) deleteUser(cell.getRow().getData().id);
+                    }
+                },
+                {
+                    title: "Logs",
+                    field: "logs",
+                    width: 80,
+                    hozAlign: "center",
+                    headerHozAlign: "center",
+                    headerSort: false,
+                    formatter: function() {
+                        return '<i class="ph ph-clock-clockwise action-icon" title="View Activity Logs" style="font-size: 17px;"></i>';
+                    },
+                    cellClick: function(e, cell) {
+                        openLogPanel(cell.getRow().getData());
+                    }
+                }
+            ];
+
+            table = new Tabulator("#tabulator-root", {
+                height: "auto",
+                layout: "fitColumns",
+                placeholder: "No Data Available",
+                data:[],
+                pagination: "local",
+                paginationSize: 10,
+                columns: columns,
+            });
+            
+            table.on("tableBuilt", function() {
+                updateCustomPagination();
+            });
+            
+            table.on("renderComplete", updateCustomPagination);
+        }
+
+        function updateCustomPagination() {
+            var maxPage = table.getPageMax() || 1;
+            var currPage = table.getPage() || 1;
+            
+            var html = '';
+            
+            var startPage = Math.max(1, currPage - 1);
+            var endPage = Math.min(maxPage, startPage + 3);
+            if (endPage - startPage < 3 && startPage > 1) {
+                startPage = Math.max(1, endPage - 3);
+            }
+            
+            for(var i = startPage; i <= endPage; i++) {
+                if(i === currPage) {
+                    html += '<button class="pagination-btn active">' + i + '</button>';
+                } else {
+                    html += '<button class="pagination-btn page-num" data-page="' + i + '">' + i + '</button>';
+                }
+            }
+            
+            if (endPage < maxPage) {
+                 html += '<button class="pagination-btn page-num" data-page="' + maxPage + '">Last</button>';
+            }
+            
+            $('#paginationNumbers').html(html);
+            
+            $('.page-num').off('click').on('click', function() {
+                table.setPage($(this).data('page'));
+            });
+            
+            var pageSize = table.getPageSize();
+            var total = table.getDataCount("active");
+            var start = total === 0 ? 0 : ((currPage - 1) * pageSize) + 1;
+            var end = Math.min(start + pageSize - 1, total);
+            $('#resultsText').text('Results: ' + start + ' - ' + end + ' of ' + total);
+        }
+
+        function loadUsers() {
+            var url = '@Url.Action("GetAll", "User")';
+            if (filterCompanyId) {
+                url += '?companyId=' + filterCompanyId;
+            }
+            $.ajax({
+                url: url,
+                type: 'GET',
+                success: function (res) {
+                    if (res.success) {
+                        table.setData(res.data);
+                    }
+                },
+                error: function() {
+                    alert('Failed to load users');
+                }
+            });
+        }
+
+        function saveUser(saveAndNew) {
+            if (!$('#fullName').val() || !$('#contactEmail').val()) {
+                Swal.fire({
+                    title: 'Error',
+                    text: 'Please fill in all required fields',
+                    icon: 'error',
+                    confirmButtonColor: '#111827'
+                });
+                return;
+            }
+
+            var companyIdValue = $('#companyId').val() || filterCompanyId;
+            if (!companyIdValue) {
+                Swal.fire({
+                    title: 'Error',
+                    text: 'Company ID is required',
+                    icon: 'error',
+                    confirmButtonColor: '#111827'
+                });
+                return;
+            }
+
+            var formData = new FormData();
+            if (currentEditId) {
+                formData.append('Id', currentEditId);
+            }
+            formData.append('CompanyId', companyIdValue);
+            formData.append('FullName', $('#fullName').val());
+            formData.append('ContactEmail', $('#contactEmail').val());
+            formData.append('ContactPhone', $('#contactPhone').val() || '');
+            formData.append('Role', $('#role').val() || '');
+            
+            // Handle Zone and Area — send both ID (GUID) and name
+            var zoneVal = $('#zone').val();
+            var areaVal = $('#area').val();
+            if (zoneVal) {
+                formData.append('ZoneId', zoneVal);
+                var zoneText = $('#zone').select2('data')[0]?.text || '';
+                formData.append('Zone', zoneText);
+            }
+            if (areaVal) {
+                formData.append('AreaId', areaVal);
+                var areaText = $('#area').select2('data')[0]?.text || '';
+                formData.append('Area', areaText);
+            }
+
+            // Handle Department and Designation — send name (string stored on user)
+            var deptVal = $('#department').val();
+            var desigVal = $('#designation').val();
+            if (deptVal) {
+                var deptText = $('#department').select2('data')[0]?.text || '';
+                formData.append('Department', deptText);
+            }
+            if (desigVal) {
+                var desigText = $('#designation').select2('data')[0]?.text || '';
+                formData.append('Designation', desigText);
+            }
+            
+            var photoFile = $('#photoUpload')[0].files[0];
+            if (photoFile) {
+                formData.append('photo', photoFile);
+            }
+
+            // Debug logging
+            console.log('Sending data:');
+            for (var pair of formData.entries()) {
+                console.log(pair[0] + ': ' + pair[1]);
+            }
+
+            var url = currentEditId ? '@Url.Action("Update", "User")' : '@Url.Action("Create", "User")';
+
+            $.ajax({
+                url: url,
+                type: 'POST',
+                data: formData,
+                processData: false,
+                contentType: false,
+                success: function (res) {
+                    console.log('Response:', res);
+                    if (res.success) {
+                        loadUsers();
+                        
+                        // Check if the current user updated their own role
+                        var currentUserId = getCookie('UserId');
+                        var currentCompanyId = getCookie('ComId');
+                        
+                        // Debug logging
+                        console.log('Current User ID from cookie:', currentUserId);
+                        console.log('Edited User ID:', currentEditId);
+                        console.log('Current Company ID from cookie:', currentCompanyId);
+                        console.log('Form Company ID:', companyIdValue);
+                        console.log('IDs match:', currentEditId && currentUserId && currentEditId.toLowerCase() === currentUserId.toLowerCase());
+                        console.log('Company IDs match:', companyIdValue.toLowerCase() === currentCompanyId.toLowerCase());
+                        
+                        if (currentEditId && currentUserId && currentEditId.toLowerCase() === currentUserId.toLowerCase() && companyIdValue.toLowerCase() === currentCompanyId.toLowerCase()) {
+                            // User updated their own role - show option to refresh session
+                            Swal.fire({
+                                title: 'Success!',
+                                html: res.message + '<br><br><strong>Your role has been updated.</strong><br>Would you like to refresh your session now to apply the changes?',
+                                icon: 'success',
+                                showCancelButton: true,
+                                confirmButtonColor: '#111827',
+                                cancelButtonColor: '#6c757d',
+                                confirmButtonText: 'Refresh Session',
+                                cancelButtonText: 'Later'
+                            }).then((result) => {
+                                if (result.isConfirmed) {
+                                    // Refresh the user's session
+                                    $.ajax({
+                                        url: '@Url.Action("RefreshUserSession", "User")',
+                                        type: 'POST',
+                                        data: { userId: currentUserId, companyId: currentCompanyId },
+                                        success: function(refreshRes) {
+                                            if (refreshRes.success) {
+                                                Swal.fire({
+                                                    title: 'Session Refreshed!',
+                                                    text: 'Your new role is now active: ' + refreshRes.newRole,
+                                                    icon: 'success',
+                                                    timer: 2000,
+                                                    showConfirmButton: false
+                                                }).then(() => {
+                                                    // Reload the page to reflect new permissions
+                                                    window.location.reload();
+                                                });
+                                            } else {
+                                                Swal.fire({
+                                                    title: 'Warning',
+                                                    text: 'Could not refresh session automatically. Please log out and log back in.',
+                                                    icon: 'warning',
+                                                    confirmButtonColor: '#111827'
+                                                });
+                                            }
+                                        },
+                                        error: function() {
+                                            Swal.fire({
+                                                title: 'Warning',
+                                                text: 'Could not refresh session automatically. Please log out and log back in.',
+                                                icon: 'warning',
+                                                confirmButtonColor: '#111827'
+                                            });
+                                        }
+                                    });
+                                } else {
+                                    if(saveAndNew) {
+                                        resetForm();
+                                    } else {
+                                        closePanel();
+                                    }
+                                }
+                            });
+                        } else {
+                            // Different user or admin updating someone else
+                            if(saveAndNew) {
+                                resetForm();
+                            } else {
+                                closePanel();
+                            }
+                            
+                            // Show different message based on whether role was changed
+                            if (res.requiresRelogin) {
+                                Swal.fire({
+                                    title: 'Success!',
+                                    html: '<strong>User updated successfully!</strong><br><br>' +
+                                          '<div style="background-color: #fef3c7; border-left: 4px solid #f59e0b; padding: 12px; margin: 16px 0; text-align: left;">' +
+                                          '<i class="ph ph-warning" style="color: #f59e0b; font-size: 20px;"></i> ' +
+                                          '<strong>Important:</strong> The user must log out and log back in for the role change to take effect in this company.' +
+                                          '</div>',
+                                    icon: 'success',
+                                    confirmButtonColor: '#111827',
+                                    confirmButtonText: 'Got it'
+                                });
+                            } else {
+                                Swal.fire({
+                                    title: 'Success!',
+                                    text: res.message,
+                                    icon: 'success',
+                                    timer: 1500,
+                                    showConfirmButton: false
+                                });
+                            }
+                        }
+                    } else {
+                        Swal.fire({
+                            title: 'Error',
+                            text: res.message || 'Failed to save user',
+                            icon: 'error',
+                            confirmButtonColor: '#111827'
+                        });
+                    }
+                },
+                error: function(xhr, status, error) {
+                    console.error('AJAX Error:', xhr.responseText);
+                    Swal.fire({
+                        title: 'Error',
+                        text: 'Failed to save user: ' + error,
+                        icon: 'error',
+                        confirmButtonColor: '#111827'
+                    });
+                }
+            });
+        }
+
+        // Helper function to get cookie value
+        function getCookie(name) {
+            var value = "; " + document.cookie;
+            var parts = value.split("; " + name + "=");
+            if (parts.length == 2) return parts.pop().split(";").shift();
+            return null;
+        }
+
+        function editUser(data) {
+            currentEditId = data.id;
+            
+            // IMPORTANT: Keep the current logged-in company ID, don't change it
+            // The companyId is already set from ViewBag and should not be overwritten
+            // $('#companyId').val(data.companyId); // REMOVED - This was causing the bug!
+            
+            $('#fullName').val(data.fullName);
+            $('#contactEmail').val(data.contactEmail);
+            $('#contactPhone').val(data.contactPhone);
+            $('#role').val(data.role || '');
+            $('#designation').val(data.designation);
+            $('#department').val(data.department);
+
+            // Store user info
+            window.originalUserRole = data.role;
+            window.isMultiCompanyUser = data.isMultiCompany || false;
+            window.companyCount = data.companyCount || 1;
+            // Use the CURRENT logged-in company name, not the user's primary company
+            window.currentCompanyName = currentCompanyName;
+
+            // Admins can now change any user's role including other admins
+            $('#role').prop('disabled', false);
+            $('.admin-protection-notice').remove();
+
+            // Show multi-company info if applicable (informational only, not a warning)
+            if (window.isMultiCompanyUser) {
+                if (!$('.multi-company-info').length) {
+                    $('#role').closest('.col-md-6').append(
+                        '<div class="multi-company-info" style="background-color: #eff6ff; border-left: 3px solid #3b82f6; padding: 8px 12px; margin-top: 8px; border-radius: 4px;">' +
+                        '<i class="ph ph-info" style="color: #3b82f6; font-size: 14px;"></i> ' +
+                        '<span style="font-size: 11px; color: #1e40af;">This user has access to ' + window.companyCount + ' companies. You are editing their role in <strong>' + window.currentCompanyName + '</strong> only.</span>' +
+                        '</div>'
+                    );
+                }
+            } else {
+                $('.multi-company-info').remove();
+            }
+
+            // Handle Zone — set by ID (GUID)
+            if (data.zoneId) {
+                var zoneOption = new Option(data.zone, data.zoneId, true, true);
+                $('#zone').append(zoneOption).trigger('change');
+            } else {
+                $('#zone').val(null).trigger('change');
+            }
+
+            // Handle Area — set by ID (GUID), load after zone is set
+            if (data.areaId) {
+                var areaOption = new Option(data.area, data.areaId, true, true);
+                $('#area').append(areaOption).trigger('change');
+            } else {
+                $('#area').val(null).trigger('change');
+            }
+
+            // Handle Department — set by searching for matching name
+            if (data.department) {
+                // Fetch departments to find the matching ID
+                $.ajax({
+                    url: '@Url.Action("GetDepartments", "Department")',
+                    data: { companyId: filterCompanyId },
+                    success: function(depts) {
+                        var match = depts.find(function(d) { return d.name === data.department; });
+                        if (match) {
+                            var deptOption = new Option(match.name, match.id, true, true);
+                            $('#department').append(deptOption).trigger('change');
+
+                            // Now load designations for this department
+                            if (data.designation) {
+                                $.ajax({
+                                    url: '@Url.Action("GetDesignations", "Department")',
+                                    data: { departmentId: match.id },
+                                    success: function(desigs) {
+                                        var desigMatch = desigs.find(function(d) { return d.name === data.designation; });
+                                        if (desigMatch) {
+                                            var desigOption = new Option(desigMatch.name, desigMatch.id, true, true);
+                                            $('#designation').append(desigOption).trigger('change');
+                                        }
+                                    }
+                                });
+                            }
+                        }
+                    }
+                });
+            } else {
+                $('#department').val(null).trigger('change');
+                $('#designation').val(null).trigger('change');
+            }
+
+            if (data.userProfilePath) {
+                $('#photoPath').val(data.userProfilePath);
+                $('#photoPreview').html('<img src="' + data.userProfilePath + '" style="width: 100%; height: 100%; object-fit: cover;">');
+            } else {
+                resetPhotoPreview();
+            }
+
+            $('#sidePanel').addClass('open');
+            $('#sidePanelOverlay').fadeIn(200);
+        }
+
+        function openCreatePanel() {
+            currentEditId = null;
+            resetForm();
+            $('#sidePanel').addClass('open');
+            $('#sidePanelOverlay').fadeIn(200);
+        }
+
+        function closePanel() {
+            $('#sidePanel').removeClass('open');
+            $('#sidePanelOverlay').fadeOut(200);
+        }
+
+        function resetForm() {
+            $('#userForm')[0].reset();
+            $('#photoUpload').val('');
+            $('#photoPath').val('');
+            $('#zone').val(null).trigger('change');
+            $('#area').val(null).trigger('change');
+            $('#department').val(null).trigger('change');
+            $('#designation').val(null).trigger('change');
+            $('#role').prop('disabled', false);
+            $('.admin-protection-notice').remove();
+            $('.multi-company-info').remove();
+            resetPhotoPreview();
+            currentEditId = null;
+            window.originalUserRole = null;
+            window.isMultiCompanyUser = false;
+            window.companyCount = 1;
+            window.currentCompanyName = '';
+
+            // Reset company field: restore the pre-set company (or clear for Admin with no preset)
+            if (isAdminUser) {
+                var presetId   = '@(companyId?.ToString() ?? "")';
+                var presetName = currentCompanyName;
+                $('#companyId').val(presetId);
+                if (presetId) {
+                    if (!$('#companySelect option[value="' + presetId + '"]').length) {
+                        $('#companySelect').append(new Option(presetName, presetId, true, true));
+                    }
+                    $('#companySelect').val(presetId).trigger('change');
+                } else {
+                    $('#companySelect').val(null).trigger('change');
+                }
+            }
+        }
+
+        function resetPhotoPreview() {
+            $('#photoPreview').html('<i class="ph ph-user" style="font-size: 50px; color: #cbd5e1;"></i>');
+        }
+
+        function deleteUser(id) {
+            // Get user data to show name in confirmation
+            var userData = table.getData().find(u => u.id === id);
+            var userName = userData ? userData.fullName : 'this user';
+            
+            Swal.fire({
+                title: 'Delete User?',
+                text: `Are you sure you want to delete "${userName}"? This action cannot be undone.`,
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#dc3545',
+                cancelButtonColor: '#6c757d',
+                confirmButtonText: 'Yes, delete it!',
+                cancelButtonText: 'Cancel'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    $.ajax({
+                        url: '@Url.Action("Delete", "User")?id=' + id,
+                        type: 'DELETE',
+                        success: function(res) {
+                            if(res.success) {
+                                Swal.fire({
+                                    title: 'Deleted!',
+                                    text: 'User has been deleted successfully.',
+                                    icon: 'success',
+                                    timer: 1500,
+                                    showConfirmButton: false
+                                });
+                                loadUsers();
+                            } else {
+                                Swal.fire({
+                                    title: 'Error!',
+                                    text: res.message || 'Failed to delete user.',
+                                    icon: 'error',
+                                    confirmButtonColor: '#111827'
+                                });
+                            }
+                        },
+                        error: function() {
+                            Swal.fire({
+                                title: 'Error!',
+                                text: 'An error occurred while deleting the user.',
+                                icon: 'error',
+                                confirmButtonColor: '#111827'
+                            });
+                        }
+                    });
+                }
+            });
+        }
+
+        function resendEmail(data) {
+            // First check if user has logged in before
+            $.ajax({
+                url: '@Url.Action("ResendWelcomeEmail", "User")',
+                type: 'POST',
+                data: { userId: data.id, resetPassword: false },
+                success: function(res) {
+                    if (res.requireConfirmation) {
+                        // User has logged in before, show warning
+                        Swal.fire({
+                            title: 'Password Reset Warning',
+                            html: `
+                                <div style="text-align: left; padding: 10px;">
+                                    <p style="color: #dc2626; font-weight: 600; margin-bottom: 12px;">
+                                        <i class="ph ph-warning" style="font-size: 20px;"></i> Important Notice
+                                    </p>
+                                    <p style="color: #374151; margin-bottom: 12px;">
+                                        <strong>${data.fullName}</strong> has logged in before (Last login: ${res.lastLogin}).
+                                    </p>
+                                    <p style="color: #374151; margin-bottom: 12px;">
+                                        They may have changed their password. Resending will:
+                                    </p>
+                                    <ul style="color: #374151; margin-left: 20px; margin-bottom: 12px;">
+                                        <li>Generate a NEW temporary password</li>
+                                        <li>Invalidate their current password</li>
+                                        <li>Send new credentials to: <strong>${data.contactEmail}</strong></li>
+                                    </ul>
+                                    <p style="color: #dc2626; font-weight: 500;">
+                                        Their current password will stop working immediately!
+                                    </p>
+                                </div>
+                            `,
+                            icon: 'warning',
+                            showCancelButton: true,
+                            confirmButtonColor: '#dc2626',
+                            cancelButtonColor: '#6c757d',
+                            confirmButtonText: 'Yes, Reset Password',
+                            cancelButtonText: 'Cancel',
+                            width: '600px'
+                        }).then((result) => {
+                            if (result.isConfirmed) {
+                                // User confirmed, proceed with password reset
+                                performResendEmail(data.id, true);
+                            }
+                        });
+                    } else if (res.success) {
+                        // User hasn't logged in, email sent successfully
+                        Swal.fire({
+                            title: 'Sent!',
+                            text: res.message,
+                            icon: 'success',
+                            timer: 2000,
+                            showConfirmButton: false
+                        });
+                    } else {
+                        // Error occurred
+                        Swal.fire({
+                            title: 'Error!',
+                            text: res.message || 'Failed to resend email.',
+                            icon: 'error',
+                            confirmButtonColor: '#111827'
+                        });
+                    }
+                },
+                error: function() {
+                    Swal.fire({
+                        title: 'Error!',
+                        text: 'An error occurred while checking user status.',
+                        icon: 'error',
+                        confirmButtonColor: '#111827'
+                    });
+                }
+            });
+        }
+
+        function performResendEmail(userId, resetPassword) {
+            $.ajax({
+                url: '@Url.Action("ResendWelcomeEmail", "User")',
+                type: 'POST',
+                data: { userId: userId, resetPassword: resetPassword },
+                success: function(res) {
+                    if(res.success) {
+                        Swal.fire({
+                            title: 'Success!',
+                            text: res.message,
+                            icon: 'success',
+                            timer: 2500,
+                            showConfirmButton: false
+                        });
+                    } else {
+                        Swal.fire({
+                            title: 'Error!',
+                            text: res.message || 'Failed to resend email.',
+                            icon: 'error',
+                            confirmButtonColor: '#111827'
+                        });
+                    }
+                },
+                error: function() {
+                    Swal.fire({
+                        title: 'Error!',
+                        text: 'An error occurred while resending the email.',
+                        icon: 'error',
+                        confirmButtonColor: '#111827'
+                    });
+                }
+            });
+        }
+
+        // --- IMPORT FUNCTIONALITY ---
+        function openImportModal() {
+            Swal.fire({
+                title: 'Import Users',
+                html: `
+                    <div style="text-align: left;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+                            <p style="font-size: 13px; color: #666; margin: 0;">Upload an Excel (.xlsx, .xls) or CSV file with user data.</p>
+                            <button type="button" onclick="downloadSampleTemplate()" style="display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; font-size: 12px; color: #fff; background-color: #217346; border: none; border-radius: 4px; cursor: pointer; transition: background-color 0.2s; font-weight: 500;" onmouseover="this.style.backgroundColor='#1a5c37'" onmouseout="this.style.backgroundColor='#217346'">
+                                <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" style="flex-shrink: 0;">
+                                    <path d="M.5 9.9a.5.5 0 0 1 .5.5v2.5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-2.5a.5.5 0 0 1 1 0v2.5a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2v-2.5a.5.5 0 0 1 .5-.5z"/>
+                                    <path d="M7.646 11.854a.5.5 0 0 0 .708 0l3-3a.5.5 0 0 0-.708-.708L8.5 10.293V1.5a.5.5 0 0 0-1 0v8.793L5.354 8.146a.5.5 0 1 0-.708.708l3 3z"/>
+                                </svg>
+                                Download Sample
+                            </button>
+                        </div>
+                        <p style="font-size: 12px; color: #666; margin-bottom: 8px; font-weight: 500;">Required columns:</p>
+                        <ul style="font-size: 12px; color: #666; margin-bottom: 16px; padding-left: 20px;">
+                            <li>Full Name / FullName / Name</li>
+                            <li>Contact Email / Email</li>
+                            <li>Contact Phone / Phone (optional)</li>
+                            <li>Role (1=Admin, 2=CMO, 3=CSO, 4=SDR)</li>
+                            <li>Zone (optional)</li>
+                            <li>Area (optional)</li>
+                            <li>Designation (optional)</li>
+                            <li>Department (optional)</li>
+                        </ul>
+                        <input type="file" id="importFile" accept=".csv,.xlsx,.xls" class="form-control" style="font-size: 13px;">
+                        <div id="importPreview" style="margin-top: 16px; display: none;">
+                            <p style="font-size: 12px; color: #40424C; margin-bottom: 8px; font-weight: 500;">Preview:</p>
+                            <div id="importPreviewContent" style="max-height: 300px; overflow: auto; border: 1px solid #e5e5e5; border-radius: 6px; background: #fff;"></div>
+                        </div>
+                    </div>
+                `,
+                showCancelButton: true,
+                confirmButtonText: 'Import',
+                cancelButtonText: 'Cancel',
+                confirmButtonColor: '#111827',
+                cancelButtonColor: '#6c757d',
+                width: '800px',
+                didOpen: () => {
+                    const fileInput = document.getElementById('importFile');
+                    fileInput.addEventListener('change', handleFilePreview);
+                },
+                preConfirm: () => {
+                    const fileInput = document.getElementById('importFile');
+                    if (!fileInput.files || fileInput.files.length === 0) {
+                        Swal.showValidationMessage('Please select a file to import');
+                        return false;
+                    }
+                    return fileInput.files[0];
+                }
+            }).then((result) => {
+                if (result.isConfirmed && result.value) {
+                    uploadImportFile(result.value);
+                }
+            });
+        }
+
+        function handleFilePreview(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            const extension = file.name.split('.').pop().toLowerCase();
+
+            reader.onload = function(e) {
+                const preview = document.getElementById('importPreview');
+                const previewContent = document.getElementById('importPreviewContent');
+                
+                if (extension === 'csv') {
+                    const text = e.target.result;
+                    const lines = text.split('\n').filter(line => line.trim() !== '').slice(0, 6); // Show first 5 rows + header
+                    
+                    if (lines.length === 0) {
+                        previewContent.innerHTML = '<p style="color: #999; font-size: 12px; text-align: center; padding: 20px;">Empty file</p>';
+                        preview.style.display = 'block';
+                        return;
+                    }
+                    
+                    // Parse CSV properly handling quotes
+                    const parseCsvLine = (line) => {
+                        const values = [];
+                        let currentValue = '';
+                        let inQuotes = false;
+                        
+                        for (let i = 0; i < line.length; i++) {
+                            const char = line[i];
+                            if (char === '"') {
+                                inQuotes = !inQuotes;
+                            } else if (char === ',' && !inQuotes) {
+                                values.push(currentValue.trim());
+                                currentValue = '';
+                            } else {
+                                currentValue += char;
+                            }
+                        }
+                        values.push(currentValue.trim());
+                        return values;
+                    };
+                    
+                    const headers = parseCsvLine(lines[0]);
+                    const rows = lines.slice(1).map(line => parseCsvLine(line));
+                    
+                    // Build professional table
+                    let tableHtml = `
+                        <div style="background: #fff; border-radius: 6px; overflow: hidden;">
+                            <table style="width: 100%; border-collapse: collapse; font-size: 12px;">
+                                <thead>
+                                    <tr style="background-color: #f8f9fa; border-bottom: 2px solid #dee2e6;">
+                    `;
+                    
+                    headers.forEach(header => {
+                        tableHtml += `<th style="padding: 10px 12px; text-align: left; font-weight: 600; color: #40424C; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 120px;" title="${header}">${header}</th>`;
+                    });
+                    
+                    tableHtml += `
+                                    </tr>
+                                </thead>
+                                <tbody>
+                    `;
+                    
+                    rows.forEach((row, rowIndex) => {
+                        tableHtml += `<tr style="border-bottom: 1px solid #e5e5e5; ${rowIndex % 2 === 0 ? 'background-color: #fafafa;' : ''}">`;
+                        row.forEach(cell => {
+                            tableHtml += `<td style="padding: 8px 12px; color: #666; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 120px;" title="${cell}">${cell || '-'}</td>`;
+                        });
+                        tableHtml += `</tr>`;
+                    });
+                    
+                    tableHtml += `
+                                </tbody>
+                            </table>
+                        </div>
+                    `;
+                    
+                    if (lines.length > 6) {
+                        tableHtml += `<p style="font-size: 11px; color: #999; margin-top: 8px; text-align: center;">Showing first 5 rows of ${lines.length - 1} total rows</p>`;
+                    }
+                    
+                    previewContent.innerHTML = tableHtml;
+                    preview.style.display = 'block';
+                } else if (extension === 'xlsx' || extension === 'xls') {
+                    // Parse Excel file
+                    try {
+                        const data = new Uint8Array(e.target.result);
+                        const workbook = XLSX.read(data, { type: 'array' });
+                        const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+                        const jsonData = XLSX.utils.sheet_to_json(firstSheet, { header: 1 });
+                        
+                        if (jsonData.length === 0) {
+                            previewContent.innerHTML = '<p style="color: #999; font-size: 12px; text-align: center; padding: 20px;">Empty file</p>';
+                            preview.style.display = 'block';
+                            return;
+                        }
+                        
+                        // Show first 6 rows
+                        const previewRows = jsonData.slice(0, 6);
+                        let tableHtml = `
+                            <div style="background: #fff; border-radius: 6px; overflow: hidden;">
+                                <table style="width: 100%; border-collapse: collapse; font-size: 12px;">
+                                    <thead>
+                                        <tr style="background-color: #f8f9fa; border-bottom: 2px solid #dee2e6;">
+                        `;
+                        
+                        // Headers
+                        const headers = previewRows[0];
+                        headers.forEach(header => {
+                            tableHtml += `<th style="padding: 10px 12px; text-align: left; font-weight: 600; color: #40424C; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 120px;" title="${header || ''}">${header || ''}</th>`;
+                        });
+                        
+                        tableHtml += `
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                        `;
+                        
+                        // Data rows
+                        for (let i = 1; i < previewRows.length; i++) {
+                            tableHtml += `<tr style="border-bottom: 1px solid #e5e5e5; ${i % 2 === 0 ? 'background-color: #fafafa;' : ''}">`;
+                            const row = previewRows[i];
+                            for (let j = 0; j < headers.length; j++) {
+                                const cell = row[j] !== undefined ? row[j] : '';
+                                tableHtml += `<td style="padding: 8px 12px; color: #666; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 120px;" title="${cell}">${cell || '-'}</td>`;
+                            }
+                            tableHtml += '</tr>';
+                        }
+                        
+                        tableHtml += `
+                                    </tbody>
+                                </table>
+                            </div>
+                        `;
+                        
+                        if (jsonData.length > 6) {
+                            tableHtml += `<p style="font-size: 11px; color: #999; margin-top: 8px; text-align: center;">Showing first 5 rows of ${jsonData.length - 1} total rows</p>`;
+                        }
+                        
+                        previewContent.innerHTML = tableHtml;
+                        preview.style.display = 'block';
+                    } catch (error) {
+                        console.error('Error parsing Excel file:', error);
+                        previewContent.innerHTML = `
+                            <div style="text-align: center; padding: 30px; background: #f8f9fa; border-radius: 6px;">
+                                <i class="ph ph-file-xls" style="font-size: 48px; color: #217346; margin-bottom: 12px;"></i>
+                                <p style="color: #40424C; font-size: 13px; font-weight: 500; margin-bottom: 4px;">${file.name}</p>
+                                <p style="color: #666; font-size: 12px; margin: 0;">Excel file ready to import</p>
+                            </div>
+                        `;
+                        preview.style.display = 'block';
+                    }
+                }
+            };
+
+            if (extension === 'csv') {
+                reader.readAsText(file);
+            } else {
+                reader.readAsArrayBuffer(file);
+            }
+        }
+
+        function downloadSampleTemplate() {
+            // Create sample data with proper headers
+            const headers = [
+                'Full Name',
+                'Contact Email',
+                'Contact Phone',
+                'Role',
+                'Zone',
+                'Area',
+                'Designation',
+                'Department'
+            ];
+            
+            const sampleRows = [
+                [
+                    'John Doe',
+                    'john.doe@example.com',
+                    '+1234567890',
+                    '1',
+                    'North Zone',
+                    'Downtown',
+                    'Senior Developer',
+                    'Engineering'
+                ],
+                [
+                    'Jane Smith',
+                    'jane.smith@example.com',
+                    '+0987654321',
+                    '2',
+                    'South Zone',
+                    'Uptown',
+                    'Marketing Manager',
+                    'Marketing'
+                ],
+                [
+                    'Mike Johnson',
+                    'mike.johnson@example.com',
+                    '+1122334455',
+                    '4',
+                    'East Zone',
+                    'Midtown',
+                    'Sales Representative',
+                    'Sales'
+                ]
+            ];
+            
+            // Create CSV content
+            let csvContent = headers.map(h => `"${h}"`).join(',') + '\n';
+            sampleRows.forEach(row => {
+                csvContent += row.map(cell => `"${cell}"`).join(',') + '\n';
+            });
+            
+            // Create and download file
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            const url = URL.createObjectURL(blob);
+            link.setAttribute('href', url);
+            link.setAttribute('download', 'user_import_sample.csv');
+            link.style.visibility = 'hidden';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        function uploadImportFile(file) {
+            const formData = new FormData();
+            formData.append('file', file);
+            
+            // Add companyId if available
+            if (filterCompanyId) {
+                formData.append('companyId', filterCompanyId);
+            }
+
+            Swal.fire({
+                title: 'Importing...',
+                html: 'Please wait while we import your users.',
+                allowOutsideClick: false,
+                allowEscapeKey: false,
+                didOpen: () => {
+                    Swal.showLoading();
+                }
+            });
+
+            fetch('/User/Import', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => {
+                console.log('Response status:', response.status);
+                if (!response.ok) {
+                    return response.json().then(data => {
+                        throw new Error(data.message || `HTTP error! status: ${response.status}`);
+                    }).catch(err => {
+                        if (err.message) throw err;
+                        throw new Error(`HTTP error! status: ${response.status}`);
+                    });
+                }
+                return response.json();
+            })
+            .then(data => {
+                console.log('Import response:', data);
+                if (data.success) {
+                    Swal.fire({
+                        title: 'Success!',
+                        text: data.message,
+                        icon: 'success',
+                        confirmButtonColor: '#111827'
+                    }).then(() => {
+                        loadUsers(); // Refresh the table
+                    });
+                } else {
+                    Swal.fire({
+                        title: 'Error!',
+                        text: data.message || 'Failed to import users.',
+                        icon: 'error',
+                        confirmButtonColor: '#111827'
+                    });
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                Swal.fire({
+                    title: 'Error!',
+                    text: error.message || 'An error occurred while importing users.',
+                    icon: 'error',
+                    confirmButtonColor: '#111827'
+                });
+            });
+        }
+
+        // --- LOG PANEL ---
+        function openLogPanel(userData) {
+            $('#logPanelSubtitle').text(userData.fullName || 'User');
+            $('#logPanelBody').html('<div class="log-empty"><i class="ph ph-clock-clockwise"></i>Loading...</div>');
+            $('#logPanel').addClass('open');
+            $('#logPanelOverlay').fadeIn(200);
+
+            var url = '@Url.Action("GetUserLogs", "User")?userId=' + userData.id;
+            if (filterCompanyId) url += '&companyId=' + filterCompanyId;
+
+            $.ajax({
+                url: url,
+                type: 'GET',
+                success: function(res) {
+                    if (res.success && res.data && res.data.length > 0) {
+                        var html = '<div class="log-timeline">';
+                        res.data.forEach(function(log) {
+                            var actionLower = (log.action || '').toLowerCase();
+                            var dotClass = actionLower === 'create' ? 'create' : actionLower === 'update' ? 'update' : actionLower === 'delete' ? 'delete' : 'other';
+                            html += '<div class="log-item">';
+                            html += '<div class="log-dot ' + dotClass + '"></div>';
+                            html += '<span class="log-action-badge ' + dotClass + '">' + (log.action || '') + '</span>';
+                            if (log.entityType) {
+                                html += ' <span style="font-size:11px; color:#64748b;">' + log.entityType + '</span>';
+                            }
+                            if (log.description) {
+                                html += '<p class="log-desc">' + log.description + '</p>';
+                            }
+                            html += '<div class="log-meta"><i class="ph ph-clock" style="font-size:11px;"></i> ' + log.createdAt + '</div>';
+                            html += '</div>';
+                        });
+                        html += '</div>';
+                        $('#logPanelBody').html(html);
+                    } else {
+                        $('#logPanelBody').html('<div class="log-empty"><i class="ph ph-clock-clockwise"></i>No activity logs found for this user.</div>');
+                    }
+                },
+                error: function() {
+                    $('#logPanelBody').html('<div class="log-empty"><i class="ph ph-warning"></i>Failed to load logs.</div>');
+                }
+            });
+        }
+
+        // ── Team Assignment Modal ────────────────────────────────────────────
+        function openTeamAssignmentModal() {
+            var modalEl = document.getElementById('teamAssignmentModal');
+            var modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+            modal.show();
+            loadManagersForAssignment();
+        }
+
+        function loadManagersForAssignment() {
+            var url = '@Url.Content("~/")' + 'api/users/managers';
+            $.get(url, function(res) {
+                if (!res.success) return;
+                const sel = document.getElementById('assignManagerSelect');
+                sel.innerHTML = '<option value="">— Select Manager —</option>';
+                (res.data || []).forEach(m => {
+                    const opt = document.createElement('option');
+                    opt.value = m.id;
+                    opt.textContent = m.fullName + ' (' + m.role + ')';
+                    sel.appendChild(opt);
+                });
+            });
+        }
+
+        function loadManagerAssignments() {
+            const managerId = document.getElementById('assignManagerSelect').value;
+            if (!managerId) { $('#assignedSdrsContainer').html('<p class="text-muted" style="font-size:13px;">Select a manager to see assignments.</p>'); return; }
+
+            var baseUrl = '@Url.Content("~/")';
+            $.get(baseUrl + 'api/users/' + managerId + '/assigned-sdrs', function(res) {
+                if (!res.success) { $('#assignedSdrsContainer').html('<p class="text-danger">Error loading assignments.</p>'); return; }
+                const data = res.data || [];
+                if (!data.length) {
+                    $('#assignedSdrsContainer').html('<p class="text-muted" style="font-size:13px;">No SDRs assigned yet.</p>');
+                } else {
+                    let html = data.map(s => `<div class="d-flex align-items-center justify-content-between p-2 mb-1 border rounded" style="font-size:13px;">
+                        <span>${s.fullName}</span>
+                        <button class="btn btn-sm btn-outline-danger" onclick="unassignSdr('${managerId}','${s.id}')"><i class="bi bi-x-lg"></i> Remove</button>
+                    </div>`).join('');
+                    $('#assignedSdrsContainer').html(html);
+                }
+            });
+
+            // Also populate SDR dropdown for assignment
+            $.get(baseUrl + 'api/users/sdrs', function(res) {
+                if (!res.success) return;
+                const sel = document.getElementById('assignSdrSelect');
+                var currentVal = sel.value; // preserve current selection
+                sel.innerHTML = '<option value="">— Select SDR —</option>';
+                (res.data || []).forEach(s => {
+                    const opt = document.createElement('option');
+                    opt.value = s.id;
+                    opt.textContent = s.fullName;
+                    sel.appendChild(opt);
+                });
+                if (currentVal) sel.value = currentVal; // restore selection
+            });
+        }
+
+        function assignSdr() {
+            const managerId = document.getElementById('assignManagerSelect').value;
+            const sdrId = document.getElementById('assignSdrSelect').value;
+            if (!managerId || !sdrId) { 
+                Swal.fire({
+                    title: 'Missing Selection',
+                    text: 'Please select both a manager and an SDR.',
+                    icon: 'warning',
+                    confirmButtonColor: '#111827'
+                });
+                return; 
+            }
+
+            var baseUrl = '@Url.Content("~/")';
+            $.ajax({
+                url: baseUrl + 'api/users/assign-sdr',
+                method: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify({ managerId: managerId, sdrId: sdrId }),
+                success: function(res) {
+                    if (res.success) {
+                        Swal.fire({
+                            title: 'Success!',
+                            text: 'SDR assigned successfully.',
+                            icon: 'success',
+                            timer: 1500,
+                            showConfirmButton: false
+                        });
+                        document.getElementById('assignSdrSelect').value = '';
+                        loadManagerAssignments();
+                    }
+                    else {
+                        Swal.fire({
+                            title: 'Error',
+                            text: res.message || 'Error assigning SDR',
+                            icon: 'error',
+                            confirmButtonColor: '#111827'
+                        });
+                    }
+                }
+            });
+        }
+
+        function unassignSdr(managerId, sdrId) {
+            Swal.fire({
+                title: 'Remove SDR?',
+                text: 'Are you sure you want to remove this SDR from the manager?',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#dc3545',
+                cancelButtonColor: '#6c757d',
+                confirmButtonText: 'Yes, remove',
+                cancelButtonText: 'Cancel'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    var baseUrl = '@Url.Content("~/")';
+                    $.ajax({
+                        url: baseUrl + 'api/users/unassign-sdr',
+                        method: 'DELETE',
+                        contentType: 'application/json',
+                        data: JSON.stringify({ managerId: managerId, sdrId: sdrId }),
+                        success: function(res) {
+                            if (res.success) {
+                                Swal.fire({
+                                    title: 'Removed!',
+                                    text: 'SDR has been removed from the manager.',
+                                    icon: 'success',
+                                    timer: 1500,
+                                    showConfirmButton: false
+                                });
+                                loadManagerAssignments();
+                            }
+                            else {
+                                Swal.fire({
+                                    title: 'Error',
+                                    text: res.message || 'Error removing SDR',
+                                    icon: 'error',
+                                    confirmButtonColor: '#111827'
+                                });
+                            }
+                        }
+                    });
+                }
+            });
+        }
+    </script>
+
+    <!-- Team Assignment Modal -->
+    <div class="modal fade" id="teamAssignmentModal" tabindex="-1" aria-labelledby="teamAssignmentModalLabel">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold" id="teamAssignmentModalLabel">Team Assignments</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="text-muted mb-3" style="font-size:13px;">Assign SDRs to managers. Managers can only see the leads and activities of their assigned SDRs in the Manager Dashboard.</p>
+
+                    <!-- Manager selector -->
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold" style="font-size:13px;">Select Manager</label>
+                            <select id="assignManagerSelect" class="form-select" style="font-size:13px;" onchange="loadManagerAssignments()">
+                                <option value="">— Select Manager —</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Assigned SDRs -->
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold" style="font-size:13px;">Currently Assigned SDRs</label>
+                        <div id="assignedSdrsContainer" style="min-height:60px; border:1px solid #e5e7eb; border-radius:6px; padding:12px; background:#f9fafb;">
+                            <p class="text-muted mb-0" style="font-size:13px;">Select a manager to see assignments.</p>
+                        </div>
+                    </div>
+
+                    <!-- Assign new SDR -->
+                    <div class="row g-2 align-items-end">
+                        <div class="col-md-7">
+                            <label class="form-label fw-semibold" style="font-size:13px;">Assign New SDR</label>
+                            <select id="assignSdrSelect" class="form-select" style="font-size:13px;">
+                                <option value="">— Select SDR —</option>
+                            </select>
+                        </div>
+                        <div class="col-md-5">
+                            <button class="btn btn-dark w-100" style="font-size:13px;" onclick="assignSdr()">
+                                <i class="bi bi-person-plus me-1"></i> Assign SDR
+                            </button>
+                        </div>
+                    </div>
+
+                    <hr class="my-4">
+
+                    <!-- Role change section -->
+                    <div>
+                        <h6 class="fw-bold mb-2">Quick Role Change</h6>
+                        <p class="text-muted" style="font-size:12px;">To promote an SDR to Manager or demote a Manager to SDR, use the user edit panel (click a user row) or use the role field in the edit panel. Changes take effect on next login.</p>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+}

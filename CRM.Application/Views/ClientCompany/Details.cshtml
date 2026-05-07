@@ -1,0 +1,1598 @@
+@using System.Security.Claims
+@model CRM.Application.DTOs.ClientCompanyDto
+
+@{
+    ViewData["Title"] = "Company Overview";
+}
+
+<!-- Load Fonts and Icons -->
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link href="~/css/persona-modal.css" rel="stylesheet">
+<script src="https://unpkg.com/@@phosphor-icons/web"></script>
+<!-- Select2 CSS -->
+<link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+<!-- Flatpickr CSS -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+<!-- html2pdf for PDF generation -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+<style>
+    :root {
+        --primary-dark: #1f2937;
+        --border-color: #e5e7eb;
+        --text-main: #111827;
+        --text-muted: #6b7280;
+        --bg-body: #f9fafb;
+        --bg-white: #ffffff;
+    }
+
+    body {
+        font-family: 'Poppins', sans-serif;
+        background-color: var(--bg-body);
+        color: var(--text-main);
+        font-size: 13px;
+        margin: 0;
+        padding: 20px;
+    }
+
+    /* --- Master Container --- */
+    .master-card {
+        max-width: 1100px;
+        margin: 0 auto;
+        background: var(--bg-white);
+        border: 1px solid var(--border-color);
+        border-radius: 12px;
+        padding: 32px;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.02);
+    }
+
+    /* --- Top Header Area --- */
+    .header-top {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        margin-bottom: 24px;
+    }
+
+    .company-logo-circle {
+        width: 48px;
+        height: 48px;
+        border-radius: 50%;
+        border: 1px solid var(--border-color);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #0ea5e9;
+        font-size: 18px;
+        font-weight: 600;
+        text-transform: lowercase;
+        overflow: hidden;
+    }
+    
+    .company-logo-circle img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    .header-titles h1 {
+        font-size: 15px;
+        font-weight: 600;
+        color: var(--text-main);
+        margin: 0 0 4px 0;
+    }
+
+    .header-titles p {
+        font-size: 13px;
+        color: var(--text-muted);
+        margin: 0;
+    }
+
+    /* --- Action Button Bar --- */
+    .action-bar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 32px;
+    }
+
+    .action-left, .action-right {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .btn-black {
+        background-color: var(--primary-dark);
+        color: #fff;
+        border: 1px solid var(--primary-dark);
+        padding: 6px 16px;
+        border-radius: 6px;
+        font-size: 12px;
+        font-weight: 500;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        transition: opacity 0.2s;
+    }
+    .btn-black:hover { opacity: 0.9; }
+
+    .btn-white {
+        background-color: #fff;
+        border: 1px solid var(--border-color);
+        color: var(--text-muted);
+        padding: 6px 16px;
+        border-radius: 6px;
+        font-size: 12px;
+        font-weight: 500;
+        cursor: pointer;
+        transition: background-color 0.2s;
+    }
+    .btn-white:hover { background-color: #f9fafb; }
+
+    .btn-icon-sq {
+        height: 30px;
+        padding: 0 8px;
+        background-color: #fff;
+        border: 1px solid var(--border-color);
+        border-radius: 6px;
+        color: var(--text-muted);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+        cursor: pointer;
+        font-size: 15px;
+        transition: background-color 0.2s;
+    }
+    .btn-icon-sq span.caret { font-size: 10px; }
+    .btn-icon-sq:hover { background-color: #f9fafb; }
+
+    /* --- Section Styling --- */
+    .section-wrap {
+        margin-bottom: 24px;
+    }
+
+    .section-head {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 12px;
+    }
+
+    .head-icon-circle {
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        border: 1px solid var(--border-color);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--text-muted);
+        font-size: 16px;
+    }
+
+    .section-head h2 {
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--text-main);
+        margin: 0;
+    }
+
+    .section-content-box {
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        padding: 24px;
+        background: #fff;
+    }
+
+    /* --- Company Details Grid --- */
+    .details-grid-top {
+        display: grid;
+        grid-template-columns: repeat(6, 1fr);
+        gap: 20px;
+        margin-bottom: 32px;
+    }
+    
+    .details-grid-bottom {
+        display: grid;
+        grid-template-columns: 1.5fr 2fr 1fr;
+        gap: 20px;
+    }
+
+    .d-item {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+    }
+
+    .d-label {
+        font-size: 10px;
+        color: #9ca3af;
+        padding-left: 24px; /* Aligns with text, skipping the icon */
+    }
+
+    .d-value-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .d-value-row i {
+        font-size: 16px;
+        color: #4b5563;
+        width: 16px;
+        text-align: center;
+    }
+
+    .d-value-row span {
+        font-size: 12px;
+        color: var(--text-main);
+        font-weight: 500;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    /* Categories Pills */
+    .pill-group {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-wrap: wrap;
+    }
+    .pill-item {
+        border: 1px solid var(--border-color);
+        border-radius: 4px;
+        padding: 2px 8px;
+        font-size: 11px;
+        color: #4b5563;
+        background: #fff;
+    }
+    .pill-add {
+        font-size: 14px;
+        color: #9ca3af;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+    }
+
+    /* --- Lists (Product, Core Values) --- */
+    .bullet-list {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+    .bullet-list li {
+        position: relative;
+        padding-left: 14px;
+        font-size: 12px;
+        color: #4b5563;
+    }
+    .bullet-list li::before {
+        content: "•";
+        position: absolute;
+        left: 0;
+        color: var(--text-muted);
+    }
+
+    /* --- Product Category Grouping --- */
+    .category-block {
+        margin-bottom: 24px;
+    }
+    .category-block:last-child {
+        margin-bottom: 0;
+    }
+    .category-header {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding-top: 12px;
+        border-top: 1px solid #e5e7eb;
+        margin-bottom: 12px;
+    }
+    .category-block:first-child .category-header {
+        border-top: none;
+        padding-top: 0;
+    }
+    .category-name {
+        font-size: 11px;
+        font-weight: 600;
+        color: #374151;
+        text-transform: uppercase;
+        letter-spacing: 0.6px;
+    }
+    .category-count {
+        font-size: 10px;
+        color: #9ca3af;
+        background: #f3f4f6;
+        border-radius: 10px;
+        padding: 1px 7px;
+    }
+    .status-group {
+        margin-bottom: 16px;
+    }
+    .status-group:last-child {
+        margin-bottom: 0;
+    }
+    .status-label {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 8px;
+    }
+    .status-dot {
+        display: inline-block;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+    }
+    .status-dot.sold {
+        background-color: #10b981;
+    }
+    .status-dot.in-progress {
+        background-color: #f59e0b;
+    }
+    .status-dot.available {
+        background-color: #6b7280;
+    }
+    .status-text {
+        font-size: 11px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+    .status-text.sold {
+        color: #10b981;
+    }
+    .status-text.in-progress {
+        color: #f59e0b;
+    }
+    .status-text.available {
+        color: #6b7280;
+    }
+    .product-chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+    .product-chip {
+        border: 1px solid #e5e7eb;
+        border-radius: 4px;
+        padding: 4px 10px;
+        font-size: 11px;
+        color: #374151;
+        background: #f9fafb;
+    }
+
+    .bullet-paragraphs p {
+        position: relative;
+        padding-left: 14px;
+        font-size: 12px;
+        color: #4b5563;
+        margin: 0 0 12px 0;
+    }
+    .bullet-paragraphs p:last-child {
+        margin-bottom: 0;
+    }
+    .bullet-paragraphs p::before {
+        content: "•";
+        position: absolute;
+        left: 0;
+        color: var(--text-muted);
+    }
+
+    /* --- Social Platform --- */
+    .social-row {
+        display: flex;
+        gap: 40px;
+        align-items: center;
+    }
+    .social-link {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        text-decoration: none;
+        color: #4b5563;
+    }
+    .social-link i {
+        font-size: 18px;
+        color: #111827;
+    }
+    .social-link span {
+        font-size: 12px;
+        text-decoration: underline;
+        text-decoration-color: #cbd5e1;
+        text-underline-offset: 3px;
+    }
+
+    /* Responsive fallbacks */
+    @@media (max-width: 1024px) {
+        .details-grid-top { grid-template-columns: repeat(3, 1fr); }
+        .details-grid-bottom { grid-template-columns: repeat(2, 1fr); }
+    }
+    @@media (max-width: 640px) {
+        .details-grid-top { grid-template-columns: 1fr; }
+        .details-grid-bottom { grid-template-columns: 1fr; }
+        .action-bar { flex-direction: column; align-items: flex-start; gap: 16px; }
+    }
+
+    /* Print Styles */
+    @@media print {
+        body {
+            background-color: white;
+            padding: 0;
+        }
+        
+        .master-card {
+            box-shadow: none;
+            border: none;
+            max-width: 100%;
+            padding: 20px;
+        }
+        
+        .action-bar {
+            display: none !important;
+        }
+        
+        .side-panel,
+        .side-panel-overlay {
+            display: none !important;
+        }
+        
+        .section-content-box {
+            page-break-inside: avoid;
+        }
+        
+        .social-link {
+            color: #000;
+        }
+        
+        /* Ensure links are visible in print */
+        a[href]:after {
+            content: none;
+        }
+    }
+
+    /* --- Side Panel Styles --- */
+    .side-panel-overlay {
+        position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.4); z-index: 1040; display: none;
+    }
+    .side-panel {
+        position: fixed; top: 0; right: 0; width: 850px; height: 100vh; background: #fff;
+        z-index: 1050; transform: translateX(100%); transition: transform 0.3s ease-out; display: flex; flex-direction: column;
+        box-shadow: -5px 0 25px rgba(0,0,0,0.1);
+    }
+    .side-panel.open { transform: translateX(0); }
+
+    .panel-header {
+        padding: 20px 40px; border-bottom: none; display: flex; justify-content: space-between; align-items: center;
+    }
+    .panel-title { font-size: 18px; font-weight: 600; color: #333; margin: 0; }
+    .panel-actions i { font-size: 20px; color: #94a3b8; margin-left: 15px; cursor: pointer; transition: color 0.2s;}
+    .panel-actions i:hover { color: #0f172a; }
+
+    .panel-body { padding: 0 50px 40px 50px; overflow-y: auto; flex: 1; }
+    
+    /* Photo Upload Circle */
+    .photo-upload-container {
+        display: flex; justify-content: center; margin-bottom: 40px; margin-top: 10px;
+    }
+    .photo-preview-circle {
+        width: 100px; height: 100px; border-radius: 50%;
+        border: 1px solid #e2e8f0; position: relative; cursor: pointer;
+        display: flex; align-items: center; justify-content: center;
+        background-color: #fff;
+    }
+    .photo-preview-content {
+        width: 100%; height: 100%; border-radius: 50%; overflow: hidden;
+        display: flex; align-items: center; justify-content: center;
+    }
+    #logoPreview img { border-radius: 50% !important; }
+    
+    .upload-badge {
+        position: absolute; bottom: 0; right: 0; width: 28px; height: 28px;
+        background-color: #fff; color: #94a3b8; border-radius: 50%;
+        display: flex; align-items: center; justify-content: center;
+        border: 1px solid #e2e8f0; font-size: 14px; transition: all 0.2s;
+    }
+    .photo-preview-circle:hover .upload-badge { color: #0f172a; border-color: #cbd5e1; }
+
+    /* Form Styles */
+    .form-label { font-size: 11px; color: #475569; margin-bottom: 8px; font-weight: 500; display: block; }
+    .form-control-custom {
+        width: 100%; padding: 12px 14px; border: 1px solid #e2e8f0; border-radius: 6px;
+        font-size: 12px; color: #0f172a; outline: none; transition: border-color 0.2s; box-sizing: border-box;
+    }
+    .form-control-custom::placeholder { color: #94a3b8; }
+    .form-control-custom:focus { border-color: #94a3b8; }
+    textarea.form-control-custom { resize: vertical; min-height: 100px; line-height: 1.5; }
+
+    /* Phone Input with Country Code */
+    .phone-input-container {
+        display: flex;
+        width: 100%;
+        border: 1px solid #e2e8f0;
+        border-radius: 6px;
+        overflow: hidden;
+        transition: border-color 0.2s;
+    }
+    .phone-input-container:focus-within {
+        border-color: #94a3b8;
+    }
+    .country-code-select {
+        border: none;
+        background: #f8fafc;
+        padding: 12px 8px;
+        font-size: 12px;
+        color: #0f172a;
+        outline: none;
+        min-width: 80px;
+        border-right: 1px solid #e2e8f0;
+    }
+    .phone-number-input {
+        border: none;
+        padding: 12px 14px;
+        font-size: 12px;
+        color: #0f172a;
+        outline: none;
+        flex: 1;
+        background: #fff;
+    }
+    .phone-number-input::placeholder {
+        color: #94a3b8;
+    }
+    
+    /* Select2 Customization */
+    .select2-container { width: 100% !important; }
+    .select2-container--default .select2-selection--multiple {
+        border: 1px solid #e2e8f0 !important; border-radius: 6px !important; min-height: 42px; padding: 4px; background: #fff;
+    }
+    .select2-container--default .select2-selection--multiple .select2-selection__choice {
+        background-color: #fff !important; border: 1px solid #e2e8f0 !important; border-radius: 4px !important;
+        color: #475569 !important; padding: 4px 8px !important; margin-right: 6px; font-size: 11px; margin-top: 4px;
+    }
+    .select2-container--default .select2-selection--multiple .select2-selection__choice__remove {
+        color: #94a3b8; margin-right: 6px; border-right: none;
+    }
+    .select2-search__field { font-size: 12px !important; margin-top: 6px !important; }
+
+    /* Panel Footer Buttons */
+    .panel-footer-actions {
+        display: flex; justify-content: flex-end; gap: 12px; padding: 30px 0 10px 0; width: 100%;
+    }
+    
+    .btn-panel-black {
+        background-color: #111827; color: #fff; border: 1px solid #111827;
+        padding: 10px 24px; border-radius: 6px; font-weight: 500; font-size: 12px; cursor: pointer; transition: all 0.2s;
+    }
+    .btn-panel-black:hover { background-color: #000; }
+    
+    .btn-panel-white {
+        background-color: #fff; color: #0f172a; border: 1px solid #e2e8f0;
+        padding: 10px 24px; border-radius: 6px; font-weight: 500; font-size: 12px; cursor: pointer; transition: all 0.2s;
+    }
+    .btn-panel-white:hover { background-color: #f8fafc; border-color: #cbd5e1; }
+
+    /* Bootstrap-like Grid Fallback inside panel */
+    .row { display: flex; flex-wrap: wrap; margin-left: -15px; margin-right: -15px; }
+    .col-12 { width: 100%; padding-left: 15px; padding-right: 15px; }
+    .col-md-6 { width: 50%; padding-left: 15px; padding-right: 15px; }
+    .g-4 { gap: 1.5rem 0; }
+</style>
+
+<div class="master-card">
+    
+    <!-- Top Header -->
+    <div class="header-top">
+        <div class="company-logo-circle">
+            @if (!string.IsNullOrEmpty(Model.LogoPath))
+            {
+                <img src="@Model.LogoPath" alt="@Model.CompName" />
+            }
+            else if (!string.IsNullOrEmpty(Model.CompName) && Model.CompName.Length >= 2)
+            {
+                <span>@Model.CompName.Substring(0, 3).ToLower()</span>
+            }
+            else
+            {
+                <i class="ph ph-buildings"></i>
+            }
+        </div>
+        <div class="header-titles">
+            <h1>Company Overview</h1>
+            <p>@Model.CompName</p>
+        </div>
+    </div>
+
+    <!-- Action Buttons -->
+    <div class="action-bar">
+        <div class="action-left">
+            <button class="btn-black" onclick="openPersonasListModal()">
+                <i class="ph ph-tag"></i> Buyer
+            </button>
+            <button class="btn-white" onclick="editCurrentCompany('@Model.Id')">
+                Edit
+            </button>
+        </div>
+        
+        <div class="action-right">
+            <button class="btn-black" onclick="openPersonaModal()">
+                Create Persona
+            </button>
+            <div style="display: flex; gap: 6px;">
+                <button class="btn-icon-sq" onclick="printCompanyDetails()" title="Print"><i class="ph ph-printer"></i></button>
+                <button class="btn-icon-sq" onclick="exportToPDF()" title="Export to PDF"><i class="ph ph-file-pdf"></i></button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Section: Company Details -->
+    <div class="section-wrap">
+        <div class="section-head">
+            <div class="head-icon-circle"><i class="ph ph-calendar-blank"></i></div>
+            <h2>Company Details</h2>
+        </div>
+        <div class="section-content-box">
+            
+            <div class="details-grid-top">
+                <div class="d-item">
+                    <span class="d-label">Company Name</span>
+                    <div class="d-value-row">
+                        <i class="ph ph-buildings"></i>
+                        <span title="@(Model.CompName ?? "N/A")">@(Model.CompName ?? "N/A")</span>
+                    </div>
+                </div>
+
+                <div class="d-item">
+                    <span class="d-label">Owner Name</span>
+                    <div class="d-value-row">
+                        <i class="ph ph-user"></i>
+                        <span title="@(Model.OwnerName ?? "N/A")">@(Model.OwnerName ?? "N/A")</span>
+                    </div>
+                </div>
+
+                <div class="d-item">
+                    <span class="d-label">Website</span>
+                    <div class="d-value-row">
+                        <i class="ph ph-globe"></i>
+                        <span title="@(Model.Website_Url ?? Model.Website ?? "N/A")">@(Model.Website_Url ?? Model.Website ?? "N/A")</span>
+                    </div>
+                </div>
+
+                <div class="d-item">
+                    <span class="d-label">Phone Num</span>
+                    <div class="d-value-row">
+                        <i class="ph ph-phone"></i>
+                        <span title="@(Model.PhoneNumber ?? "N/A")">@(Model.PhoneNumber ?? "N/A")</span>
+                    </div>
+                </div>
+
+                <div class="d-item">
+                    <span class="d-label">Email</span>
+                    <div class="d-value-row">
+                        <i class="ph ph-envelope"></i>
+                        <span title="@(Model.Email ?? "N/A")">@(Model.Email ?? "N/A")</span>
+                    </div>
+                </div>
+
+                <div class="d-item">
+                    <span class="d-label">Organization size</span>
+                    <div class="d-value-row">
+                        <i class="ph ph-users-three"></i>
+                        <span title="@(Model.OrganizationSize ?? "N/A")">@(Model.OrganizationSize ?? "N/A")</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="details-grid-bottom">
+                <div class="d-item">
+                    <span class="d-label">Categories</span>
+                    <div class="d-value-row">
+                        <i class="ph ph-tag"></i>
+                        <div class="pill-group">
+                            @if (!string.IsNullOrEmpty(Model.CompType))
+                            {
+                                try {
+                                    var types = System.Text.Json.JsonSerializer.Deserialize<List<int>>(Model.CompType);
+                                    if(types != null && types.Any()) {
+                                        @foreach(var type in types) {
+                                            if(type == 1) { <span class="pill-item">B2C</span> }
+                                            else if(type == 2) { <span class="pill-item">B2B</span> }
+                                            else if(type == 3) { <span class="pill-item">SAAS</span> }
+                                        }
+                                    }
+                                    else {
+                                        <span style="color: #9ca3af; font-size: 12px;">No categories</span>
+                                    }
+                                } catch { 
+                                    <span style="color: #9ca3af; font-size: 12px;">No categories</span>
+                                }
+                            }
+                            else {
+                                <span style="color: #9ca3af; font-size: 12px;">No categories</span>
+                            }
+                        </div>
+                    </div>
+                </div>
+
+                <div class="d-item">
+                    <span class="d-label">Location</span>
+                    <div class="d-value-row">
+                        <i class="ph ph-map-pin"></i>
+                        <span title="@(Model.Location ?? "N/A")">@(Model.Location ?? "N/A")</span>
+                    </div>
+                </div>
+
+                <div class="d-item">
+                    <span class="d-label">Founded</span>
+                    <div class="d-value-row">
+                        <i class="ph ph-calendar-blank"></i>
+                        <span>@(Model.FoundedYear != null ? Model.FoundedYear.ToString() : "N/A")</span>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Section: Product Overview -->
+    <div class="section-wrap">
+        <div class="section-head">
+            <div class="head-icon-circle"><i class="ph ph-calendar-blank"></i></div>
+            <h2>Product Overview</h2>
+        </div>
+        <div class="section-content-box">
+            @if (ViewBag.ProductsWithStatus != null && ((List<CRM.Application.DTOs.ProductStatusDto>)ViewBag.ProductsWithStatus).Any())
+            {
+                var productsWithStatus = (List<CRM.Application.DTOs.ProductStatusDto>)ViewBag.ProductsWithStatus;
+                
+                // Group by Category first
+                var categoryGroups = productsWithStatus.GroupBy(p => p.Category).OrderBy(g => g.Key);
+                
+                @foreach (var categoryGroup in categoryGroups)
+                {
+                    var categoryName = categoryGroup.Key;
+                    var categoryProducts = categoryGroup.ToList();
+                    var totalCount = categoryProducts.Count;
+                    
+                    <div class="category-block">
+                        <div class="category-header">
+                            <span class="category-name">@categoryName</span>
+                            <span class="category-count">@totalCount</span>
+                        </div>
+                        
+                        @{
+                            var soldProducts = categoryProducts.Where(p => p.Status == "Sold").ToList();
+                            var inProgressProducts = categoryProducts.Where(p => p.Status == "In Progress").ToList();
+                            var availableProducts = categoryProducts.Where(p => p.Status == "Available").ToList();
+                            
+                            var hasOnlyAvailable = !soldProducts.Any() && !inProgressProducts.Any() && availableProducts.Any();
+                        }
+                        
+                        @if (hasOnlyAvailable)
+                        {
+                            <!-- If only Available products, skip status label and show chips directly -->
+                            <div class="product-chips">
+                                @foreach (var product in availableProducts)
+                                {
+                                    <span class="product-chip">@product.Name</span>
+                                }
+                            </div>
+                        }
+                        else
+                        {
+                            <!-- Show status sub-groups -->
+                            @if (soldProducts.Any())
+                            {
+                                <div class="status-group">
+                                    <div class="status-label">
+                                        <span class="status-dot sold"></span>
+                                        <span class="status-text sold">Sold</span>
+                                    </div>
+                                    <div class="product-chips">
+                                        @foreach (var product in soldProducts)
+                                        {
+                                            <span class="product-chip">@product.Name</span>
+                                        }
+                                    </div>
+                                </div>
+                            }
+                            
+                            @if (inProgressProducts.Any())
+                            {
+                                <div class="status-group">
+                                    <div class="status-label">
+                                        <span class="status-dot in-progress"></span>
+                                        <span class="status-text in-progress">In Progress</span>
+                                    </div>
+                                    <div class="product-chips">
+                                        @foreach (var product in inProgressProducts)
+                                        {
+                                            <span class="product-chip">@product.Name</span>
+                                        }
+                                    </div>
+                                </div>
+                            }
+                            
+                            @if (availableProducts.Any())
+                            {
+                                <div class="status-group">
+                                    <div class="status-label">
+                                        <span class="status-dot available"></span>
+                                        <span class="status-text available">Available</span>
+                                    </div>
+                                    <div class="product-chips">
+                                        @foreach (var product in availableProducts)
+                                        {
+                                            <span class="product-chip">@product.Name</span>
+                                        }
+                                    </div>
+                                </div>
+                            }
+                        }
+                    </div>
+                }
+            }
+            else
+            {
+                <p style="color: #9ca3af; font-size: 12px;">No products available</p>
+            }
+        </div>
+    </div>
+
+    <!-- Section: Mission/Vision -->
+    <div class="section-wrap">
+        <div class="section-head">
+            <div class="head-icon-circle"><i class="ph ph-calendar-blank"></i></div>
+            <h2>Mission/Vision:</h2>
+        </div>
+        <div class="section-content-box">
+            @if (!string.IsNullOrEmpty(Model.MissionVision))
+            {
+                <div class="bullet-paragraphs">
+                    <p>@Model.MissionVision</p>
+                </div>
+            }
+            else
+            {
+                <p style="color: #9ca3af; font-size: 12px;">No mission/vision available</p>
+            }
+        </div>
+    </div>
+
+    <!-- Section: Core Values -->
+    <div class="section-wrap">
+        <div class="section-head">
+            <div class="head-icon-circle"><i class="ph ph-calendar-blank"></i></div>
+            <h2>Core Values</h2>
+        </div>
+        <div class="section-content-box">
+            @if (!string.IsNullOrEmpty(Model.CoreValues))
+            {
+                try
+                {
+                    var coreValuesArray = System.Text.Json.JsonSerializer.Deserialize<List<Dictionary<string, string>>>(Model.CoreValues);
+                    if (coreValuesArray != null && coreValuesArray.Count > 0)
+                    {
+                        <ul class="bullet-list">
+                            @foreach (var item in coreValuesArray)
+                            {
+                                if (item.ContainsKey("text") && !string.IsNullOrEmpty(item["text"]))
+                                {
+                                    <li>@item["text"]</li>
+                                }
+                            }
+                        </ul>
+                    }
+                    else
+                    {
+                        <p style="color: #9ca3af; font-size: 12px;">No core values available</p>
+                    }
+                }
+                catch
+                {
+                    <ul class="bullet-list">
+                        <li>@Model.CoreValues</li>
+                    </ul>
+                }
+            }
+            else 
+            {
+                <p style="color: #9ca3af; font-size: 12px;">No core values available</p>
+            }
+        </div>
+    </div>
+
+    <!-- Section: Social Platform -->
+    <div class="section-wrap" style="margin-bottom: 0;">
+        <div class="section-head">
+            <div class="head-icon-circle"><i class="ph ph-calendar-blank"></i></div>
+            <h2>Social Platform</h2>
+        </div>
+        <div class="section-content-box">
+            <div class="social-row">
+                @{
+                    var socialLinks = new Dictionary<string, string>();
+                    if (!string.IsNullOrEmpty(Model.SocialLinks))
+                    {
+                        try
+                        {
+                            socialLinks = System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, string>>(Model.SocialLinks);
+                        }
+                        catch { }
+                    }
+                    
+                    var hasFacebook = socialLinks.ContainsKey("facebook") && !string.IsNullOrEmpty(socialLinks["facebook"]);
+                    var hasTwitter = socialLinks.ContainsKey("twitter") && !string.IsNullOrEmpty(socialLinks["twitter"]);
+                    var hasLinkedin = socialLinks.ContainsKey("linkedin") && !string.IsNullOrEmpty(socialLinks["linkedin"]);
+                    var hasInstagram = socialLinks.ContainsKey("instagram") && !string.IsNullOrEmpty(socialLinks["instagram"]);
+                    
+                    var hasAnySocial = hasFacebook || hasTwitter || hasLinkedin || hasInstagram;
+                }
+                
+                @if (hasAnySocial)
+                {
+                    @if (hasFacebook)
+                    {
+                        <a href="@socialLinks["facebook"]" target="_blank" class="social-link">
+                            <i class="ph ph-facebook-logo"></i>
+                            <span>Facebook</span>
+                        </a>
+                    }
+                    @if (hasTwitter)
+                    {
+                        <a href="@socialLinks["twitter"]" target="_blank" class="social-link">
+                            <i class="ph ph-twitter-logo"></i>
+                            <span>Twitter</span>
+                        </a>
+                    }
+                    @if (hasLinkedin)
+                    {
+                        <a href="@socialLinks["linkedin"]" target="_blank" class="social-link">
+                            <i class="ph ph-linkedin-logo"></i>
+                            <span>LinkedIn</span>
+                        </a>
+                    }
+                    @if (hasInstagram)
+                    {
+                        <a href="@socialLinks["instagram"]" target="_blank" class="social-link">
+                            <i class="ph ph-instagram-logo"></i>
+                            <span>Instagram</span>
+                        </a>
+                    }
+                }
+                else
+                {
+                    <p style="color: #9ca3af; font-size: 12px;">No social media links available</p>
+                }
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<!-- Side Panel for Edit -->
+<div class="side-panel-overlay" id="sidePanelOverlay"></div>
+<div class="side-panel" id="sidePanel">
+    <div class="panel-header">
+        <h2 class="panel-title" id="sidePanelTitle">Edit Company</h2>
+        <div class="panel-actions">
+            <i class="ph ph-minus"></i>
+            <i class="ph ph-x" id="btnClosePanel"></i>
+        </div>
+    </div>
+    
+    <div class="panel-body">
+        <form id="companyForm">
+            <input type="hidden" id="companyId">
+            
+            <!-- Logo Upload Section -->
+            <div class="photo-upload-container">
+                <div class="photo-preview-circle" onclick="document.getElementById('logoUpload').click()">
+                    <div class="photo-preview-content" id="logoPreview">
+                        <i class="ph ph-user" style="font-size: 36px; color: #cbd5e1;"></i>
+                    </div>
+                    <div class="upload-badge">
+                        <i class="ph ph-upload-simple"></i>
+                    </div>
+                    <input type="file" id="logoUpload" accept="image/*" style="display: none;">
+                    <input type="hidden" id="logoPath">
+                </div>
+            </div>
+
+            <div class="row g-4">
+                <!-- Row 1 -->
+                <div class="col-md-6">
+                    <label class="form-label">Company Name</label>
+                    <input type="text" class="form-control-custom" id="compName" placeholder="Company Name">
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Owner Name</label>
+                    <input type="text" class="form-control-custom" id="ownerName" placeholder="Owner Name">
+                </div>
+
+                <!-- Row 2 -->
+                <div class="col-md-6">
+                    <label class="form-label">Website</label>
+                    <input type="text" class="form-control-custom" id="website" placeholder="https://example.com">
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Phone Number</label>
+                    <div class="phone-input-container">
+                        <select class="country-code-select" id="countryCode">
+                            <option value="+1">🇺🇸 +1</option>
+                            <option value="+44">🇬🇧 +44</option>
+                            <option value="+91">🇮🇳 +91</option>
+                            <option value="+86">🇨🇳 +86</option>
+                            <option value="+49">🇩🇪 +49</option>
+                            <option value="+33">🇫🇷 +33</option>
+                            <option value="+81">🇯🇵 +81</option>
+                            <option value="+82">🇰🇷 +82</option>
+                            <option value="+55">🇧🇷 +55</option>
+                            <option value="+61">🇦🇺 +61</option>
+                            <option value="+7">🇷🇺 +7</option>
+                            <option value="+39">🇮🇹 +39</option>
+                            <option value="+34">🇪🇸 +34</option>
+                            <option value="+31">🇳🇱 +31</option>
+                            <option value="+46">🇸🇪 +46</option>
+                            <option value="+47">🇳🇴 +47</option>
+                            <option value="+45">🇩🇰 +45</option>
+                            <option value="+41">🇨🇭 +41</option>
+                            <option value="+43">🇦🇹 +43</option>
+                            <option value="+32">🇧🇪 +32</option>
+                            <option value="+880" selected>🇧🇩 +880</option>
+                        </select>
+                        <input type="text" class="phone-number-input" id="phoneNumber" placeholder="13149888">
+                    </div>
+                </div>
+
+                <!-- Row 3 -->
+                <div class="col-md-6">
+                    <label class="form-label">Email</label>
+                    <input type="email" class="form-control-custom" id="email" placeholder="email@example.com">
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Organization size</label>
+                    <input type="text" class="form-control-custom" id="orgSize" placeholder="50-100">
+                </div>
+
+                <!-- Row 4 -->
+                <div class="col-md-6">
+                    <label class="form-label">Company Type</label>
+                    <select class="form-control-custom select2" id="compType" multiple="multiple">
+                        <option value="1">B2C</option>
+                        <option value="2">B2B</option>
+                        <option value="3">SAAS</option>
+                    </select>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Location</label>
+                    <input type="text" class="form-control-custom" id="location" placeholder="Location">
+                </div>
+
+                <!-- Row 5: Zone and Area -->
+                <div class="col-md-6">
+                    <label class="form-label">Zone</label>
+                    <select class="form-control-custom" id="zone">
+                        <option value="">Select Zone</option>
+                    </select>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Area</label>
+                    <select class="form-control-custom" id="area">
+                        <option value="">Select Area</option>
+                    </select>
+                </div>
+
+                <!-- Row 6 -->
+                <div class="col-md-6">
+                    <label class="form-label">Founded</label>
+                    <input type="text" class="form-control-custom flatpickr-date" id="founded" placeholder="Select date">
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Product Overview</label>
+                    <select class="form-control-custom" id="productOverview" multiple="multiple">
+                    </select>
+                </div>
+
+                <!-- Row 7: Mission/Vision -->
+                <div class="col-12">
+                    <label class="form-label">Mission/Vision:</label>
+                    <textarea class="form-control-custom" id="missionVision" rows="3" placeholder="Mission/Vision"></textarea>
+                </div>
+
+                <!-- Row 8: Core Values -->
+                <div class="col-12">
+                    <label class="form-label">Core Values</label>
+                    <textarea class="form-control-custom" id="coreValues" rows="5" placeholder="Core Values"></textarea>
+                </div>
+
+                <!-- Row 9: Social 1 -->
+                <div class="col-md-6">
+                    <label class="form-label">Facebook</label>
+                    <input type="text" class="form-control-custom" id="facebook" placeholder="https://facebook.com">
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Twitter</label>
+                    <input type="text" class="form-control-custom" id="twitter" placeholder="https://twitter.com">
+                </div>
+
+                <!-- Row 10: Social 2 -->
+                <div class="col-md-6">
+                    <label class="form-label">Linkedin</label>
+                    <input type="text" class="form-control-custom" id="linkedin" placeholder="https://linkedin.com">
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Instagram</label>
+                    <input type="text" class="form-control-custom" id="instagram" placeholder="https://instagram.com">
+                </div>
+            </div>
+
+            <!-- Footer Actions -->
+            <div class="panel-footer-actions">
+                <button type="button" class="btn-panel-black" id="btnCancel">Cancel</button>
+                <button type="button" class="btn-panel-white" id="btnSave">Save</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+
+@* Include Persona Modals *@
+@await Html.PartialAsync("_PersonaModals", Model)
+
+@* Include Persona JavaScript *@
+<script src="~/js/persona-modal.js"></script>
+
+@section Scripts {
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    
+    <script>
+        var currentEditId = '@Model.Id';
+        var filterCompanyId = '@(Model.CompanyId?.ToString() ?? "")';
+        var flatpickrInstance;
+
+        $(document).ready(function () {
+            // Select2 Initialization
+            $('#compType').select2({ placeholder: "Select types", allowClear: true, dropdownParent: $('#sidePanel') });
+            $('#productOverview').select2({ placeholder: "Add tags", tags: true, dropdownParent: $('#sidePanel') });
+
+            // Initialize Zone and Area dropdowns
+            initializeZoneAreaDropdowns();
+
+            // Flatpickr Initialization
+            flatpickrInstance = flatpickr("#founded", {
+                dateFormat: "d/m/Y",
+                allowInput: true
+            });
+
+            // Logo upload handler
+            $('#logoUpload').off('change').on('change', function(e) {
+                var file = e.target.files[0];
+                if (file) {
+                    if (!file.type.match('image.*')) { alert('Please select an image file'); return; }
+                    if (file.size > 5 * 1024 * 1024) { alert('File size must be less than 5MB'); return; }
+                    
+                    var reader = new FileReader();
+                    reader.onload = function(e) {
+                        var imgSrc = e.target.result;
+                        $('#logoPreview').html('<img src="' + imgSrc + '" style="width: 100%; height: 100%; object-fit: cover;">');
+                        $('#logoPath').val(imgSrc);
+                    };
+                    reader.onerror = function() { alert('Error reading file'); };
+                    reader.readAsDataURL(file);
+                }
+            });
+
+            // Panel Handling
+            $('#btnClosePanel, #btnCancel, #sidePanelOverlay').on('click', closePanel);
+
+            // Save Action
+            $('#btnSave').on('click', function() { saveCompany(); });
+        });
+
+        function initializeZoneAreaDropdowns() {
+            $('#zone').select2({
+                placeholder: 'Select Zone',
+                allowClear: true,
+                width: '100%',
+                dropdownParent: $('#sidePanel'),
+                ajax: {
+                    url: '@Url.Action("GetZones", "Zone")',
+                    dataType: 'json',
+                    delay: 250,
+                    data: function() {
+                        return { companyId: filterCompanyId };
+                    },
+                    processResults: function(data) {
+                        return {
+                            results: data.map(function(z) {
+                                return { id: z.id, text: z.name };
+                            })
+                        };
+                    },
+                    cache: true
+                },
+                minimumInputLength: 0
+            });
+
+            $('#area').select2({
+                placeholder: 'Select Area',
+                allowClear: true,
+                width: '100%',
+                dropdownParent: $('#sidePanel'),
+                ajax: {
+                    url: '@Url.Action("GetAreas", "Zone")',
+                    dataType: 'json',
+                    delay: 250,
+                    data: function() {
+                        return { zoneId: $('#zone').val() };
+                    },
+                    processResults: function(data) {
+                        return {
+                            results: data.map(function(a) {
+                                return { id: a.id, text: a.name };
+                            })
+                        };
+                    },
+                    cache: false
+                },
+                minimumInputLength: 0
+            });
+
+            $('#zone').on('change', function() {
+                $('#area').val(null).trigger('change');
+            });
+        }
+
+        function loadProductsByCompany(companyId) {
+            $.ajax({
+                url: '@Url.Action("GetProductsByCompany", "ClientCompany")?companyId=' + companyId,
+                type: 'GET',
+                success: function(res) {
+                    if (res.success) {
+                        $('#productOverview').empty();
+                        if (res.data && res.data.length > 0) {
+                            res.data.forEach(function(product) {
+                                var option = new Option(product.name, product.name, true, true);
+                                $('#productOverview').append(option);
+                            });
+                        }
+                        $('#productOverview').trigger('change');
+                    }
+                }
+            });
+        }
+
+        function editCurrentCompany(companyId) {
+            // Load company data via AJAX
+            $.ajax({
+                url: '@Url.Action("GetAll", "ClientCompany")',
+                type: 'GET',
+                success: function(res) {
+                    if (res.success) {
+                        const company = res.data.find(c => c.id === companyId);
+                        if (company) {
+                            populateEditForm(company);
+                            $('#sidePanel').addClass('open');
+                            $('#sidePanelOverlay').fadeIn(200);
+                        }
+                    }
+                },
+                error: function() {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Error',
+                        text: 'Failed to load company data'
+                    });
+                }
+            });
+        }
+
+        function populateEditForm(data) {
+            currentEditId = data.id;
+            
+            $('#compName').val(data.compName);
+            $('#ownerName').val(data.ownerName);
+            $('#website').val(data.website_Url || data.website);
+            
+            // Parse phone number
+            if (data.phoneNumber) {
+                const phoneStr = data.phoneNumber.toString();
+                let countryCode = '+880';
+                let phoneNumber = phoneStr;
+                
+                const countryCodes = ['+880', '+1', '+44', '+91', '+86', '+49', '+33', '+81', '+82', '+55', '+61', '+7', '+39', '+34', '+31', '+46', '+47', '+45', '+41', '+43', '+32'];
+                
+                for (let code of countryCodes) {
+                    if (phoneStr.startsWith(code)) {
+                        countryCode = code;
+                        phoneNumber = phoneStr.substring(code.length);
+                        break;
+                    }
+                }
+                
+                $('#countryCode').val(countryCode);
+                $('#phoneNumber').val(phoneNumber);
+            }
+            
+            $('#email').val(data.email);
+            $('#orgSize').val(data.organizationSize);
+            $('#location').val(data.location);
+            
+            // Set Zone
+            if (data.zone) {
+                $.ajax({
+                    url: '@Url.Action("GetZones", "Zone")',
+                    data: { companyId: filterCompanyId },
+                    success: function(zones) {
+                        var match = zones.find(function(z) { return z.name === data.zone; });
+                        if (match) {
+                            var opt = new Option(match.name, match.id, true, true);
+                            $('#zone').append(opt).trigger('change');
+
+                            if (data.area) {
+                                $.ajax({
+                                    url: '@Url.Action("GetAreas", "Zone")',
+                                    data: { zoneId: match.id },
+                                    success: function(areas) {
+                                        var areaMatch = areas.find(function(a) { return a.name === data.area; });
+                                        if (areaMatch) {
+                                            var aOpt = new Option(areaMatch.name, areaMatch.id, true, true);
+                                            $('#area').append(aOpt).trigger('change');
+                                        }
+                                    }
+                                });
+                            }
+                        }
+                    }
+                });
+            }
+            
+            // Founded date
+            if (data.foundedYear) {
+                flatpickrInstance.setDate('05/04/' + data.foundedYear, false, 'd/m/Y');
+            } else {
+                flatpickrInstance.clear();
+            }
+            
+            $('#missionVision').val(data.missionVision);
+            
+            // Core Values
+            if (data.coreValues) {
+                try {
+                    var coreValuesObj = typeof data.coreValues === 'string' ? JSON.parse(data.coreValues) : data.coreValues;
+                    $('#coreValues').val(coreValuesObj.text || '');
+                } catch(e) {
+                    $('#coreValues').val(data.coreValues);
+                }
+            }
+
+            // Logo
+            if (data.logoPath) {
+                $('#logoPath').val(data.logoPath);
+                $('#logoPreview').html('<img src="' + data.logoPath + '" style="width: 100%; height: 100%; object-fit: cover;">');
+            } else {
+                $('#logoPreview').html('<i class="ph ph-user" style="font-size: 36px; color: #cbd5e1;"></i>');
+            }
+
+            // Products
+            if (data.companyId || filterCompanyId) {
+                loadProductsByCompany(data.companyId || filterCompanyId);
+            }
+
+            // Social Links
+            if(data.socialLinks) {
+                try {
+                    var social = typeof data.socialLinks === 'string' ? JSON.parse(data.socialLinks) : data.socialLinks;
+                    $('#facebook').val(social.facebook || '');
+                    $('#twitter').val(social.twitter || '');
+                    $('#linkedin').val(social.linkedin || '');
+                    $('#instagram').val(social.instagram || '');
+                } catch(e) {}
+            }
+
+            // Company Type
+            if(data.compType) {
+                var types = [];
+                if (typeof data.compType === 'string') {
+                    try { types = JSON.parse(data.compType); } catch (e) { types = [data.compType]; }
+                } else if (Array.isArray(data.compType)) {
+                    types = data.compType.map(String);
+                } else {
+                    types = [data.compType.toString()];
+                }
+                $('#compType').val(types).trigger('change');
+            }
+        }
+
+        function saveCompany() {
+            if (!$('#compName').val()) { 
+                Swal.fire({ icon: 'warning', title: 'Required', text: 'Company Name is required' });
+                return; 
+            }
+            
+            var compTypeArray = $('#compType').val();
+            var compTypeValue = null;
+            if (compTypeArray && compTypeArray.length > 0) {
+                compTypeValue = JSON.stringify(compTypeArray.map(Number));
+            }
+            
+            var socialLinksValue = null;
+            var fb = $('#facebook').val() || '';
+            var tw = $('#twitter').val() || '';
+            var li = $('#linkedin').val() || '';
+            var ig = $('#instagram').val() || '';
+            if (fb || tw || li || ig) {
+                socialLinksValue = JSON.stringify({ facebook: fb, twitter: tw, linkedin: li, instagram: ig });
+            }
+            
+            var coreValuesValue = null;
+            var coreValuesText = $('#coreValues').val();
+            if (coreValuesText && coreValuesText.trim()) {
+                coreValuesValue = JSON.stringify({ text: coreValuesText });
+            }
+            
+            var foundedValue = null;
+            var foundedInput = $('#founded').val();
+            if (foundedInput && foundedInput.trim()) {
+                var parts = foundedInput.split('/');
+                if (parts.length === 3) {
+                    foundedValue = parseInt(parts[2]);
+                } else {
+                    foundedValue = parseInt(foundedInput);
+                }
+            }
+            
+            var phoneNumberValue = null;
+            var countryCode = $('#countryCode').val();
+            var phoneNumber = $('#phoneNumber').val();
+            if (phoneNumber && phoneNumber.trim()) {
+                phoneNumberValue = countryCode + phoneNumber.replace(/^\+/, '');
+            }
+            
+            var companyData = {
+                id: currentEditId,
+                companyId: filterCompanyId || null,
+                logoPath: $('#logoPath').val() || null,
+                compName: $('#compName').val() ? $('#compName').val().toUpperCase() : null,
+                ownerName: $('#ownerName').val() || null,
+                website_Url: $('#website').val() || null,
+                phoneNumber: phoneNumberValue,
+                email: $('#email').val() || null,
+                organizationSize: $('#orgSize').val() || null,
+                compType: compTypeValue,
+                location: $('#location').val() || null,
+                zone: $('#zone').select2('data').length ? $('#zone').select2('data')[0].text : null,
+                area: $('#area').select2('data').length ? $('#area').select2('data')[0].text : null,
+                foundedYear: foundedValue,
+                missionVision: $('#missionVision').val() || null,
+                coreValues: coreValuesValue,
+                socialLinks: socialLinksValue
+            };
+
+            $.ajax({
+                url: '@Url.Action("Update", "ClientCompany")', 
+                type: 'PUT', 
+                contentType: 'application/json', 
+                data: JSON.stringify(companyData),
+                success: function (res) {
+                    if (res.success) {
+                        Swal.fire({ 
+                            icon: 'success', 
+                            title: 'Success!', 
+                            text: 'Company updated successfully',
+                            timer: 2000,
+                            showConfirmButton: false
+                        }).then(function() {
+                            location.reload();
+                        });
+                    } else { 
+                        Swal.fire({ icon: 'error', title: 'Error', text: res.message || 'Failed to save company' });
+                    }
+                },
+                error: function(xhr, status, error) {
+                    Swal.fire({ icon: 'error', title: 'Error', text: 'Failed to save company. Please try again.' });
+                }
+            });
+        }
+
+        function closePanel() {
+            $('#sidePanel').removeClass('open');
+            $('#sidePanelOverlay').fadeOut(200);
+        }
+
+        function printCompanyDetails() {
+            // Hide action buttons and edit controls before printing
+            var actionBar = document.querySelector('.action-bar');
+            var originalDisplay = actionBar.style.display;
+            actionBar.style.display = 'none';
+            
+            // Print
+            window.print();
+            
+            // Restore action bar after printing
+            setTimeout(function() {
+                actionBar.style.display = originalDisplay;
+            }, 100);
+        }
+
+        function exportToPDF() {
+            // Show loading indicator
+            Swal.fire({
+                title: 'Generating PDF...',
+                text: 'Please wait while we prepare your document',
+                allowOutsideClick: false,
+                didOpen: () => {
+                    Swal.showLoading();
+                }
+            });
+
+            // Hide action buttons temporarily
+            var actionBar = document.querySelector('.action-bar');
+            var originalDisplay = actionBar.style.display;
+            actionBar.style.display = 'none';
+
+            // Use html2pdf library for better PDF generation
+            var element = document.querySelector('.master-card');
+            var opt = {
+                margin: 10,
+                filename: '@Model.CompName' + '_company_details.pdf',
+                image: { type: 'jpeg', quality: 0.98 },
+                html2canvas: { scale: 2, useCORS: true },
+                jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+            };
+
+            // Check if html2pdf is available
+            if (typeof html2pdf !== 'undefined') {
+                html2pdf().set(opt).from(element).save().then(function() {
+                    actionBar.style.display = originalDisplay;
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'PDF Generated!',
+                        text: 'Your PDF has been downloaded successfully',
+                        timer: 2000,
+                        showConfirmButton: false
+                    });
+                }).catch(function(error) {
+                    actionBar.style.display = originalDisplay;
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Error',
+                        text: 'Failed to generate PDF. Please try again.'
+                    });
+                });
+            } else {
+                // Fallback: Use browser print to PDF
+                actionBar.style.display = originalDisplay;
+                Swal.fire({
+                    icon: 'info',
+                    title: 'Print to PDF',
+                    text: 'Please use your browser\'s print dialog and select "Save as PDF"',
+                    showCancelButton: true,
+                    confirmButtonText: 'Open Print Dialog',
+                    cancelButtonText: 'Cancel'
+                }).then((result) => {
+                    if (result.isConfirmed) {
+                        printCompanyDetails();
+                    }
+                });
+            }
+        }
+    </script>
+}
+
+<script>
+    // Keep existing persona modal script
+    function editCurrentCompany(companyId) {
+        // This function is now defined in the Scripts section above
+    }
+</script>

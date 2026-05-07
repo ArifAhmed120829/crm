@@ -1,0 +1,3320 @@
+@{
+    ViewData["Title"] = "File Manager";
+}
+
+@Html.AntiForgeryToken()
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
+<link href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css" rel="stylesheet" />
+
+<style>
+    .file-manager-container {
+        display: flex;
+        height: calc(100vh - 120px);
+        gap: 0;
+        background: #f8f9fa;
+    }
+
+    .file-sidebar {
+        width: 280px;
+        background: #f8fafc;
+        border-right: 1px solid #e2e8f0;
+        overflow-y: auto;
+        padding: 24px 20px;
+    }
+
+    .folder-tree {
+        list-style: none;
+        padding-left: 0;
+    }
+
+    .folder-tree li {
+        margin: 4px 0;
+    }
+
+    .folder-tree .folder-item {
+        padding: 10px 14px;
+        cursor: pointer;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        transition: all 0.2s;
+        font-size: 14px;
+        font-weight: 500;
+        color: #475569;
+        position: relative;
+    }
+
+    .folder-tree .folder-item:hover {
+        background: #e2e8f0;
+        color: #0f172a;
+    }
+
+    .folder-tree .folder-item.active {
+        background: #111827;
+        color: #fff;
+    }
+
+    /* Global Folder Special Styling */
+    .folder-tree .folder-item.global-folder {
+        background: #3f3f3fff;
+        color: #fff;
+        font-weight: 600;
+        box-shadow: 0 2px 8px rgba(17, 24, 39, 0.3);
+    }
+
+    .folder-tree .folder-item.global-folder:hover {
+        background: #1f2937;
+        color: #fff;
+        box-shadow: 0 4px 12px rgba(17, 24, 39, 0.4);
+    }
+
+    .folder-tree .folder-item.global-folder.active {
+        background: #000;
+        color: #fff;
+        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
+    }
+
+    .folder-tree .folder-item.global-folder i.bi-globe {
+        color: #fff;
+    }
+
+    /* Collapse/Expand Toggle */
+    .folder-toggle {
+        width: 20px;
+        height: 20px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: transform 0.2s;
+        flex-shrink: 0;
+    }
+
+    .folder-toggle i {
+        font-size: 12px;
+    }
+
+    .folder-toggle.expanded {
+        transform: rotate(90deg);
+    }
+
+    /* Shared With Me Button */
+    .shared-with-me-btn {
+        width: 100%;
+        padding: 10px 14px;
+        border-radius: 8px;
+        border: 1px solid #e2e8f0;
+        background: #fff;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 14px;
+        font-weight: 500;
+        color: #475569;
+        cursor: pointer;
+        transition: all 0.2s;
+        position: relative;
+    }
+
+    .shared-with-me-btn:hover {
+        background: #e2e8f0;
+        color: #0f172a;
+    }
+
+    .shared-with-me-btn.active {
+        background: #111827;
+        color: #fff;
+    }
+
+    .swm-badge {
+        margin-left: auto;
+        background: #ef4444;
+        color: #fff;
+        border-radius: 20px;
+        font-size: 11px;
+        font-weight: 700;
+        padding: 1px 7px;
+        min-width: 20px;
+        text-align: center;
+        animation: badgePop 0.3s cubic-bezier(0.34,1.56,0.64,1);
+    }
+
+    @@keyframes badgePop {
+        from { transform: scale(0); opacity: 0; }
+        to   { transform: scale(1); opacity: 1; }
+    }
+
+    .folder-item.no-children .folder-toggle {
+        visibility: hidden;
+    }
+
+    .folder-tree .folder-children {
+        list-style: none;
+        padding-left: 24px;
+        margin-top: 4px;
+        display: none;
+        border-left: 2px solid #e2e8f0;
+        margin-left: 10px;
+    }
+
+    .folder-tree .folder-children.expanded {
+        display: block;
+    }
+
+    /* Folder icon */
+    .folder-item i.bi-folder,
+    .folder-item i.bi-folder-fill {
+        font-size: 16px;
+        flex-shrink: 0;
+    }
+
+    /* Main Content */
+    .file-content {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        background: #fff;
+        overflow: hidden;
+    }
+
+    .file-header {
+        padding: 20px 24px;
+        border-bottom: 1px solid #e2e8f0;
+        background: #fff;
+    }
+
+    .breadcrumb {
+        background: none;
+        padding: 0;
+        margin: 0;
+        font-weight: 500;
+    }
+
+    .file-toolbar {
+        padding: 16px 24px;
+        border-bottom: 1px solid #e2e8f0;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        background: #f8fafc;
+    }
+
+    .file-grid {
+        flex: 1;
+        overflow-y: auto;
+        padding: 24px;
+        background: #fff;
+    }
+
+    .file-grid-view {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+        gap: 20px;
+    }
+
+    .file-card {
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        padding: 20px;
+        text-align: center;
+        cursor: pointer;
+        transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        background: #fff;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+    }
+
+    .file-card:hover {
+        border-color: #cbd5e1;
+        box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.01);
+        transform: translateY(-2px);
+    }
+
+    .file-icon {
+        font-size: 54px;
+        color: #475569;
+        margin-bottom: 16px;
+        transition: color 0.2s, transform 0.2s;
+    }
+
+    .file-card:hover .file-icon {
+        color: #111827;
+        transform: scale(1.05);
+    }
+
+    .file-name {
+        font-size: 14px;
+        font-weight: 600;
+        color: #111827;
+        word-break: break-word;
+        margin-bottom: 6px;
+        line-height: 1.4;
+    }
+
+    .file-size {
+        font-size: 12px;
+        color: #64748b;
+        font-weight: 500;
+    }
+    
+    .file-uploader {
+        font-size: 11px;
+        color: #94a3b8;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        margin-top: 12px;
+        padding-top: 10px;
+        border-top: 1px dashed #e2e8f0;
+    }
+
+    /* Upload Zone */
+    .upload-zone {
+        border: 2px dashed #cbd5e1;
+        border-radius: 12px;
+        padding: 40px;
+        text-align: center;
+        margin: 20px;
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+
+    .upload-zone:hover,
+    .upload-zone.drag-over {
+        border-color: #111827;
+        background: #f8fafc;
+    }
+
+    .btn-primary {
+        background: #111827;
+        border-color: #111827;
+    }
+
+    .btn-primary:hover {
+        background: #000;
+        border-color: #000;
+    }
+    
+    .btn-outline-primary {
+        color: #111827;
+        border-color: #111827;
+    }
+
+    .btn-outline-primary:hover {
+        background: #111827;
+        border-color: #111827;
+        color: #fff;
+    }
+
+    /* Empty State */
+    .empty-state {
+        text-align: center;
+        padding: 80px 20px;
+        color: #64748b;
+        grid-column: 1 / -1;
+    }
+
+    .empty-state i {
+        font-size: 72px;
+        margin-bottom: 24px;
+        opacity: 0.2;
+        color: #111827;
+    }
+    
+    .empty-state h5 {
+        font-weight: 600;
+        color: #111827;
+        margin-bottom: 8px;
+    }
+
+    /* Floating Upload Manager */
+    .upload-manager {
+        position: fixed;
+        bottom: 20px;
+        right: 20px;
+        width: 380px;
+        background: #fff;
+        border-radius: 12px;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+        z-index: 9999;
+        display: none;
+        flex-direction: column;
+        border: 1px solid #e2e8f0;
+        overflow: hidden;
+    }
+
+    .upload-manager-header {
+        background: #111827;
+        color: #fff;
+        padding: 12px 16px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        cursor: pointer;
+    }
+
+    .upload-manager-header h6 {
+        margin: 0;
+        font-size: 14px;
+        font-weight: 600;
+    }
+
+    .upload-manager-controls i {
+        margin-left: 12px;
+        cursor: pointer;
+        font-size: 14px;
+    }
+
+    .upload-manager-body {
+        max-height: 350px;
+        overflow-y: auto;
+        padding: 0;
+    }
+
+    .upload-item {
+        padding: 12px 16px;
+        border-bottom: 1px solid #f1f5f9;
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+    }
+
+    .upload-item:last-child {
+        border-bottom: none;
+    }
+
+    .upload-item-icon {
+        font-size: 20px;
+        color: #64748b;
+        margin-top: 2px;
+    }
+
+    .upload-item-content {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .upload-item-name {
+        font-size: 13px;
+        font-weight: 500;
+        color: #111827;
+        margin-bottom: 4px;
+    }
+
+    .upload-item-status {
+        font-size: 11px;
+        color: #94a3b8;
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 4px;
+    }
+
+    .upload-progress {
+        height: 6px;
+        background: #f1f5f9;
+        border-radius: 10px;
+        overflow: hidden;
+    }
+
+    .upload-progress-bar {
+        height: 100%;
+        background: #111827;
+        width: 0%;
+        transition: width 0.3s ease;
+    }
+
+    .upload-item.success .upload-progress-bar {
+        background: #10b981;
+    }
+
+    .upload-item.error .upload-progress-bar {
+        background: #ef4444;
+    }
+
+    .upload-manager.minimized .upload-manager-body {
+        display: none;
+    }
+
+    .upload-manager.minimized {
+        width: 250px;
+    }
+
+    /* Drag and Drop Styles */
+    .drag-overlay {
+        display: none;
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(240, 249, 255, 0.95);
+        border: 3px dashed #3b82f6;
+        border-radius: 12px;
+        z-index: 999;
+        /* pointer-events: auto to ACTUALLY catch drug events without bubbling up */
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+    }
+
+    .file-grid.drag-over > .drag-overlay {
+        display: flex; /* Overlay absorbs all inner hovers while active */
+    }
+
+    .drag-overlay .overlay-content {
+        text-align: center;
+        pointer-events: none;
+    }
+
+    .drag-overlay i {
+        font-size: 64px;
+        color: #3b82f6;
+        margin-bottom: 16px;
+    }
+
+    .drag-overlay h4 {
+        color: #1e40af;
+        font-weight: 600;
+        margin-bottom: 8px;
+    }
+
+    .drag-overlay p {
+        color: #60a5fa;
+        font-size: 14px;
+    }
+
+    .file-grid {
+        position: relative;
+    }
+
+    /* Custom Recipient Selector Styles */
+    .recipient-selector-wrap {
+        position: relative;
+    }
+
+    .recipient-field {
+        min-height: 44px;
+        border: 2px solid #e2e8f0;
+        border-radius: 8px;
+        padding: 6px 8px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        align-items: center;
+        cursor: text;
+        background: #fff;
+        transition: border-color 0.15s;
+    }
+
+    .recipient-field:focus-within {
+        border-color: #111827;
+        box-shadow: 0 0 0 3px rgba(17, 24, 39, 0.1);
+    }
+
+    .recipient-tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        align-items: center;
+    }
+
+    .recipient-tag {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 4px 8px 4px 10px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: 500;
+        max-width: 240px;
+        white-space: nowrap;
+    }
+
+    .recipient-tag.internal {
+        background: #E6F1FB;
+        color: #0C447C;
+    }
+
+    .recipient-tag.external {
+        background: #EAF3DE;
+        color: #27500A;
+    }
+
+    .recipient-tag-label {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 180px;
+    }
+
+    .recipient-tag-remove {
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        border: none;
+        background: rgba(0, 0, 0, 0.15);
+        color: inherit;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0;
+        flex-shrink: 0;
+        line-height: 1;
+        font-size: 11px;
+        font-weight: 700;
+        transition: background 0.15s;
+    }
+
+    .recipient-tag-remove:hover {
+        background: rgba(0, 0, 0, 0.3);
+    }
+
+    .recipient-input {
+        border: none;
+        outline: none;
+        background: transparent;
+        font-size: 14px;
+        color: #111827;
+        min-width: 200px;
+        flex: 1;
+        padding: 4px;
+    }
+
+    .recipient-input::placeholder {
+        color: #94a3b8;
+    }
+
+    .recipient-dropdown {
+        position: absolute;
+        top: calc(100% + 4px);
+        left: 0;
+        right: 0;
+        background: #fff;
+        border: 2px solid #e2e8f0;
+        border-radius: 8px;
+        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
+        z-index: 9999;
+        overflow: hidden;
+        max-height: 300px;
+        overflow-y: auto;
+    }
+
+    .recipient-section {
+        padding: 6px 0;
+    }
+
+    .recipient-section-label {
+        padding: 6px 12px;
+        font-size: 11px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: #64748b;
+        background: #f8fafc;
+    }
+
+    .recipient-option {
+        padding: 10px 12px;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        transition: background 0.15s;
+    }
+
+    .recipient-option:hover,
+    .recipient-option.focused {
+        background: #f8fafc;
+    }
+
+    .recipient-option-avatar {
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        background: #B5D4F4;
+        color: #0C447C;
+        font-size: 12px;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+
+    .recipient-option-avatar.external {
+        background: #C0DD97;
+        color: #27500A;
+    }
+
+    .recipient-option-content {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .recipient-option-name {
+        font-size: 14px;
+        font-weight: 500;
+        color: #111827;
+        margin-bottom: 2px;
+    }
+
+    .recipient-option-sub {
+        font-size: 12px;
+        color: #64748b;
+    }
+
+    .recipient-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 3px;
+        font-size: 10px;
+        font-weight: 600;
+        padding: 2px 8px;
+        border-radius: 10px;
+        margin-left: auto;
+        flex-shrink: 0;
+    }
+
+    .recipient-badge.internal {
+        background: #E6F1FB;
+        color: #185FA5;
+    }
+
+    .recipient-badge.external {
+        background: #EAF3DE;
+        color: #3B6D11;
+    }
+
+    .recipient-divider {
+        height: 1px;
+        background: #e2e8f0;
+        margin: 4px 0;
+    }
+
+    .recipient-hint {
+        padding: 12px;
+        font-size: 13px;
+        color: #64748b;
+        text-align: center;
+    }
+
+    .recipient-empty {
+        padding: 20px 12px;
+        text-align: center;
+        font-size: 13px;
+        color: #94a3b8;
+    }
+
+    .recipient-summary-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        font-size: 11px;
+        font-weight: 600;
+        padding: 4px 10px;
+        border-radius: 12px;
+    }
+
+    .recipient-summary-badge.internal {
+        background: #E6F1FB;
+        color: #185FA5;
+    }
+
+    .recipient-summary-badge.external {
+        background: #EAF3DE;
+        color: #3B6D11;
+    }
+</style>
+
+<div class="container-fluid">
+    <div class="file-manager-container">
+        <!-- Sidebar -->
+        <div class="file-sidebar">
+            <!-- Shared with me button -->
+            <div style="margin-bottom: 16px;">
+                <button class="shared-with-me-btn" id="sharedWithMeBtn" onclick="showSharedWithMe()">
+                    <i class="bi bi-people-fill"></i>
+                    <span>Shared with me</span>
+                    <span class="swm-badge" id="sharedBadge" style="display:none">0</span>
+                </button>
+            </div>
+
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="mb-0">Folders</h5>
+            </div>
+
+            <!-- Regular user folder tree -->
+            <ul class="folder-tree" id="folderTree"></ul>
+
+            <!-- Admin section: all users' folders (hidden by default, shown for admins) -->
+            <div id="adminFolderSection" style="display:none;">
+                <hr class="my-3">
+                <div class="d-flex align-items-center mb-2 px-1">
+                    <i class="bi bi-people-fill me-2 text-muted"></i>
+                    <small class="text-uppercase text-muted fw-bold" style="font-size:11px;">All Users</small>
+                </div>
+                <ul class="folder-tree" id="adminFolderTree"></ul>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="file-content">
+            <!-- Header with Breadcrumb -->
+            <div class="file-header">
+                <nav aria-label="breadcrumb">
+                    <ol class="breadcrumb" id="breadcrumb">
+                        <li class="breadcrumb-item active">My Files</li>
+                    </ol>
+                </nav>
+            </div>
+
+            <!-- Toolbar -->
+            <div class="file-toolbar">
+                <div>
+                    <button class="btn btn-sm btn-primary" onclick="triggerFileUpload()">
+                        <i class="bi bi-upload"></i> Upload
+                    </button>
+                    <input type="file" id="fileInput" style="display: none;" multiple onchange="handleFileSelect(event)">
+                    <button id="newFolderBtn" class="btn btn-sm btn-outline-secondary" onclick="showCreateFolderModal()">
+                        <i class="bi bi-folder-plus"></i> New Folder
+                    </button>
+                    <button class="btn btn-sm btn-outline-secondary" onclick="showManageContributorsModalForCurrent()" id="manageContributorsBtn" style="display: none;">
+                        <i class="bi bi-people"></i> Manage Contributors
+                    </button>
+                    <button class="btn btn-sm btn-outline-dark" onclick="showGlobalFolderActivityLog()" id="viewActivityLogBtn" style="display: none;">
+                        <i class="bi bi-clock-history"></i> Activity Log
+                    </button>
+                </div>
+            </div>
+
+            <!-- File Grid -->
+            <div class="file-grid" id="fileGrid">
+                <div class="drag-overlay" id="dragOverlay">
+                    <div class="overlay-content">
+                        <i class="bi bi-cloud-upload"></i>
+                        <h4>Drop files here to upload</h4>
+                        <p>Release to start uploading to this folder</p>
+                    </div>
+                </div>
+                <div class="file-grid-view" id="fileGridView">
+                    <div class="empty-state">
+                        <i class="bi bi-folder2-open"></i>
+                        <h5>No files yet</h5>
+                        <p>Upload files or create folders to get started</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Hidden File Input (removed duplicate) -->
+
+<!-- Create Folder Modal -->
+<div class="modal fade" id="createFolderModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Create New Folder</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label">Folder Name</label>
+                    <input type="text" class="form-control" id="folderName" placeholder="Enter folder name">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" onclick="createFolder()">Create</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Share File Modal -->
+<div class="modal fade" id="shareFileModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content" style="border-radius: 12px; border: none; box-shadow: 0 10px 40px rgba(0,0,0,0.15);">
+            <div class="modal-header" style="background: linear-gradient(135deg, #111827 0%, #1f2937 100%); color: white; border-radius: 12px 12px 0 0; padding: 20px 24px;">
+                <div class="d-flex align-items-center">
+                    <i class="bi bi-share-fill me-2" style="font-size: 24px;"></i>
+                    <h5 class="modal-title mb-0" style="font-weight: 600;">Share File</h5>
+                </div>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" style="padding: 24px;">
+                <input type="hidden" id="shareFileId">
+                
+                <!-- Share with People Section -->
+                <div class="share-section mb-4">
+                    <label class="form-label" style="font-weight: 600; color: #111827; font-size: 14px; margin-bottom: 12px;">
+                        <i class="bi bi-people-fill me-2"></i>Share with People
+                    </label>
+                    
+                    <!-- Custom Recipient Selector -->
+                    <div class="recipient-selector-wrap">
+                        <div class="recipient-field" id="recipientField">
+                            <div id="recipientTags" class="recipient-tags"></div>
+                            <input type="text" 
+                                   class="recipient-input" 
+                                   id="recipientInput" 
+                                   placeholder="Search name or type email…" 
+                                   autocomplete="off" 
+                                   spellcheck="false">
+                        </div>
+                        <div class="recipient-dropdown" id="recipientDropdown" style="display: none;"></div>
+                    </div>
+                    
+                    <small class="text-muted" style="font-size: 12px; display: block; margin-top: 8px;">
+                        <i class="bi bi-info-circle me-1"></i>Type a name to search company members or enter an email address for external sharing
+                    </small>
+                    
+                    <!-- Summary badges -->
+                    <div id="recipientSummary" style="margin-top: 10px; display: flex; gap: 8px; flex-wrap: wrap;"></div>
+                </div>
+
+                <!-- Divider -->
+                <div class="position-relative my-4">
+                    <hr style="border-top: 2px solid #e2e8f0; margin: 0;">
+                    <span style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: white; padding: 0 16px; color: #64748b; font-weight: 600; font-size: 12px; text-transform: uppercase;">OR</span>
+                </div>
+
+                <!-- Generate Link Section -->
+                <div class="share-section mb-4">
+                    <label class="form-label" style="font-weight: 600; color: #111827; font-size: 14px; margin-bottom: 12px;">
+                        <i class="bi bi-link-45deg me-2"></i>Generate Shareable Link
+                    </label>
+                    <div class="row g-2">
+                        <div class="col-md-6">
+                            <select class="form-control" id="linkExpirationDuration" style="border-radius: 8px; border: 2px solid #e2e8f0;">
+                                <option value="0">No limit</option>
+                                <option value="1">Expires in 1 Day</option>
+                                <option value="3">Expires in 3 Days</option>
+                                <option value="7" selected>Expires in 7 Days</option>
+                                <option value="15">Expires in 15 Days</option>
+                                <option value="30">Expires in 30 Days</option>
+                            </select>
+                            <small class="text-muted" style="font-size: 11px; display: block; margin-top: 6px;">
+                                <i class="bi bi-info-circle me-1"></i>This duration also applies when sharing with people above
+                            </small>
+                        </div>
+                        <div class="col-md-6">
+                            <button type="button" class="btn btn-outline-dark w-100" onclick="generateShareLink()" style="border-radius: 8px; border: 2px solid #111827; font-weight: 600;">
+                                <i class="bi bi-plus-circle me-2"></i>Generate Link
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- Generated Links Container -->
+                    <div id="generatedLinksContainer" style="display: none; margin-top: 16px;">
+                        <div class="alert alert-success" style="border-radius: 8px; border: none; background: #f0fdf4; border-left: 4px solid #10b981;">
+                            <div class="d-flex align-items-center mb-2">
+                                <i class="bi bi-check-circle-fill me-2" style="color: #10b981; font-size: 18px;"></i>
+                                <strong style="color: #065f46;">Link Generated Successfully</strong>
+                            </div>
+                            <div id="generatedLinksList"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Message Section -->
+                <div class="share-section">
+                    <label class="form-label" style="font-weight: 600; color: #111827; font-size: 14px; margin-bottom: 12px;">
+                        <i class="bi bi-chat-left-text me-2"></i>Message (Optional)
+                    </label>
+                    <textarea class="form-control" id="shareMessage" rows="3" placeholder="Add a message for recipients..." style="border-radius: 8px; border: 2px solid #e2e8f0; resize: none;"></textarea>
+                </div>
+            </div>
+            <div class="modal-footer" style="background: #f8fafc; border-radius: 0 0 12px 12px; padding: 16px 24px; border-top: 2px solid #e2e8f0;">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" style="border-radius: 8px; padding: 10px 24px; font-weight: 600;">Cancel</button>
+                <button type="button" class="btn btn-primary" onclick="shareFile()" style="background: #111827; border: none; border-radius: 8px; padding: 10px 24px; font-weight: 600;">
+                    <i class="bi bi-send-fill me-2"></i>Share
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Manage Contributors Modal -->
+<div class="modal fade" id="manageContributorsModal">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Manage Contributors</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="manageFolderId">
+                
+                <!-- Current Contributors -->
+                <div class="mb-4">
+                    <h6>Current Contributors</h6>
+                    <div class="table-responsive">
+                        <table class="table table-sm">
+                            <thead>
+                                <tr>
+                                    <th>Name</th>
+                                    <th>Email</th>
+                                    <th>Role</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="contributorsList"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Add Contributor -->
+                <div class="border-top pt-3">
+                    <h6>Add Contributor</h6>
+                    <div class="row">
+                        <div class="col-md-7">
+                            <label class="form-label">Select User</label>
+                            <select class="form-control" id="contributorUserSelect" style="width: 100%;"></select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Role</label>
+                            <select class="form-control" id="contributorRole">
+                                <option value="1">Can Edit</option>
+                                <option value="2">View Only</option>
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label">&nbsp;</label>
+                            <button type="button" class="btn btn-primary w-100" onclick="addContributor()">Add</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- File Viewer Modal -->
+<div class="modal fade" id="fileViewerModal" tabindex="-1">
+    <div class="modal-dialog modal-xl modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="viewerFileName">File Viewer</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-0" style="height: 80vh; overflow: hidden; position: relative; background: #f8f9fa;">
+                <div id="viewerLoading" class="position-absolute top-50 start-50 translate-middle text-center">
+                    <div class="spinner-border text-primary" role="status"></div>
+                    <p class="text-muted mt-2">Loading preview...</p>
+                </div>
+                <iframe id="viewerIframe" src="" style="width: 100%; height: 100%; border: none; display: none;" onload="if(typeof onViewerLoaded === 'function') onViewerLoaded()"></iframe>
+                <div id="viewerFallback" class="text-center p-5 text-muted" style="display: none;">
+                    <i class="bi bi-file-earmark-lock text-primary mb-3" style="font-size: 5rem;"></i>
+                    <h4>Preview Not Available</h4>
+                    <p>This file type cannot be previewed online. Please download it for viewing.</p>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                <a id="viewerDownloadBtn" href="#" class="btn btn-primary">
+                    <i class="bi bi-download"></i> Download
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+<script>
+    let currentFolderId = null;
+    let folderMetadata = {}; // Store { isOwner, userRole, name } for each folderId
+    let isAdmin = false;
+    let isManager = false; // CMO or CSO
+    let isSDR = false;
+    let myFilesFolderId = null;
+    let currentUserId = null; // Store current user's ID
+    let currentView = 'folder'; // 'folder' | 'shared-with-me'
+    
+    // Badge polling variables
+    let badgePollInterval = null;
+    let currentUnviewedCount = 0;
+
+    // Define onViewerLoaded early to avoid reference errors
+    window.onViewerLoaded = function() {
+        $('#viewerLoading').hide();
+        $('#viewerIframe').show();
+    }
+
+    // Configure jQuery AJAX to include credentials and anti-forgery token
+    $.ajaxSetup({
+        xhrFields: {
+            withCredentials: true
+        },
+        crossDomain: false,
+        beforeSend: function(xhr, settings) {
+            if (settings.type !== 'GET') {
+                var token = $('input[name="__RequestVerificationToken"]').val();
+                if (token) {
+                    xhr.setRequestHeader('RequestVerificationToken', token);
+                }
+            }
+        }
+    });
+
+    // Initialize
+    $(document).ready(function() {
+        initializeDragAndDrop();
+        // Detect role first, then load the appropriate view
+        $.ajax({
+            url: '@Url.Content("~/api/users/current-role")',
+            method: 'GET',
+            success: function(response) {
+                if (response.success) {
+                    const role = response.role;
+                    currentUserId = response.userId; // Store current user ID
+                    isAdmin = role === 'Admin';
+                    isManager = role === 'CMO' || role === 'CSO';
+                    isSDR = role === 'SDR';
+
+                    // Show admin folder view (all users' folders) for Admin and Manager
+                    if (isAdmin || isManager) {
+                        $('#adminFolderSection').show();
+                        loadAdminFolders();
+                    }
+
+                    // SDR cannot create folders — hide the New Folder button
+                    if (isSDR) {
+                        $('#newFolderBtn').hide();
+                    }
+                }
+                loadFolders();
+            },
+            error: function() {
+                loadFolders();
+            }
+        });
+        
+        // Start badge polling
+        startBadgePolling();
+    });
+
+    // ─── Shared With Me Badge Polling ─────────────────────────────────────────────
+    function startBadgePolling() {
+        fetchUnviewedCount();
+        // Poll every 30 seconds
+        badgePollInterval = setInterval(fetchUnviewedCount, 30000);
+    }
+
+    function fetchUnviewedCount() {
+        $.ajax({
+            url: '@Url.Content("~/api/shares/shared-with-me/count")',
+            method: 'GET',
+            success: function(res) {
+                if (res.success) {
+                    updateBadge(res.count);
+                }
+            }
+        });
+    }
+
+    function updateBadge(count) {
+        const badge = document.getElementById('sharedBadge');
+        if (!badge) return;
+        
+        const prev = currentUnviewedCount;
+        currentUnviewedCount = count;
+        
+        if (count > 0) {
+            badge.textContent = count > 99 ? '99+' : count;
+            if (count > prev) {
+                // New item arrived — re-trigger animation
+                badge.style.display = 'inline-block';
+                badge.style.animation = 'none';
+                badge.offsetHeight; // reflow
+                badge.style.animation = '';
+            } else {
+                badge.style.display = 'inline-block';
+            }
+        } else {
+            badge.style.display = 'none';
+        }
+    }
+
+    // Drag and Drop Functionality
+    function initializeDragAndDrop() {
+        const fileGrid = document.getElementById('fileGrid');
+        
+        if (!fileGrid) {
+            console.error('File grid not found for drag and drop');
+            return;
+        }
+
+        console.log('Drag and drop initialized on element:', fileGrid);
+
+        let dragCounter = 0;
+
+        // Prevent default drag behavior on document
+        document.addEventListener('dragover', function(e) {
+            e.preventDefault();
+        }, false);
+        
+        document.addEventListener('drop', function(e) {
+            e.preventDefault();
+        }, false);
+
+        // When entering anywhere in file grid, enable drag-over state
+        fileGrid.addEventListener('dragenter', function(e) {
+            e.preventDefault();
+            dragCounter++;
+            if (dragCounter === 1) {
+                fileGrid.classList.add('drag-over');
+            }
+        }, false);
+
+        fileGrid.addEventListener('dragleave', function(e) {
+            e.preventDefault();
+            dragCounter--;
+            if (dragCounter === 0) {
+                fileGrid.classList.remove('drag-over');
+            }
+        }, false);
+
+        // File grid drag over
+        fileGrid.addEventListener('dragover', function(e) {
+            e.preventDefault();
+            e.dataTransfer.dropEffect = 'copy';
+        }, false);
+
+        // Actual drop on the overlay/grid
+        fileGrid.addEventListener('drop', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            
+            console.log('FILE GRID DROP EVENT FIRED!');
+            
+            dragCounter = 0;
+            fileGrid.classList.remove('drag-over');
+            
+            const files = e.dataTransfer.files;
+            console.log('Files in drop event:', files.length);
+
+            if (files && files.length > 0) {
+                console.log('Calling handleDroppedFiles with', files.length, 'files');
+                handleDroppedFiles(files);
+            } else {
+                console.error('No files in drop event');
+            }
+        }, false);
+        
+        console.log('All drag-and-drop event listeners attached');
+    }
+
+    function handleDroppedFiles(files) {
+        console.log('=== handleDroppedFiles START ===');
+        console.log('Files received:', files.length);
+        
+        // Check if user has permission to upload
+        const metadata = folderMetadata[currentFolderId];
+        console.log('Current folder ID:', currentFolderId);
+        console.log('Folder metadata:', metadata);
+        
+        const isViewer = metadata && metadata.userRole === 2; // Contributor_View = 2
+        console.log('Is viewer:', isViewer);
+        
+        if (isViewer) {
+            Swal.fire({
+                icon: 'warning',
+                title: 'Upload Not Allowed',
+                text: 'You only have view access to this folder. Contact the owner for edit permissions.'
+            });
+            return;
+        }
+
+        // Show upload manager
+        console.log('Showing upload manager');
+        $('#uploadManager').show().removeClass('minimized');
+        
+        // Process each file
+        for (let i = 0; i < files.length; i++) {
+            const file = files[i];
+            
+            console.log(`Processing file ${i + 1}/${files.length}:`, file.name, 'Size:', file.size);
+            
+            // Client-side 50MB limit check
+            const maxSizeBytes = 50 * 1024 * 1024; // 50MB
+            if (file.size > maxSizeBytes) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'File Too Large',
+                    text: `"${file.name}" is too large. Please keep your uploads under 50MB.`
+                });
+                continue;
+            }
+
+            const uploadId = 'upload_' + Date.now() + '_' + i;
+            
+            console.log('Adding upload item with ID:', uploadId);
+            addUploadItem(uploadId, file.name);
+            
+            console.log('Starting upload for:', file.name);
+            performUpload(uploadId, file);
+        }
+        
+        console.log('=== handleDroppedFiles END ===');
+    }
+
+    // Load folder tree
+    function loadFolders() {
+        $.ajax({
+            url: '@Url.Content("~/api/folders/tree")',
+            method: 'GET',
+            success: function(response) {
+                if (response.success) {
+                    renderFolderTree(response.data);
+                    // Auto-select "My Files" on first load
+                    if (!currentFolderId && myFilesFolderId) {
+                        selectFolder(myFilesFolderId);
+                    }
+                }
+            },
+            error: function(xhr) {
+                console.error('Error loading folders:', xhr);
+            }
+        });
+    }
+
+    // Load admin folder view: all users' "My Files" folders
+    function loadAdminFolders() {
+        $.ajax({
+            url: '@Url.Content("~/api/folders/admin")',
+            method: 'GET',
+            success: function(response) {
+                if (response.success) {
+                    renderAdminFolderTree(response.data);
+                }
+            },
+            error: function(xhr) {
+                console.error('Error loading admin folders:', xhr);
+            }
+        });
+    }
+
+    // Render admin tree: each entry is a user with their folder
+    function renderAdminFolderTree(userFolders) {
+        const $tree = $('#adminFolderTree');
+        $tree.empty();
+
+        userFolders.forEach(userFolder => {
+            // Skip the current user (admin viewing their own folders)
+            if (currentUserId && userFolder.userId === currentUserId) {
+                return;
+            }
+
+            const folder = userFolder.folder;
+            if (!folder) return;
+
+            folderMetadata[folder.id] = {
+                isOwner: false,
+                userRole: null,
+                name: folder.name,
+                isGlobalFolder: false,
+                ownerName: userFolder.userName
+            };
+
+            const hasChildren = folder.children && folder.children.length > 0;
+            const childrenId = 'children-' + folder.id.replace(/-/g, '');
+
+            const $li = $('<li>');
+            const $item = $(`
+                <div class="folder-item ${currentFolderId === folder.id ? 'active' : ''} ${!hasChildren ? 'no-children' : ''}"
+                     data-folder-id="${folder.id}"
+                     onclick="selectFolder('${folder.id}')">
+                    <span class="folder-toggle" style="${hasChildren ? '' : 'display:none;'}" onclick="event.stopPropagation(); toggleFolder(this, '${folder.id}')">
+                        <i class="bi bi-chevron-right"></i>
+                    </span>
+                    <i class="bi bi-person-fill" style="color:#6366f1;"></i>
+                    <span>${userFolder.userName}</span>
+                </div>
+            `);
+            $li.append($item);
+
+            if (hasChildren) {
+                const $children = $('<ul>').addClass('folder-children').attr('id', childrenId);
+                renderFolderChildren(folder.children, $children);
+                $li.append($children);
+            }
+
+            $tree.append($li);
+        });
+    }
+
+    // Render folder tree
+    function renderFolderTree(tree) {
+        const $tree = $('#folderTree');
+        $tree.empty();
+
+        if (tree.children && tree.children.length > 0) {
+            renderFolderChildren(tree.children, $tree);
+            // Track the first non-global root folder as "My Files"
+            const myFilesNode = tree.children.find(f => !f.isGlobalFolder && f.name === 'My Files');
+            if (myFilesNode && !myFilesFolderId) {
+                myFilesFolderId = myFilesNode.id;
+            }
+        }
+    }
+
+    function renderFolderChildren(folders, $parent) {
+        folders.forEach(folder => {
+            // Store metadata for permission checks
+            folderMetadata[folder.id] = {
+                isOwner: folder.isOwner,
+                userRole: folder.userRole,
+                name: folder.name,
+                isGlobalFolder: folder.isGlobalFolder
+            };
+
+            const hasChildren = folder.children && folder.children.length > 0;
+            const globalClass = folder.isGlobalFolder ? 'global-folder' : '';
+            const noChildrenClass = !hasChildren ? 'no-children' : '';
+            const childrenId = 'children-' + folder.id.replace(/-/g, '');
+            
+            const $li = $('<li>');
+            const $item = $(`
+                <div class="folder-item ${currentFolderId === folder.id ? 'active' : ''} ${globalClass} ${noChildrenClass}" 
+                     data-folder-id="${folder.id}" 
+                     onclick="selectFolder('${folder.id}')"
+                     oncontextmenu="showFolderContextMenu(event, '${folder.id}', '${folder.name.replace(/'/g, "\\'")}', ${folder.isOwner}, '${folder.userRole}')">
+                    <span class="folder-toggle" style="${hasChildren ? '' : 'display:none;'}" onclick="event.stopPropagation(); toggleFolder(this, '${folder.id}')">
+                        <i class="bi bi-chevron-right"></i>
+                    </span>
+                    <i class="bi ${folder.isGlobalFolder ? 'bi-globe' : 'bi-folder'}"></i>
+                    <span>${folder.name}</span>
+                </div>
+            `);
+            $li.append($item);
+
+            if (hasChildren) {
+                const $children = $('<ul>').addClass('folder-children').attr('id', childrenId);
+                renderFolderChildren(folder.children, $children);
+                $li.append($children);
+            }
+
+            $parent.append($li);
+        });
+    }
+
+    // Toggle folder expand/collapse
+    function toggleFolder(toggleElement, folderId) {
+        console.log('Toggle folder:', folderId);
+        const $toggle = $(toggleElement);
+        const childrenId = 'children-' + folderId.replace(/-/g, '');
+        const $children = $('#' + childrenId);
+        
+        console.log('Looking for ID:', childrenId);
+        console.log('Children element found:', $children.length);
+        
+        if ($children.length) {
+            $toggle.toggleClass('expanded');
+            $children.toggleClass('expanded');
+            console.log('Toggled expanded class');
+        } else {
+            console.error('Children element not found for folder:', folderId);
+            console.log('Available children elements:', $('[id^="children-"]').map(function() { return this.id; }).get());
+        }
+    }
+
+    // Select folder
+    function selectFolder(folderId) {
+        currentView = 'folder'; // Reset view
+        $('#sharedWithMeBtn').removeClass('active'); // Deactivate shared button
+        
+        currentFolderId = folderId;
+        $('.folder-item').removeClass('active');
+        $(`.folder-item[data-folder-id="${folderId || ''}"]`).addClass('active');
+
+        // Update breadcrumb
+        const metadata = folderMetadata[folderId];
+        if (metadata) {
+            const label = metadata.ownerName
+                ? `${metadata.ownerName} / ${metadata.name}`
+                : metadata.name;
+            $('#breadcrumb').html(`<li class="breadcrumb-item active">${label}</li>`);
+        }
+
+        // Metadata-based UI toggles
+        const isViewer = metadata && metadata.userRole === 2; // Contributor_View = 2
+        const isGlobalFolder = metadata && metadata.isGlobalFolder;
+        
+        // Always hide Manage Contributors button (feature removed)
+        $('#manageContributorsBtn').hide();
+
+        // Show Activity Log button for global folder — visible to Admin only
+        if (isGlobalFolder && isAdmin) {
+            $('#viewActivityLogBtn').show();
+        } else {
+            $('#viewActivityLogBtn').hide();
+        }
+
+        // Hide Upload for viewers; hide New Folder for viewers OR SDR OR global folder
+        if (isViewer) {
+            $('.file-toolbar .btn-primary').hide();
+            $('#newFolderBtn').hide();
+        } else {
+            $('.file-toolbar .btn-primary').show();
+            // Hide New Folder button for SDR or when in global folder
+            if (isSDR || isGlobalFolder) {
+                $('#newFolderBtn').hide();
+            } else {
+                $('#newFolderBtn').show();
+            }
+        }
+        
+        loadFiles();
+    }
+
+    // Hide context menu globally
+    $(document).click(function() {
+        $('#folder-context-menu').hide();
+    });
+
+    // Folder context menu
+    function showFolderContextMenu(event, folderId, folderName, isOwner, userRole) {
+        event.preventDefault();
+        event.stopPropagation();
+        
+        // Get folder metadata to check if it's a global folder
+        const metadata = folderMetadata[folderId];
+        const isGlobalFolder = metadata && metadata.isGlobalFolder;
+        
+        // Hide all dynamically
+        $('#ctx-manage-contributors, #ctx-rename, #ctx-logs, #ctx-delete, .dropdown-divider').hide();
+        
+        const canEdit = isOwner || userRole == 1 || userRole === 'Contributor_Edit';
+        let hasAnyAction = false;
+
+        // Manage Contributors feature completely removed - never show it
+
+        if (isOwner) {
+            $('#ctx-rename, #ctx-logs, #ctx-delete, .dropdown-divider').show();
+            hasAnyAction = true;
+        }
+        
+        if (canEdit || isOwner) {
+            $('#ctx-rename').show();
+            hasAnyAction = true;
+        }
+
+        if (!hasAnyAction) return false;
+        
+        // Setup clicks securely removing previous binds
+        $('#ctx-manage-contributors').off('click').on('click', function(e) { 
+            e.preventDefault(); 
+            showManageContributorsModal(folderId); 
+            $('#folder-context-menu').hide();
+        });
+        
+        $('#ctx-rename').off('click').on('click', function(e) { 
+            e.preventDefault(); 
+            showRenameFolderModal(folderId, folderName); 
+            $('#folder-context-menu').hide();
+        });
+        
+        $('#ctx-logs').off('click').on('click', function(e) { 
+            e.preventDefault(); 
+            showFolderLogs(folderId); 
+            $('#folder-context-menu').hide();
+        });
+        
+        $('#ctx-delete').off('click').on('click', function(e) { 
+            e.preventDefault(); 
+            deleteFolder(folderId, folderName); 
+            $('#folder-context-menu').hide();
+        });
+        
+        // Display absolute context menu offset carefully
+        // Ensure it doesn't go off screen
+        const menu = $('#folder-context-menu');
+        menu.show();
+        
+        let top = event.pageY;
+        let left = event.pageX;
+        
+        // Basic screen boundary check
+        if (left + menu.outerWidth() > $(window).width()) {
+            left -= menu.outerWidth();
+        }
+        if (top + menu.outerHeight() > $(window).height()) {
+            top -= menu.outerHeight();
+        }
+
+        menu.css({
+            top: top + 'px',
+            left: left + 'px',
+            display: 'block'
+        });
+        
+        return false;
+    }
+
+    function showFolderLogs(folderId) {
+        $.ajax({
+            url: `@Url.Content("~/api/folders/")${folderId}/logs`,
+            method: 'GET',
+            success: function(res) {
+                if (res.success && res.data) {
+                    let html = '';
+                    res.data.forEach(log => {
+                        const styleIcon = log.actionName === 'Download' ? 'info' : 'dark';
+                        html += `<tr>
+                            <td>${new Date(log.timestamp).toLocaleString()}</td>
+                            <td><span class="badge bg-${styleIcon}">${log.actionName}</span></td>
+                            <td>${log.actorName}</td>
+                            <td>${log.fileName || log.folderName || '-'}</td>
+                        </tr>`;
+                    });
+                    $('#folderLogsTable tbody').html(html || '<tr><td colspan="4" class="text-center">No logs found for this folder architecture.</td></tr>');
+                    $('#folderLogsModal').modal('show');
+                } else {
+                    toastr.error('We couldn\'t load the activity history right now.');
+                }
+            },
+            error: function(xhr) {
+                toastr.error('There was a problem grabbing the folder history.');
+            }
+        });
+    }
+
+    function showRenameFolderModal(folderId, folderName) {
+        Swal.fire({
+            title: 'Rename Folder',
+            input: 'text',
+            inputValue: folderName,
+            showCancelButton: true,
+            confirmButtonText: 'Save',
+            confirmButtonColor: '#111827',
+            inputValidator: (value) => {
+                if (!value) {
+                    return 'Please enter a folder name';
+                }
+            }
+        }).then((result) => {
+            if (result.isConfirmed) {
+                $.ajax({
+                    url: `@Url.Content("~/api/folders/")${folderId}/rename`,
+                    method: 'PUT',
+                    contentType: 'application/json',
+                    data: JSON.stringify({ NewName: result.value }),
+                    success: function(response) {
+                        if (response.success) {
+                            toastr.success('Folder name updated successfully.');
+                            loadFolders();
+                        } else {
+                            toastr.error(response.message || 'We couldn\'t rename the folder. Please try again.');
+                        }
+                    }
+                });
+            }
+        });
+    }
+
+    function showManageContributorsModalForCurrent() {
+        if (currentFolderId) {
+            showManageContributorsModal(currentFolderId);
+        }
+    }
+
+    function deleteFolder(folderId, folderName) {
+        Swal.fire({
+            title: 'Delete Folder?',
+            text: `Are you sure you want to delete folder "${folderName}" and all its contents? This action cannot be undone.`,
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonText: 'Yes, delete it',
+            cancelButtonText: 'Cancel',
+            confirmButtonColor: '#dc3545',
+            cancelButtonColor: '#6c757d'
+        }).then((result) => {
+            if (result.isConfirmed) {
+                $.ajax({
+                    url: `@Url.Content("~/api/folders/")${folderId}`,
+                    method: 'DELETE',
+                    success: function(response) {
+                        if (response.success) {
+                            Swal.fire({
+                                icon: 'success',
+                                title: 'Deleted!',
+                                text: 'Folder deleted successfully',
+                                timer: 2000,
+                                showConfirmButton: false
+                            });
+                            selectFolder(null);
+                            loadFolders();
+                        } else {
+                            Swal.fire({
+                                icon: 'error',
+                                title: 'Error',
+                                text: response.message || 'Failed to delete folder'
+                            });
+                        }
+                    },
+                    error: function(xhr) {
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'Error',
+                            text: 'Failed to delete folder'
+                        });
+                    }
+                });
+            }
+        });
+    }
+
+    // Load files
+    function loadFiles() {
+        const url = currentFolderId 
+            ? `@Url.Content("~/api/folders/")${currentFolderId}/files`
+            : '@Url.Content("~/api/folders/root/files")';
+
+        $.ajax({
+            url: url,
+            method: 'GET',
+            success: function(response) {
+                if (response.success) {
+                    renderFiles(response.data);
+                }
+            },
+            error: function(xhr) {
+                console.error('Error loading files:', xhr);
+                renderFiles([]);
+            }
+        });
+    }
+
+    // Render files
+    function renderFiles(files) {
+        if (files.length === 0) {
+            $('#fileGridView').html(`
+                <div class="empty-state">
+                    <i class="bi bi-folder2-open"></i>
+                    <h5>No files yet</h5>
+                    <p>Upload files to get started</p>
+                </div>
+            `);
+            $('#fileListView tbody').empty();
+            return;
+        }
+
+        // Grid view
+        let gridHtml = '';
+        files.forEach(file => {
+            const icon = getFileIcon(file.mimeType);
+            const size = formatFileSize(file.fileSizeBytes);
+            const uploader = file.uploaderName || 'Unknown';
+            const badgeHtml = file.isOwner 
+                ? '<span class="badge bg-dark rounded-pill ms-1" style="font-size:9px;">Owner</span>'
+                : '<span class="badge border border-secondary text-secondary rounded-pill ms-1" style="font-size:9px;">Shared</span>';
+
+            let actionButtons = `
+                <button class="btn btn-sm btn-outline-info" onclick="event.stopPropagation(); viewFile('${file.id}', '${file.originalFileName.replace(/'/g, "\\'")}', '${file.mimeType}')" title="View Online">
+                    <i class="bi bi-eye"></i>
+                </button>
+                <button class="btn btn-sm btn-outline-dark" onclick="event.stopPropagation(); downloadFile('${file.downloadToken}', '${file.originalFileName}')" title="Download">
+                    <i class="bi bi-download"></i>
+                </button>
+                <button class="btn btn-sm btn-outline-primary" onclick="event.stopPropagation(); showShareModal('${file.id}', '${file.originalFileName.replace(/'/g, "\\'")}')" title="Share">
+                    <i class="bi bi-share"></i>
+                </button>
+            `;
+
+            if (file.canEdit) {
+                actionButtons += `
+                    <button class="btn btn-sm btn-outline-secondary" onclick="event.stopPropagation(); renameFile('${file.id}', '${file.originalFileName}')" title="Rename">
+                        <i class="bi bi-pencil"></i>
+                    </button>
+                `;
+            }
+
+            if (file.canDelete) {
+                actionButtons += `
+                    <button class="btn btn-sm btn-outline-danger" onclick="event.stopPropagation(); deleteFile('${file.id}', '${file.originalFileName}')" title="Delete">
+                        <i class="bi bi-trash"></i>
+                    </button>
+                `;
+            }
+
+            gridHtml += `
+                <div class="file-card">
+                    <div>
+                        <div class="file-icon" onclick="downloadFile('${file.downloadToken}', '${file.originalFileName}')">
+                            <i class="bi ${icon}"></i>
+                        </div>
+                        <div class="file-name text-truncate" title="${file.originalFileName}">
+                            ${file.originalFileName} 
+                        </div>
+                        <div class="file-size mb-2">${size}</div>
+                        <div class="file-uploader">
+                            <i class="bi bi-person-circle"></i> ${uploader} ${badgeHtml}
+                        </div>
+                    </div>
+                    <div class="mt-3">
+                        ${actionButtons}
+                    </div>
+                </div>
+            `;
+        });
+        $('#fileGridView').html(gridHtml);
+
+        // List view
+        let listHtml = '';
+        files.forEach(file => {
+            const size = formatFileSize(file.fileSizeBytes);
+            const date = new Date(file.uploadedAt).toLocaleDateString();
+            const listBadge = file.isOwner ? '(Owner)' : '(Contributor)';
+            
+            let listActionButtons = `
+                        <button class="btn btn-sm btn-outline-info" onclick="viewFile('${file.id}', '${file.originalFileName.replace(/'/g, "\\'")}', '${file.mimeType}')" title="View Online">
+                            <i class="bi bi-eye"></i>
+                        </button>
+                        <button class="btn btn-sm btn-outline-dark" onclick="downloadFile('${file.downloadToken}', '${file.originalFileName}')" title="Download">
+                            <i class="bi bi-download"></i>
+                        </button>
+                        <button class="btn btn-sm btn-outline-primary" onclick="showShareModal('${file.id}', '${file.originalFileName.replace(/'/g, "\\'")}')" title="Share">
+                            <i class="bi bi-share"></i>
+                        </button>
+            `;
+
+            if (file.canEdit) {
+                listActionButtons += `
+                        <button class="btn btn-sm btn-outline-secondary" onclick="renameFile('${file.id}', '${file.originalFileName}')" title="Rename">
+                            <i class="bi bi-pencil"></i>
+                        </button>
+                `;
+            }
+
+            if (file.canDelete) {
+                listActionButtons += `
+                        <button class="btn btn-sm btn-outline-danger" onclick="deleteFile('${file.id}', '${file.originalFileName}')" title="Delete">
+                            <i class="bi bi-trash"></i>
+                        </button>
+                `;
+            }
+
+            listHtml += `
+                <tr>
+                    <td>${file.originalFileName}</td>
+                    <td>${size}</td>
+                    <td>${file.uploaderName} ${listBadge}</td>
+                    <td>${date}</td>
+                    <td>
+                        ${listActionButtons}
+                    </td>
+                </tr>
+            `;
+        });
+        $('#fileListView tbody').html(listHtml);
+    }
+
+    // File upload
+    function triggerFileUpload() {
+        $('#fileInput').click();
+    }
+
+    function handleFileSelect(event) {
+        const files = event.target.files;
+        if (files.length === 0) return;
+
+        // Ensure manager is shown
+        $('#uploadManager').show().removeClass('minimized');
+        
+        // Loop through each selected file
+        for (let i = 0; i < files.length; i++) {
+            const file = files[i];
+            
+            // Client-side 50MB limit check
+            const maxSizeBytes = 50 * 1024 * 1024; // 50MB
+            if (file.size > maxSizeBytes) {
+                toastr.warning(`"${file.name}" is too large. Please keep your uploads under 50MB.`);
+                continue;
+            }
+
+            const uploadId = 'upload_' + Date.now() + '_' + i;
+            
+            // Add item to UI
+            addUploadItem(uploadId, file.name);
+            
+            // Start upload
+            performUpload(uploadId, file);
+        }
+        
+        // Clear input so same file can be selected again
+        $('#fileInput').val('');
+    }
+
+    function addUploadItem(id, name) {
+        const icon = getFileIcon(name);
+        const html = `
+            <div class="upload-item" id="${id}">
+                <div class="upload-item-icon"><i class="bi ${icon}"></i></div>
+                <div class="upload-item-content">
+                    <div class="upload-item-name text-truncate" title="${name}">${name}</div>
+                    <div class="upload-item-status">
+                        <span class="status-text">Starting...</span>
+                        <span class="percent-text">0%</span>
+                    </div>
+                    <div class="upload-progress">
+                        <div class="upload-progress-bar"></div>
+                    </div>
+                </div>
+            </div>
+        `;
+        $('#uploadList').prepend(html);
+        updateUploadCount();
+    }
+
+    function performUpload(id, file) {
+        const formData = new FormData();
+        formData.append('file', file);
+        formData.append('folderId', currentFolderId || '00000000-0000-0000-0000-000000000000');
+
+        console.log('performUpload - folderId:', currentFolderId || '00000000-0000-0000-0000-000000000000');
+
+        const $item = $(`#${id}`);
+        const $statusText = $item.find('.status-text');
+        const $percentText = $item.find('.percent-text');
+        const $progressBar = $item.find('.upload-progress-bar');
+
+        const xhr = new XMLHttpRequest();
+        
+        // Track progress
+        xhr.upload.onprogress = function(e) {
+            if (e.lengthComputable) {
+                const percentComplete = Math.round((e.loaded / e.total) * 100);
+                $progressBar.css('width', percentComplete + '%');
+                $percentText.text(percentComplete + '%');
+                $statusText.text('Uploading...');
+            }
+        };
+
+        xhr.onload = function() {
+            console.log('Upload response status:', xhr.status);
+            console.log('Upload response text:', xhr.responseText);
+            
+            if (xhr.status === 200) {
+                const response = JSON.parse(xhr.responseText);
+                console.log('Upload response:', response);
+                
+                if (response.success) {
+                    $item.addClass('success');
+                    $statusText.text('Completed');
+                    $progressBar.css('width', '100%');
+                    $percentText.html('<i class="bi bi-check-circle-fill text-success"></i>');
+                    
+                    // Reload files if still in the same folder
+                    const rootId = '00000000-0000-0000-0000-000000000000';
+                    const activeId = (currentFolderId || rootId).toLowerCase();
+                    const responseFolderId = (response.data && response.data.folderId ? response.data.folderId : rootId).toLowerCase();
+
+                    if (activeId === responseFolderId) {
+                        loadFiles();
+                    }
+                } else {
+                    console.error('Upload failed:', response.message);
+                    $item.addClass('error');
+                    $statusText.text(response.message || 'Error');
+                    $percentText.html('<i class="bi bi-exclamation-circle-fill text-danger"></i>');
+                    
+                    // Show error to user
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Upload Failed',
+                        text: response.message || 'An error occurred during upload'
+                    });
+                }
+            } else {
+                console.error('Server error:', xhr.status, xhr.responseText);
+                $item.addClass('error');
+                $statusText.text('Server Error');
+                $percentText.html('<i class="bi bi-exclamation-circle-fill text-danger"></i>');
+            }
+            updateUploadCount();
+        };
+
+        xhr.onerror = function() {
+            console.error('Network error during upload');
+            $item.addClass('error');
+            $statusText.text('Network Error');
+            $percentText.html('<i class="bi bi-exclamation-circle-fill text-danger"></i>');
+            updateUploadCount();
+        };
+
+        xhr.open('POST', '@Url.Content("~/api/files/upload")', true);
+        xhr.withCredentials = true;
+
+        var token = $('input[name="__RequestVerificationToken"]').val();
+        if (token) {
+            xhr.setRequestHeader('RequestVerificationToken', token);
+        }
+
+        xhr.send(formData);
+    }
+
+    function updateUploadCount() {
+        const total = $('.upload-item').length;
+        const active = $('.upload-item:not(.success):not(.error)').length;
+        
+        if (active > 0) {
+            $('#uploadCountText').text(`Uploading ${active} file${active > 1 ? 's' : ''}...`);
+        } else {
+            $('#uploadCountText').text(`Uploads (${total})`);
+        }
+    }
+
+    function toggleUploadManager() {
+        $('#uploadManager').toggleClass('minimized');
+    }
+
+    function closeUploadManager() {
+        $('#uploadManager').hide();
+        $('#uploadList').empty();
+    }
+
+    function clearCompletedUploads() {
+        $('.upload-item.success, .upload-item.error').fadeOut(300, function() {
+            $(this).remove();
+            updateUploadCount();
+            if ($('.upload-item').length === 0) {
+                $('#uploadManager').hide();
+            }
+        });
+    }
+
+    // File Viewer
+    function viewFile(fileId, fileName, mimeType) {
+        $('#viewerFileName').text(fileName);
+        $('#viewerIframe').hide().attr('src', '');
+        $('#viewerFallback').hide();
+        $('#viewerLoading').show();
+        
+        // Get metadata to get a fresh download token
+        $.ajax({
+            url: `@Url.Content("~/api/files/")` + fileId + '/metadata',
+            method: 'GET',
+            success: function(res) {
+                if (res.success && res.data) {
+                    const encodedToken = encodeURIComponent(res.data.downloadToken);
+                    // Attachment URL for the download button
+                    const downloadUrl = `@Url.Content("~/api/files/download")?token=${encodedToken}`;
+                    // Inline URL for the iframe (tells browser to render, not download)
+                    const inlineUrl = `@Url.Content("~/api/files/download")?token=${encodedToken}&inline=true`;
+                    $('#viewerDownloadBtn').attr('href', downloadUrl);
+
+                    if (isViewable(mimeType)) {
+                        $('#viewerIframe').attr('src', inlineUrl);
+                    } else {
+                        $('#viewerLoading').hide();
+                        $('#viewerFallback').show();
+                    }
+                } else {
+                    toastr.error('Failed to prepare file preview.');
+                }
+            },
+            error: function() {
+                toastr.error('Error loading file metadata for preview.');
+            }
+        });
+        
+        $('#fileViewerModal').modal('show');
+    }
+
+    function isViewable(mimeType) {
+        return mimeType.startsWith('image/') || 
+               mimeType === 'application/pdf' || 
+               mimeType.startsWith('video/') || 
+               mimeType.startsWith('audio/') || 
+               mimeType.startsWith('text/');
+    }
+
+    // Download file
+    function downloadFile(token, filename) {
+        // URL encode the token since it contains special characters (|, +, =, /)
+        const encodedToken = encodeURIComponent(token);
+        window.location.href = `@Url.Content("~/api/")files/download?token=${encodedToken}`;
+    }
+
+    // Create folder
+    function showCreateFolderModal() {
+        $('#folderName').val('');
+        $('#createFolderModal').modal('show');
+    }
+
+    function createFolder() {
+        const name = $('#folderName').val().trim();
+        if (!name) {
+            toastr.error('Please enter a folder name');
+            return;
+        }
+
+        $.ajax({
+            url: '@Url.Content("~/api/folders")',
+            method: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify({
+                name: name,
+                parentFolderId: currentFolderId
+            }),
+            success: function(response) {
+                if (response.success) {
+                    toastr.success('Your new folder is ready!');
+                    $('#createFolderModal').modal('hide');
+                    loadFolders();
+                } else {
+                    toastr.error(response.message || 'We couldn\'t create the folder. Please check the name.');
+                }
+            },
+            error: function(xhr) {
+                toastr.error('We ran into a problem creating the folder.');
+            }
+        });
+    }
+
+    // Helpers
+    function getFileIcon(mimeTypeOrFilename) {
+        // Handle both MIME types and filenames
+        const str = (mimeTypeOrFilename || '').toLowerCase();
+        
+        // Check MIME type patterns
+        if (str.includes('pdf')) return 'bi-file-pdf';
+        if (str.includes('image')) return 'bi-file-image';
+        if (str.includes('word') || str.includes('.doc')) return 'bi-file-word';
+        if (str.includes('excel') || str.includes('spreadsheet') || str.includes('.xls')) return 'bi-file-excel';
+        if (str.includes('zip') || str.includes('compressed') || str.includes('.rar') || str.includes('.7z')) return 'bi-file-zip';
+        
+        // Check file extensions
+        if (str.endsWith('.pdf')) return 'bi-file-pdf';
+        if (str.match(/\.(jpg|jpeg|png|gif|bmp|svg|webp)$/)) return 'bi-file-image';
+        if (str.match(/\.(doc|docx)$/)) return 'bi-file-word';
+        if (str.match(/\.(xls|xlsx|csv)$/)) return 'bi-file-excel';
+        if (str.match(/\.(zip|rar|7z|tar|gz)$/)) return 'bi-file-zip';
+        if (str.match(/\.(txt|log)$/)) return 'bi-file-text';
+        if (str.match(/\.(mp4|avi|mov|wmv|flv|mkv)$/)) return 'bi-file-play';
+        if (str.match(/\.(mp3|wav|ogg|flac)$/)) return 'bi-file-music';
+        if (str.match(/\.(ppt|pptx)$/)) return 'bi-file-ppt';
+        
+        return 'bi-file-earmark';
+    }
+
+    function formatFileSize(bytes) {
+        if (bytes === 0) return '0 Bytes';
+        const k = 1024;
+        const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+        const i = Math.floor(Math.log(bytes) / Math.log(k));
+        return Math.round(bytes / Math.pow(k, i) * 100) / 100 + ' ' + sizes[i];
+    }
+
+    // Share File Modal
+    let selectedRecipients = [];
+    let recipientFocusedIdx = -1;
+    let recipientDropdownVisible = false;
+    let currentRecipientResults = [];
+
+    function showShareModal(fileId, fileName) {
+        $('#shareFileId').val(fileId);
+        $('#shareMessage').val('');
+        
+        // Reset recipient selector
+        selectedRecipients = [];
+        recipientFocusedIdx = -1;
+        recipientDropdownVisible = false;
+        currentRecipientResults = [];
+        $('#recipientInput').val('');
+        renderRecipientTags();
+        hideRecipientDropdown();
+        
+        // Show modal
+        $('#shareFileModal').modal('show');
+        $('#generatedLinksContainer').hide();
+        $('#generatedLinksList').empty();
+        
+        // Focus input after modal animation
+        setTimeout(() => {
+            $('#recipientInput').focus();
+        }, 300);
+    }
+
+    function getInitials(name) {
+        return name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
+    }
+
+    function isValidEmail(email) {
+        return /^[^\s@@]+@@[^\s@@]+\.[^\s@@]{2,}$/.test(email.trim());
+    }
+
+    function isRecipientSelected(id) {
+        return selectedRecipients.some(r => r.id === id);
+    }
+
+    function renderRecipientTags() {
+        const $tags = $('#recipientTags');
+        $tags.empty();
+        
+        selectedRecipients.forEach(recipient => {
+            const tagClass = recipient.type === 'internal' ? 'internal' : 'external';
+            const $tag = $(`
+                <span class="recipient-tag ${tagClass}">
+                    <span class="recipient-tag-label" title="${escapeHtml(recipient.display)}">${escapeHtml(recipient.display)}</span>
+                    <button type="button" class="recipient-tag-remove" data-id="${recipient.id}" title="Remove ${escapeHtml(recipient.display)}">✕</button>
+                </span>
+            `);
+            $tags.append($tag);
+        });
+        
+        renderRecipientSummary();
+    }
+
+    function renderRecipientSummary() {
+        const internal = selectedRecipients.filter(r => r.type === 'internal').length;
+        const external = selectedRecipients.filter(r => r.type === 'external').length;
+        
+        const $summary = $('#recipientSummary');
+        $summary.empty();
+        
+        if (internal > 0) {
+            $summary.append(`<span class="recipient-summary-badge internal"><i class="bi bi-people-fill"></i> ${internal} internal</span>`);
+        }
+        if (external > 0) {
+            $summary.append(`<span class="recipient-summary-badge external"><i class="bi bi-envelope-fill"></i> ${external} external</span>`);
+        }
+    }
+
+    function escapeHtml(text) {
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+    }
+
+    // Handle tag removal
+    $(document).on('mousedown', '.recipient-tag-remove', function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        const id = $(this).data('id');
+        selectedRecipients = selectedRecipients.filter(r => r.id !== id);
+        renderRecipientTags();
+        renderRecipientDropdown($('#recipientInput').val());
+    });
+
+    // Handle field click to focus input
+    $(document).on('click', '#recipientField', function() {
+        $('#recipientInput').focus();
+    });
+
+    function addRecipient(recipient) {
+        if (!isRecipientSelected(recipient.id)) {
+            selectedRecipients.push(recipient);
+            renderRecipientTags();
+        }
+        $('#recipientInput').val('');
+        hideRecipientDropdown();
+        $('#recipientInput').focus();
+    }
+
+    function tryAddEmailTag() {
+        const val = $('#recipientInput').val().trim();
+        if (!val || !isValidEmail(val)) return;
+        
+        const id = 'ext_' + val.toLowerCase();
+        if (!isRecipientSelected(id)) {
+            selectedRecipients.push({
+                id: id,
+                display: val,
+                email: val,
+                type: 'external'
+            });
+            renderRecipientTags();
+        }
+        $('#recipientInput').val('');
+        hideRecipientDropdown();
+    }
+
+    function removeLastRecipient() {
+        if (selectedRecipients.length > 0) {
+            selectedRecipients.pop();
+            renderRecipientTags();
+            renderRecipientDropdown($('#recipientInput').val());
+        }
+    }
+
+    function showRecipientDropdown() {
+        recipientDropdownVisible = true;
+        $('#recipientDropdown').show();
+    }
+
+    function hideRecipientDropdown() {
+        recipientDropdownVisible = false;
+        $('#recipientDropdown').hide();
+        recipientFocusedIdx = -1;
+    }
+
+    function renderRecipientDropdown(query) {
+        const q = (query || '').toLowerCase().trim();
+        currentRecipientResults = [];
+        let html = '';
+
+        // Search internal users
+        if (q.length > 0 || !q) {
+            $.ajax({
+                url: '@Url.Content("~/api/users/search")',
+                method: 'GET',
+                data: { 
+                    query: q,
+                    folderId: currentFolderId 
+                },
+                success: function(response) {
+                    if (response && response.data) {
+                        const filtered = response.data.filter(u => !isRecipientSelected(u.id));
+                        
+                        if (filtered.length > 0) {
+                            html += '<div class="recipient-section">';
+                            html += '<div class="recipient-section-label">Company Members</div>';
+                            
+                            filtered.forEach((user, i) => {
+                                currentRecipientResults.push({ type: 'user', user: user });
+                                const initials = getInitials(user.fullName || user.firstName + ' ' + user.lastName);
+                                html += `
+                                    <div class="recipient-option" data-idx="${i}">
+                                        <div class="recipient-option-avatar">${initials}</div>
+                                        <div class="recipient-option-content">
+                                            <div class="recipient-option-name">${escapeHtml(user.fullName || user.firstName + ' ' + user.lastName)}</div>
+                                            <div class="recipient-option-sub">${escapeHtml(user.contactEmail)}</div>
+                                        </div>
+                                        <span class="recipient-badge internal">Internal</span>
+                                    </div>
+                                `;
+                            });
+                            
+                            html += '</div>';
+                        }
+
+                        // Add external email option
+                        if (q && isValidEmail(q) && !isRecipientSelected('ext_' + q)) {
+                            if (filtered.length > 0) {
+                                html += '<div class="recipient-divider"></div>';
+                            }
+                            const extIdx = currentRecipientResults.length;
+                            currentRecipientResults.push({ type: 'email', email: q });
+                            html += `
+                                <div class="recipient-section">
+                                    <div class="recipient-section-label">External</div>
+                                    <div class="recipient-option" data-idx="${extIdx}">
+                                        <div class="recipient-option-avatar external">✉</div>
+                                        <div class="recipient-option-content">
+                                            <div class="recipient-option-name">${escapeHtml(q)}</div>
+                                            <div class="recipient-option-sub">Add as external recipient</div>
+                                        </div>
+                                        <span class="recipient-badge external">External</span>
+                                    </div>
+                                </div>
+                            `;
+                        } else if (q && q.includes('@@') && !isValidEmail(q) && filtered.length === 0) {
+                            html += '<div class="recipient-hint">Finish typing a valid email to add as external</div>';
+                        } else if (!q && filtered.length === 0) {
+                            html += '<div class="recipient-empty">All members already added</div>';
+                        } else if (q && filtered.length === 0 && !isValidEmail(q)) {
+                            html += '<div class="recipient-empty">No matches · type a full email to add externally</div>';
+                        }
+
+                        $('#recipientDropdown').html(html);
+                        attachRecipientOptionHandlers();
+                        recipientFocusedIdx = -1;
+                        showRecipientDropdown();
+                    }
+                }
+            });
+        } else {
+            hideRecipientDropdown();
+        }
+    }
+
+    function attachRecipientOptionHandlers() {
+        $('#recipientDropdown .recipient-option').off('mousedown').on('mousedown', function(e) {
+            e.preventDefault();
+            const idx = parseInt($(this).data('idx'));
+            selectRecipientByIdx(idx);
+        });
+    }
+
+    function selectRecipientByIdx(idx) {
+        const r = currentRecipientResults[idx];
+        if (!r) return;
+        
+        if (r.type === 'user') {
+            addRecipient({
+                id: r.user.id,
+                display: r.user.fullName || r.user.firstName + ' ' + r.user.lastName,
+                email: r.user.contactEmail,
+                type: 'internal'
+            });
+        } else {
+            addRecipient({
+                id: 'ext_' + r.email.toLowerCase(),
+                display: r.email,
+                email: r.email,
+                type: 'external'
+            });
+        }
+    }
+
+    function moveRecipientFocus(dir) {
+        const $opts = $('#recipientDropdown .recipient-option');
+        if ($opts.length === 0) return;
+        
+        $opts.eq(recipientFocusedIdx).removeClass('focused');
+        recipientFocusedIdx = (recipientFocusedIdx + dir + $opts.length) % $opts.length;
+        $opts.eq(recipientFocusedIdx).addClass('focused');
+        $opts.eq(recipientFocusedIdx)[0].scrollIntoView({ block: 'nearest' });
+    }
+
+    // Recipient input event handlers
+    $('#recipientInput').on('input', function() {
+        const val = $(this).val();
+        if (val.length > 0 || document.activeElement === this) {
+            renderRecipientDropdown(val);
+        } else {
+            hideRecipientDropdown();
+        }
+    });
+
+    $('#recipientInput').on('focus', function() {
+        renderRecipientDropdown($(this).val());
+    });
+
+    $('#recipientInput').on('keydown', function(e) {
+        if (e.key === 'ArrowDown') {
+            e.preventDefault();
+            moveRecipientFocus(1);
+        } else if (e.key === 'ArrowUp') {
+            e.preventDefault();
+            moveRecipientFocus(-1);
+        } else if (e.key === 'Enter' || e.key === ',') {
+            e.preventDefault();
+            if (recipientFocusedIdx >= 0 && recipientDropdownVisible) {
+                selectRecipientByIdx(recipientFocusedIdx);
+            } else {
+                tryAddEmailTag();
+            }
+        } else if (e.key === 'Escape') {
+            hideRecipientDropdown();
+        } else if (e.key === 'Backspace' && $(this).val() === '') {
+            removeLastRecipient();
+        }
+    });
+
+    // Close dropdown when clicking outside
+    $(document).on('mousedown', function(e) {
+        if (!$(e.target).closest('.recipient-selector-wrap').length) {
+            hideRecipientDropdown();
+        }
+    });
+
+    // Generate shareable link
+    function generateShareLink() {
+        const fileId = $('#shareFileId').val();
+        const expirationDays = parseInt($('#linkExpirationDuration').val());
+
+        if (!fileId) {
+            Swal.fire({
+                icon: 'error',
+                title: 'Error',
+                text: 'No file selected'
+            });
+            return;
+        }
+
+        $.ajax({
+            url: '@Url.Content("~/api/shares/link")',
+            method: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify({
+                fileId: fileId,
+                expirationDays: expirationDays
+            }),
+            success: function(response) {
+                if (response.success) {
+                    // Fixed: Use the correct route pattern /crm/share/{token}
+                    const baseUrl = window.location.origin;
+                    const shareUrl = `${baseUrl}/crm/share/${response.data.token}`;
+                    
+                    const linkHtml = `
+                        <div class="input-group mb-2">
+                            <input type="text" class="form-control" value="${shareUrl}" readonly id="generatedLink_${response.data.token}" style="border-radius: 8px 0 0 8px; border: 2px solid #10b981; background: white; font-family: monospace; font-size: 13px;">
+                            <button class="btn btn-success" type="button" onclick="copyLinkToClipboard('${response.data.token}')" style="border-radius: 0 8px 8px 0; border: 2px solid #10b981; border-left: none;">
+                                <i class="bi bi-clipboard"></i> Copy
+                            </button>
+                        </div>
+                        <small class="text-muted" style="font-size: 11px;">
+                            <i class="bi bi-clock"></i> Expires: ${new Date(response.data.expiresAt).toLocaleString()}
+                        </small>
+                    `;
+                    $('#generatedLinksList').append(linkHtml);
+                    $('#generatedLinksContainer').show();
+                } else {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Error',
+                        text: response.message || 'Failed to generate link'
+                    });
+                }
+            },
+            error: function(xhr) {
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Error',
+                    text: 'Failed to generate share link'
+                });
+            }
+        });
+    }
+
+    // Copy link to clipboard
+    function copyLinkToClipboard(token) {
+        const linkInput = document.getElementById(`generatedLink_${token}`);
+        const link = linkInput.value;
+
+        // Try using the Clipboard API first
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(link).then(function() {
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Copied!',
+                    text: 'Link copied to clipboard',
+                    timer: 2000,
+                    showConfirmButton: false
+                });
+            }).catch(function(err) {
+                // Fallback to manual selection
+                fallbackCopyToClipboard(linkInput);
+            });
+        } else {
+            // Fallback for older browsers
+            fallbackCopyToClipboard(linkInput);
+        }
+    }
+
+    function fallbackCopyToClipboard(input) {
+        input.select();
+        input.setSelectionRange(0, 99999); // For mobile devices
+        
+        try {
+            document.execCommand('copy');
+            Swal.fire({
+                icon: 'success',
+                title: 'Copied!',
+                text: 'Link copied to clipboard',
+                timer: 2000,
+                showConfirmButton: false
+            });
+        } catch (err) {
+            Swal.fire({
+                icon: 'error',
+                title: 'Copy Failed',
+                text: 'Please manually copy the link'
+            });
+        }
+    }
+
+    // Generic copy to clipboard function for external share links
+    function copyToClipboard(elementId) {
+        const input = document.getElementById(elementId);
+        if (!input) return;
+        
+        const link = input.value;
+
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(link).then(function() {
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Copied!',
+                    text: 'Link copied to clipboard',
+                    toast: true,
+                    position: 'top-end',
+                    timer: 2000,
+                    showConfirmButton: false
+                });
+            }).catch(function(err) {
+                fallbackCopyToClipboard(input);
+            });
+        } else {
+            fallbackCopyToClipboard(input);
+        }
+    }
+
+    function shareFile() {
+        const fileId = $('#shareFileId').val();
+        const message = $('#shareMessage').val();
+        
+        // Use the link expiration duration for both internal and external shares
+        const duration = parseInt($('#linkExpirationDuration').val()); // 0 = no limit
+
+        if (!selectedRecipients || selectedRecipients.length === 0) {
+            Swal.fire({
+                icon: 'warning',
+                title: 'No People Selected',
+                text: 'Please choose at least one person to share with'
+            });
+            return;
+        }
+
+        const internalRecipients = [];
+        const externalEmails = [];
+        
+        selectedRecipients.forEach(recipient => {
+            if (recipient.type === 'external') {
+                externalEmails.push(recipient.email);
+            } else {
+                internalRecipients.push({
+                    userId: recipient.id,
+                    canView: true,
+                    canDownload: true
+                });
+            }
+        });
+
+        var requests = [];
+
+        if (internalRecipients.length > 0) {
+            requests.push($.ajax({
+                url: '@Url.Content("~/api/shares")',
+                method: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify({
+                    fileId: fileId,
+                    recipients: internalRecipients,
+                    message: message,
+                    noExpiry: duration === 0,
+                    expirationDays: duration === 0 ? 0 : duration
+                })
+            }));
+        }
+
+        if (externalEmails.length > 0) {
+            requests.push($.ajax({
+                url: '@Url.Content("~/api/shares/external")',
+                method: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify({
+                    entityType: 0, // File
+                    entityId: fileId,
+                    emails: externalEmails,
+                    expirationDays: duration === 0 ? 0 : duration,
+                    noExpiry: duration === 0,
+                    canView: true,
+                    canEdit: false
+                })
+            }));
+        }
+
+        Promise.allSettled(requests).then((results) => {
+            let hasError = false;
+            let externalTokens = [];
+
+            results.forEach(result => {
+                if (result.status === 'rejected' || (result.value && result.value.success === false)) {
+                    hasError = true;
+                } else if (result.value && result.value.data) {
+                    if (Array.isArray(result.value.data)) {
+                        externalTokens.push(...result.value.data);
+                    }
+                }
+            });
+
+            if (externalTokens.length > 0) {
+                $('#generatedLinksContainer').show();
+                let linksHtml = '';
+                externalTokens.forEach(t => {
+                    const hostUrl = window.location.origin;
+                    const shareUrl = `${hostUrl}/crm/share/${t.token}`;
+                    linksHtml += `<div class="d-flex justify-content-between align-items-center mb-2 p-2 bg-light rounded">
+                        <span class="text-truncate me-2" style="max-width: 200px;" title="${t.recipientEmail}">
+                            <i class="bi bi-envelope me-1"></i>${t.recipientEmail}
+                        </span>
+                        <div class="input-group" style="max-width: 400px;">
+                            <input type="text" class="form-control form-control-sm" readonly value="${shareUrl}" id="link_${t.token}">
+                            <button class="btn btn-sm btn-outline-primary" onclick="copyToClipboard('link_${t.token}')">
+                                <i class="bi bi-clipboard"></i>
+                            </button>
+                        </div>
+                    </div>`;
+                });
+                $('#generatedLinksList').html(linksHtml);
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Links Generated!',
+                    text: 'External share links have been created and emailed to recipients.',
+                    timer: 3000
+                });
+            } else if (!hasError) {
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Done!',
+                    text: 'Your file has been shared.',
+                    timer: 2000,
+                    showConfirmButton: false
+                });
+                $('#shareFileModal').modal('hide');
+                selectedRecipients = [];
+                renderRecipientTags();
+            } else {
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Error',
+                    text: 'Some sharing operations failed. Please try again.'
+                });
+            }
+        });
+    }
+
+    // Manage Contributors Modal
+    function showManageContributorsModal(folderId) {
+        $('#manageFolderId').val(folderId);
+        loadContributors(folderId);
+        
+        // Destroy existing Select2 instance if it exists
+        if ($('#contributorUserSelect').hasClass("select2-hidden-accessible")) {
+            $('#contributorUserSelect').select2('destroy');
+        }
+        
+        // Show modal first
+        $('#manageContributorsModal').modal('show');
+        
+        // Initialize Select2 after modal is shown
+        setTimeout(() => {
+            $('#contributorUserSelect').select2({
+                dropdownParent: $('#manageContributorsModal'),
+                placeholder: 'Select a user',
+                allowClear: true,
+                width: '100%',
+                ajax: {
+                    url: '@Url.Content("~/api/users/search")',
+                    dataType: 'json',
+                    delay: 250,
+                    data: function (params) {
+                        return { 
+                            query: params.term || '',
+                            folderId: $('#manageFolderId').val() // Filter out existing members
+                        };
+                    },
+                    processResults: function (data) {
+                        if (!data || !data.data) {
+                            return { results: [] };
+                        }
+                        return {
+                            results: data.data.map(user => ({
+                                id: user.id,
+                                text: `${user.fullName || user.firstName + ' ' + user.lastName} (${user.contactEmail})`
+                            }))
+                        };
+                    },
+                    cache: false // Disable cache so new members appear immediately
+                },
+                minimumInputLength: 0
+            });
+        }, 300);
+    }
+
+    function loadContributors(folderId) {
+        $.ajax({
+            url: `@Url.Content("~/api/folders/")${folderId}/contributors`,
+            method: 'GET',
+            success: function(response) {
+                if (response.success) {
+                    renderContributors(response.data);
+                }
+            },
+            error: function(xhr) {
+                console.error('Error loading contributors:', xhr);
+            }
+        });
+    }
+
+    function renderContributors(contributors) {
+        if (contributors.length === 0) {
+            $('#contributorsList').html('<tr><td colspan="4" class="text-center text-muted">No contributors yet</td></tr>');
+            return;
+        }
+
+        let html = '';
+        contributors.forEach(contributor => {
+            const roleName = contributor.role === 'Contributor_Edit' ? 'Can Edit' : 'View Only';
+            html += `
+                <tr>
+                    <td>${contributor.userName}</td>
+                    <td>${contributor.userEmail}</td>
+                    <td><span class="badge bg-${contributor.role === 'Contributor_Edit' ? 'primary' : 'secondary'}">${roleName}</span></td>
+                    <td>
+                        <button class="btn btn-sm btn-outline-danger" onclick="removeContributor('${contributor.userId}')">
+                            <i class="bi bi-trash"></i> Remove
+                        </button>
+                    </td>
+                </tr>
+            `;
+        });
+        $('#contributorsList').html(html);
+    }
+
+    function addContributor() {
+        const folderId = $('#manageFolderId').val();
+        const selectedUsers = $('#contributorUserSelect').select2('data');
+        const role = $('#contributorRole').val();
+
+        if (!selectedUsers || selectedUsers.length === 0) {
+            Swal.fire({
+                icon: 'warning',
+                title: 'No Person Chosen',
+                text: 'Please select someone to add to this folder'
+            });
+            return;
+        }
+
+        const selectedUser = selectedUsers[0];
+
+        $.ajax({
+            url: `@Url.Content("~/api/folders/")${folderId}/contributors`,
+            method: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify({
+                userId: selectedUser.id,
+                role: role
+            }),
+            success: function(response) {
+                if (response.success) {
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'All Set!',
+                        text: 'Member added to the folder successfully',
+                        timer: 2000,
+                        showConfirmButton: false
+                    });
+                    $('#contributorUserSelect').val(null).trigger('change');
+                    loadContributors(folderId);
+                } else {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Error',
+                        text: response.message || 'Failed to add contributor'
+                    });
+                }
+            },
+            error: function(xhr) {
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Oops!',
+                    text: 'We couldn\'t add the member. Please try again.'
+                });
+            }
+        });
+    }
+
+    async function removeContributor(userId) {
+        const folderId = $('#manageFolderId').val();
+        
+        const result = await Swal.fire({
+            title: 'Remove Member?',
+            text: 'Are you sure you want to remove this person\'s access?',
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#d33',
+            cancelButtonColor: '#6c757d',
+            confirmButtonText: 'Yes, remove them',
+            cancelButtonText: 'Cancel'
+        });
+
+        if (!result.isConfirmed) {
+            return;
+        }
+
+        $.ajax({
+            url: `@Url.Content("~/api/folders/")${folderId}/contributors/${userId}`,
+            method: 'DELETE',
+            success: function(response) {
+                if (response.success) {
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Removed!',
+                        text: 'The member has been removed from this folder',
+                        timer: 2000,
+                        showConfirmButton: false
+                    });
+                    loadContributors(folderId);
+                } else {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Error',
+                        text: response.message || 'Failed to remove contributor'
+                    });
+                }
+            },
+            error: function(xhr) {
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Error',
+                    text: 'Failed to remove contributor'
+                });
+            }
+        });
+    }
+
+    // Rename File
+    async function renameFile(fileId, currentName) {
+        const { value: newName } = await Swal.fire({
+            title: 'Change Name',
+            input: 'text',
+            inputLabel: 'Enter the new name',
+            inputValue: currentName,
+            showCancelButton: true,
+            confirmButtonText: 'Save',
+            confirmButtonColor: '#111827',
+            inputValidator: (value) => {
+                if (!value) {
+                    return 'Please enter a name';
+                }
+                if (value === currentName) {
+                    return 'Please enter a different name if you want to change it';
+                }
+            }
+        });
+
+        if (!newName) {
+            return;
+        }
+
+        $.ajax({
+            url: `@Url.Content("~/api/files/")${fileId}/rename`,
+            method: 'PUT',
+            contentType: 'application/json',
+            data: JSON.stringify({ newName: newName }),
+            success: function(response) {
+                if (response.success) {
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Updated!',
+                        text: 'The file name has been updated',
+                        timer: 2000,
+                        showConfirmButton: false
+                    });
+                    loadFiles();
+                } else {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Error',
+                        text: response.message || 'Failed to rename file'
+                    });
+                }
+            },
+            error: function(xhr) {
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Error',
+                    text: 'Failed to rename file'
+                });
+            }
+        });
+    }
+
+    // Delete File
+    async function deleteFile(fileId, fileName) {
+        const result = await Swal.fire({
+            title: 'Delete File?',
+            text: `Are you sure you want to delete "${fileName}"? This action cannot be undone.`,
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#d33',
+            cancelButtonColor: '#6c757d',
+            confirmButtonText: 'Yes, delete it!',
+            cancelButtonText: 'Cancel'
+        });
+
+        if (!result.isConfirmed) {
+            return;
+        }
+
+        $.ajax({
+            url: `@Url.Content("~/api/files/")${fileId}`,
+            method: 'DELETE',
+            success: function(response) {
+                if (response.success) {
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Deleted!',
+                        text: 'The file has been permanently removed',
+                        timer: 2000,
+                        showConfirmButton: false
+                    });
+                    loadFiles();
+                } else {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Oops!',
+                        text: response.message || 'We couldn\'t delete the file'
+                    });
+                }
+            },
+            error: function(xhr) {
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Error',
+                    text: 'There was a problem deleting the file'
+                });
+            }
+        });
+    }
+
+    // Shared With Me View
+    // ─── Show Shared With Me Folder ─────────────────────────────────────────────
+    function showSharedWithMe() {
+        currentFolderId = null;
+        currentView = 'shared-with-me'; // track current view
+        
+        // Update sidebar active state
+        $('.folder-item').removeClass('active');
+        $('#sharedWithMeBtn').addClass('active');
+        $('#manageContributorsBtn').hide();
+        $('#viewActivityLogBtn').hide();
+        $('.file-toolbar .btn-primary').hide(); // no upload in this view
+        $('#newFolderBtn').hide();
+        
+        $('#breadcrumb').html('<li class="breadcrumb-item active"><i class="bi bi-people-fill me-2"></i>Shared with me</li>');
+        
+        // Mark all as viewed when folder is opened
+        $.ajax({
+            url: '@Url.Content("~/api/shares/mark-all-viewed")',
+            method: 'POST',
+            success: function() {
+                updateBadge(0);
+            }
+        });
+        
+        loadSharedWithMe();
+    }
+
+    function loadSharedWithMe() {
+        $('#fileGridView').html(`
+            <div style="grid-column:1/-1;text-align:center;padding:40px 0">
+                <div class="spinner-border spinner-border-sm text-secondary" role="status"></div>
+            </div>
+        `);
+        
+        $.ajax({
+            url: '@Url.Content("~/api/shares/shared-with-me")',
+            method: 'GET',
+            success: function(response) {
+                if (response.success) {
+                    renderSharedWithMeFiles(response.data);
+                }
+            },
+            error: function() {
+                renderSharedWithMeFiles([]);
+            }
+        });
+    }
+
+    function renderSharedWithMeFiles(shares) {
+        if (!shares || shares.length === 0) {
+            $('#fileGridView').html(`
+                <div class="empty-state">
+                    <i class="bi bi-people"></i>
+                    <h5>Nothing shared with you yet</h5>
+                    <p>Files shared by your teammates will appear here</p>
+                </div>
+            `);
+            return;
+        }
+        
+        let html = '';
+        shares.forEach(file => {
+            const icon = getFileIcon(file.mimeType);
+            const size = formatFileSize(file.fileSizeBytes);
+            const sharedBy = file.sharedByUserName || 'Unknown';
+            const sharedDate = new Date(file.sharedAt).toLocaleDateString();
+            
+            // Expiry label
+            let expiryHtml = '';
+            if (file.noExpiry) {
+                expiryHtml = `<span style="font-size:10px;color:#10b981;background:#f0fdf4;padding:1px 7px;border-radius:10px;border:1px solid #bbf7d0">No expiry</span>`;
+            } else if (file.expiresAt) {
+                const exp = new Date(file.expiresAt);
+                const daysLeft = Math.ceil((exp - new Date()) / 86400000);
+                const urgentColor = daysLeft <= 2 ? '#ef4444' : '#64748b';
+                expiryHtml = `<span style="font-size:10px;color:${urgentColor}">Expires ${exp.toLocaleDateString()}</span>`;
+            }
+            
+            // Unviewed indicator
+            const unviewedDot = !file.isViewed 
+                ? `<span style="width:8px;height:8px;border-radius:50%;background:#3b82f6;display:inline-block;margin-left:4px;flex-shrink:0" title="New"></span>`
+                : '';
+            
+            html += `
+                <div class="file-card" style="${!file.isViewed ? 'border-color:#bfdbfe;' : ''}">
+                    <div>
+                        <div class="file-icon" onclick="viewSharedFile('${file.shareId}', '${file.fileId}', '${file.fileName.replace(/'/g, "\\'")}', '${file.mimeType}')">
+                            <i class="bi ${icon}"></i>
+                        </div>
+                        <div class="file-name text-truncate" title="${file.fileName}" style="display:flex;align-items:center;justify-content:center;gap:4px">
+                            ${file.fileName}${unviewedDot}
+                        </div>
+                        <div class="file-size mb-1">${size}</div>
+                        <div style="font-size:11px;color:#94a3b8;margin-bottom:4px">
+                            <i class="bi bi-person-circle"></i> ${sharedBy} · ${sharedDate}
+                        </div>
+                        <div>${expiryHtml}</div>
+                    </div>
+                    <div class="mt-3">
+                        <button class="btn btn-sm btn-outline-info"
+                                 onclick="viewSharedFile('${file.shareId}', '${file.fileId}', '${file.fileName.replace(/'/g, "\\'")}', '${file.mimeType}')"
+                                 title="View">
+                            <i class="bi bi-eye"></i>
+                        </button>
+                        <button class="btn btn-sm btn-outline-dark"
+                                 onclick="downloadSharedFile('${file.downloadToken}', '${file.fileName}')"
+                                 title="Download">
+                            <i class="bi bi-download"></i>
+                        </button>
+                    </div>
+                </div>
+            `;
+        });
+        
+        $('#fileGridView').html(html);
+    }
+
+    function viewSharedFile(shareId, fileId, fileName, mimeType) {
+        // Mark as viewed on the server + update UI immediately (no reload)
+        $.ajax({
+            url: `@Url.Content("~/api/shares/")${shareId}/mark-viewed`,
+            method: 'POST',
+            success: function(res) {
+                if (res.success && currentUnviewedCount > 0) {
+                    updateBadge(currentUnviewedCount - 1);
+                }
+            }
+        });
+        
+        // Open the file viewer (reuse existing)
+        viewFile(fileId, fileName, mimeType);
+    }
+
+    function downloadSharedFile(token, filename) {
+        downloadFile(token, filename); // reuse existing
+    }
+
+    // Global Folder Activity Log
+    let currentActivityPage = 1;
+    let activityFilters = {};
+
+    function showGlobalFolderActivityLog() {
+        $('#globalActivityLogModal').modal('show');
+        loadActivityLog();
+    }
+
+    function loadActivityLog(page = 1) {
+        currentActivityPage = page;
+        
+        const params = new URLSearchParams({
+            page: page,
+            pageSize: 50,
+            ...activityFilters
+        });
+
+        $.ajax({
+            url: `@Url.Content("~/api/folders/")${currentFolderId}/activity?${params.toString()}`,
+            method: 'GET',
+            success: function(response) {
+                if (response.success) {
+                    renderActivityLog(response.data);
+                } else {
+                    $('#activityLogTableBody').html(`
+                        <tr>
+                            <td colspan="4" class="text-center text-danger py-4">
+                                <i class="bi bi-exclamation-circle me-2"></i>${response.message || 'Failed to load activity log'}
+                            </td>
+                        </tr>
+                    `);
+                }
+            },
+            error: function(xhr) {
+                $('#activityLogTableBody').html(`
+                    <tr>
+                        <td colspan="4" class="text-center text-danger py-4">
+                            <i class="bi bi-exclamation-circle me-2"></i>Error loading activity log
+                        </td>
+                    </tr>
+                `);
+            }
+        });
+    }
+
+    function renderActivityLog(data) {
+        const logs = data.logs || data || [];
+        
+        if (logs.length === 0) {
+            $('#activityLogTableBody').html(`
+                <tr>
+                    <td colspan="4" class="text-center text-muted py-4">
+                        <i class="bi bi-inbox me-2"></i>No activity found
+                    </td>
+                </tr>
+            `);
+            $('#activityLogInfo').text('Showing 0 entries');
+            return;
+        }
+
+        let html = '';
+        logs.forEach(log => {
+            const timestamp = new Date(log.timestamp).toLocaleString();
+            const actionBadge = getActionBadge(log.actionName);
+            const fileName = log.fileName || log.folderName || '-';
+            
+            html += `
+                <tr>
+                    <td>${timestamp}</td>
+                    <td>${log.actorName || 'Unknown'}</td>
+                    <td>${actionBadge}</td>
+                    <td>${fileName}</td>
+                </tr>
+            `;
+        });
+
+        $('#activityLogTableBody').html(html);
+        $('#activityLogInfo').text(`Showing ${logs.length} entries`);
+    }
+
+    function getActionBadge(action) {
+        const badges = {
+            'Upload': '<span class="badge bg-success">Upload</span>',
+            'Download': '<span class="badge bg-info">Download</span>',
+            'Delete': '<span class="badge bg-danger">Delete</span>',
+            'Share': '<span class="badge bg-primary">Share</span>',
+            'Rename': '<span class="badge bg-warning">Rename</span>',
+            'CreateFolder': '<span class="badge bg-secondary">Create Folder</span>',
+            'DeleteFolder': '<span class="badge bg-danger">Delete Folder</span>'
+        };
+        return badges[action] || `<span class="badge bg-secondary">${action}</span>`;
+    }
+
+    function applyActivityFilters() {
+        activityFilters = {
+            action: $('#activityFilterAction').val(),
+            user: $('#activityFilterUser').val(),
+            dateFrom: $('#activityFilterDateFrom').val(),
+            dateTo: $('#activityFilterDateTo').val()
+        };
+        
+        // Remove empty filters
+        Object.keys(activityFilters).forEach(key => {
+            if (!activityFilters[key]) delete activityFilters[key];
+        });
+        
+        loadActivityLog(1);
+    }
+
+</script>
+
+<!-- Folder Context Menu HTML Layer -->
+<ul id="folder-context-menu" class="dropdown-menu shadow" style="display:none; position:absolute; z-index:1060; border: 1px solid #e2e8f0; border-radius: 8px; font-size:14px; min-width:200px;">
+    <li><a class="dropdown-item py-2" href="#" id="ctx-manage-contributors"><i class="bi bi-people me-2"></i> Manage Contributors</a></li>
+    <li><a class="dropdown-item py-2" href="#" id="ctx-rename"><i class="bi bi-pencil me-2"></i> Rename Folder</a></li>
+    <li><a class="dropdown-item py-2" href="#" id="ctx-logs"><i class="bi bi-journal-text me-2"></i> View Logs</a></li>
+    <li><hr class="dropdown-divider my-1"></li>
+    <li><a class="dropdown-item text-danger py-2" href="#" id="ctx-delete"><i class="bi bi-trash me-2"></i> Delete Folder</a></li>
+</ul>
+
+<!-- Folder Logs Modal -->
+<div class="modal fade" id="folderLogsModal">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-journal-text me-2"></i>Folder Activity Logs</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0" id="folderLogsTable">
+                        <thead class="bg-light">
+                            <tr>
+                                <th class="border-0 px-4">Timestamp</th>
+                                <th class="border-0">Action</th>
+                                <th class="border-0">Actor</th>
+                                <th class="border-0 px-4">File Target</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Upload Manager Panel -->
+<div class="upload-manager" id="uploadManager">
+    <div class="upload-manager-header" onclick="toggleUploadManager()">
+        <h6 id="uploadCountText">Uploads</h6>
+        <div class="upload-manager-controls">
+            <i class="bi bi-trash" onclick="event.stopPropagation(); clearCompletedUploads()" title="Clear Completed"></i>
+            <i class="bi bi-dash-lg" title="Minimize"></i>
+            <i class="bi bi-x-lg" onclick="event.stopPropagation(); closeUploadManager()" title="Close"></i>
+        </div>
+    </div>
+    <div class="upload-manager-body" id="uploadList">
+        <!-- Upload items go here -->
+    </div>
+</div>
+
+<!-- Global Folder Activity Log Modal -->
+<div class="modal fade" id="globalActivityLogModal" tabindex="-1">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="bi bi-clock-history me-2"></i> Global Folder Activity Log
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead class="bg-light">
+                            <tr>
+                                <th>Timestamp</th>
+                                <th>User</th>
+                                <th>Action</th>
+                                <th>File/Folder</th>
+                            </tr>
+                        </thead>
+                        <tbody id="activityLogTableBody">
+                            <tr>
+                                <td colspan="4" class="text-center py-4">
+                                    <div class="spinner-border spinner-border-sm" role="status">
+                                        <span class="visually-hidden">Loading...</span>
+                                    </div>
+                                    <span class="ms-2">Loading activity log...</span>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div id="activityLogPagination" class="d-flex justify-content-between align-items-center mt-3">
+                    <div class="text-muted" id="activityLogInfo">Showing 0 entries</div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+}

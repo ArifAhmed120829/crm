@@ -1,0 +1,427 @@
+@model CRM.Core.Models.Pipeline
+
+@{
+    var isEdit = Model.Id != Guid.Empty;
+    var actionUrl = isEdit ? Url.Action("Edit", new { id = Model.Id }) : Url.Action("Create");
+    var companyId = ViewBag.CompanyId as Guid?;
+    var products = ViewBag.Products as List<CRM.Core.Models.Product>;
+    var showProductSelector = companyId != null && products != null;
+
+    // Parse existing stage conditions JSON for pre-populating checkboxes
+    var existingConditions = new System.Collections.Generic.Dictionary<string, System.Collections.Generic.List<string>>(StringComparer.OrdinalIgnoreCase);
+    if (!string.IsNullOrEmpty(Model.StageConditions))
+    {
+        try
+        {
+            existingConditions = System.Text.Json.JsonSerializer.Deserialize<
+                System.Collections.Generic.Dictionary<string, System.Collections.Generic.List<string>>>(
+                Model.StageConditions,
+                new System.Text.Json.JsonSerializerOptions { PropertyNameCaseInsensitive = true }
+            ) ?? existingConditions;
+        }
+        catch { }
+    }
+}
+
+<form id="pipelineForm" method="post" action="@actionUrl">
+    @Html.AntiForgeryToken()
+    @Html.HiddenFor(m => m.Id)
+    <input type="hidden" id="stageConditionsField" name="StageConditions" value="@Model.StageConditions" />
+
+    <div class="row">
+        <div class="col-md-12">
+            <div id="validationErrors" class="alert alert-danger" role="alert" style="display:none; font-size: 13px;"></div>
+
+            <!-- Product Selector (Company View) -->
+            @if (showProductSelector)
+            {
+                <div class="mb-3">
+                    <label class="form-label" style="font-size: 12px; color: #40424C; margin-bottom: 6px; display: block; font-weight: 500;">Product Name :</label>
+                    <select id="productSelector" name="ProductId" class="form-select form-control" required style="font-size: 13px; padding: 8px 12px; height: 38px; border: 1px solid #e5e7eb; border-radius: 6px; color: #111827; background-color: white;">
+                        <option value="">Select Product</option>
+                        @if (products != null && products.Any())
+                        {
+                            @foreach (var product in products)
+                            {
+                                <option value="@product.Id" data-product-name="@product.ProductName">@product.ProductName</option>
+                            }
+                        }
+                    </select>
+                    @if (products == null || !products.Any())
+                    {
+                        <small class="text-muted" style="font-size: 11px; margin-top: 4px; display: block;">All products in this company already have pipelines.</small>
+                    }
+                    <span class="text-danger" id="productError" style="font-size: 11px;"></span>
+                </div>
+                <input type="hidden" asp-for="Name" id="pipelineName" />
+            }
+            else
+            {
+                <input type="hidden" asp-for="ProductId" />
+                <input type="hidden" asp-for="Name" id="pipelineName" />
+            }
+
+            <!-- Stage Duration Days -->
+            <div class="mb-3">
+                <label class="form-label" style="font-size: 12px; color: #40424C; margin-bottom: 6px; display: block; font-weight: 500;">Stage Duration (Days) :</label>
+                <input type="number" asp-for="StageDurationDays" class="form-control" min="1" max="365" placeholder="Enter days (default: 15)" style="font-size: 13px; padding: 8px 12px; height: 38px; border: 1px solid #e5e7eb; border-radius: 6px; color: #111827;" />
+                <small class="text-muted" style="font-size: 11px; margin-top: 4px; display: block;">Users will receive a notification if a lead stays in any stage longer than this duration.</small>
+                <span asp-validation-for="StageDurationDays" class="text-danger" style="font-size: 11px;"></span>
+            </div>
+
+            <!-- Stages -->
+            <div class="mb-3">
+                <label class="form-label" style="font-size: 12px; color: #40424C; margin-bottom: 6px; display: block; font-weight: 500;">Stage Name :</label>
+                <div id="stagesContainer">
+                    @if (!string.IsNullOrEmpty(Model.Stage))
+                    {
+                        var stages = Model.Stage.Split(',', StringSplitOptions.RemoveEmptyEntries);
+                        foreach (var stage in stages)
+                        {
+                            var stageTrimmed = stage.Trim();
+                            var checkedFields = existingConditions.ContainsKey(stageTrimmed)
+                                ? existingConditions[stageTrimmed]
+                                : new System.Collections.Generic.List<string>();
+                            @Html.Raw(RenderStageRow(stageTrimmed, true, checkedFields))
+                        }
+                    }
+                    else
+                    {
+                        @Html.Raw(RenderStageRow("", false, new System.Collections.Generic.List<string>()))
+                    }
+                </div>
+                <input type="hidden" asp-for="Stage" id="stageHiddenField" />
+                <span asp-validation-for="Stage" class="text-danger" style="font-size: 11px;"></span>
+            </div>
+        </div>
+    </div>
+
+    <div class="mt-4 pt-3 text-end" style="border-top: 1px solid #e5e7eb;">
+        <button type="button" class="btn" data-bs-dismiss="offcanvas" style="background-color: #111827; color: white; padding: 8px 24px; font-size: 13px; border-radius: 6px; border: none; font-weight: 500;">Cancel</button>
+        @if (!isEdit)
+        {
+            <button type="button" class="btn ms-2" onclick="submitPipelineForm('saveAndNew')" style="background-color: white; color: #111827; border: 1px solid #e5e7eb; padding: 8px 20px; font-size: 13px; border-radius: 6px; font-weight: 500;">Save & New</button>
+        }
+        <button type="button" class="btn ms-2" onclick="submitPipelineForm('save')" style="background-color: white; color: #111827; border: 1px solid #e5e7eb; padding: 8px 24px; font-size: 13px; border-radius: 6px; font-weight: 500;">Save</button>
+    </div>
+</form>
+
+@functions {
+    string RenderStageRow(string stageName, bool withRemove, System.Collections.Generic.List<string> checkedFields)
+    {
+        var allFields = new System.Collections.Generic.List<(string Id, string Label)>
+        {
+            ("req_companyName",    "Company Name"),
+            ("req_employee",       "Employee Count"),
+            ("req_zone",           "Zone"),
+            ("req_area",           "Area"),
+            ("req_contactPersons", "Contact Persons"),
+            ("req_startDate",      "Start Date"),
+            ("req_endDate",        "End Date"),
+            ("req_demonstration",  "Demonstration"),
+            ("req_amount",         "Amount"),
+            ("req_proposalDocs",   "Proposal Documents"),
+            ("req_siteVisit",      "Site Visit"),
+            ("req_boq",            "BOQ"),
+            ("req_alp",            "Arch. Layout Plan"),
+        };
+
+        var sb = new System.Text.StringBuilder();
+
+        sb.Append(@"<div class=""stage-row-wrapper"" style=""margin-bottom:4px;"">");
+
+        // Main row
+        sb.Append(@"<div class=""d-flex stage-row align-items-center"" style=""margin-bottom:2px;"">");
+        // Drag handle
+        sb.Append(@"<span class=""drag-handle"" title=""Drag to reorder"" style=""cursor:move; color:#adb5bd; padding:0 6px; font-size:18px; line-height:1; user-select:none;"">⠿</span>");
+        // Stage input
+        sb.AppendFormat(@"<input type=""text"" class=""form-control me-1 stage-input"" value=""{0}"" placeholder=""Stage Name"" style=""font-size: 13px; padding: 8px 12px; height: 38px; border: 1px solid #e5e7eb; border-radius: 6px; color: #111827;"" />", System.Web.HttpUtility.HtmlAttributeEncode(stageName));
+        // Conditions toggle
+        sb.Append(@"<button type=""button"" class=""btn btn-link conditions-toggle p-1"" title=""Set entry conditions"" style=""color: #6b7280; font-size: 16px; text-decoration: none;""><i class=""bx bx-list-check""></i></button>");
+        // Add-after button
+        sb.Append(@"<button type=""button"" class=""btn btn-link add-stage-after p-1"" title=""Add stage after this"" style=""color: #111827; font-size: 20px; text-decoration: none;""><i class=""bx bx-plus""></i></button>");
+        // Remove button
+        if (withRemove)
+        {
+            sb.Append(@"<button type=""button"" class=""btn btn-link remove-stage p-1"" title=""Remove"" style=""color: #ef4444; font-size: 20px; text-decoration: none;""><i class=""bx bx-trash""></i></button>");
+        }
+        sb.Append("</div>"); // end stage-row
+
+        // Conditions panel
+        sb.Append(@"<div class=""conditions-panel"" style=""display:none; padding:10px 12px 10px 36px; background:#f8f9fa; border:1px solid #e5e7eb; border-radius:6px; margin-bottom:6px;"">");
+        sb.Append(@"<div style=""font-size:11px; color:#6b7280; margin-bottom:8px; font-weight:600; text-transform:uppercase; letter-spacing:0.04em;"">Required to enter this stage:</div>");
+        sb.Append(@"<div class=""conditions-checkboxes"" style=""display:flex; flex-wrap:wrap; gap:10px 20px;"">");
+        foreach (var (fieldId, fieldLabel) in allFields)
+        {
+            var isChecked = checkedFields.Contains(fieldId) ? "checked" : "";
+            sb.AppendFormat(@"<label style=""display:flex; align-items:center; gap:5px; font-size:12px; color:#40424C; cursor:pointer; margin:0; white-space:nowrap;"">
+                <input type=""checkbox"" class=""condition-checkbox"" data-field=""{0}"" {1} style=""accent-color:#111827; cursor:pointer;"">
+                {2}
+            </label>", fieldId, isChecked, System.Web.HttpUtility.HtmlEncode(fieldLabel));
+        }
+        sb.Append("</div>"); // end conditions-checkboxes
+        sb.Append("</div>"); // end conditions-panel
+
+        sb.Append("</div>"); // end stage-row-wrapper
+        return sb.ToString();
+    }
+}
+
+<script>
+(function () {
+    const container = document.getElementById('stagesContainer');
+    if (!container) return;
+
+    function initAll() {
+        // Init SortableJS for drag-and-drop reordering
+        Sortable.create(container, {
+            handle: '.drag-handle',
+            animation: 150,
+            ghostClass: 'sortable-ghost',
+        });
+        wireEvents();
+    }
+
+    // Load SortableJS dynamically so it works when injected via $.html()
+    if (typeof Sortable === 'undefined') {
+        var s = document.createElement('script');
+        s.src = 'https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js';
+        s.onload = initAll;
+        document.head.appendChild(s);
+    } else {
+        initAll();
+    }
+
+    function wireEvents() {
+
+    // Auto-fill pipeline name from product selection
+    const productSelector = document.getElementById('productSelector');
+    if (productSelector) {
+        productSelector.addEventListener('change', function () {
+            const opt = this.options[this.selectedIndex];
+            const pipelineNameField = document.getElementById('pipelineName');
+            if (pipelineNameField && opt.dataset.productName) {
+                pipelineNameField.value = opt.dataset.productName;
+            }
+        });
+    }
+
+    // Event delegation for all stage buttons
+    container.addEventListener('click', function (e) {
+        const wrapper = e.target.closest('.stage-row-wrapper');
+        if (!wrapper) return;
+
+        if (e.target.closest('.add-stage-after')) {
+            e.preventDefault();
+            const newRow = buildStageRow('', true);
+            wrapper.after(newRow);
+        } else if (e.target.closest('.remove-stage')) {
+            e.preventDefault();
+            if (container.querySelectorAll('.stage-row-wrapper').length > 1) {
+                wrapper.remove();
+            } else {
+                toastr.warning('At least one stage is required');
+            }
+        } else if (e.target.closest('.conditions-toggle')) {
+            e.preventDefault();
+            const panel = wrapper.querySelector('.conditions-panel');
+            if (panel) panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
+        }
+    });
+
+    function buildStageRow(stageName, withRemove) {
+        const allFields = [
+            ['req_companyName',    'Company Name'],
+            ['req_employee',       'Employee Count'],
+            ['req_zone',           'Zone'],
+            ['req_area',           'Area'],
+            ['req_contactPersons', 'Contact Persons'],
+            ['req_startDate',      'Start Date'],
+            ['req_endDate',        'End Date'],
+            ['req_demonstration',  'Demonstration'],
+            ['req_amount',         'Amount'],
+            ['req_proposalDocs',   'Proposal Documents'],
+            ['req_siteVisit',      'Site Visit'],
+            ['req_boq',            'BOQ'],
+            ['req_alp',            'Arch. Layout Plan'],
+        ];
+
+        const wrapper = document.createElement('div');
+        wrapper.className = 'stage-row-wrapper';
+        wrapper.style.marginBottom = '4px';
+
+        const rowHtml = `
+            <div class="d-flex stage-row align-items-center" style="margin-bottom:2px;">
+                <span class="drag-handle" title="Drag to reorder" style="cursor:move; color:#adb5bd; padding:0 6px; font-size:18px; line-height:1; user-select:none;">⠿</span>
+                <input type="text" class="form-control me-1 stage-input" value="${escapeHtml(stageName)}" placeholder="Stage Name"
+                       style="font-size: 13px; padding: 8px 12px; height: 38px; border: 1px solid #e5e7eb; border-radius: 6px; color: #111827;" />
+                <button type="button" class="btn btn-link conditions-toggle p-1" title="Set entry conditions" style="color: #6b7280; font-size: 16px; text-decoration: none;"><i class="bx bx-list-check"></i></button>
+                <button type="button" class="btn btn-link add-stage-after p-1" title="Add stage after this" style="color: #111827; font-size: 20px; text-decoration: none;"><i class="bx bx-plus"></i></button>
+                ${withRemove ? '<button type="button" class="btn btn-link remove-stage p-1" title="Remove" style="color: #ef4444; font-size: 20px; text-decoration: none;"><i class="bx bx-trash"></i></button>' : ''}
+            </div>
+            <div class="conditions-panel" style="display:none; padding:10px 12px 10px 36px; background:#f8f9fa; border:1px solid #e5e7eb; border-radius:6px; margin-bottom:6px;">
+                <div style="font-size:11px; color:#6b7280; margin-bottom:8px; font-weight:600; text-transform:uppercase; letter-spacing:0.04em;">Required to enter this stage:</div>
+                <div class="conditions-checkboxes" style="display:flex; flex-wrap:wrap; gap:10px 20px;">
+                    ${allFields.map(([id, label]) => `
+                        <label style="display:flex; align-items:center; gap:5px; font-size:12px; color:#40424C; cursor:pointer; margin:0; white-space:nowrap;">
+                            <input type="checkbox" class="condition-checkbox" data-field="${id}" style="accent-color:#111827; cursor:pointer;">
+                            ${label}
+                        </label>`).join('')}
+                </div>
+            </div>`;
+
+        wrapper.innerHTML = rowHtml;
+        return wrapper;
+    }
+
+    function escapeHtml(str) {
+        const d = document.createElement('div');
+        d.appendChild(document.createTextNode(str || ''));
+        return d.innerHTML;
+    }
+
+    } // end wireEvents
+
+    // Collect stages and conditions, write to hidden fields — must be on window for submitPipelineForm
+    function collectStagesAndConditions() {
+        const wrappers = container.querySelectorAll('.stage-row-wrapper');
+        const stages = [];
+        const conditions = {};
+
+        wrappers.forEach(wrapper => {
+            const input = wrapper.querySelector('.stage-input');
+            const name = input ? input.value.trim() : '';
+            if (!name) return;
+            stages.push(name);
+
+            const checkedBoxes = wrapper.querySelectorAll('.condition-checkbox:checked');
+            if (checkedBoxes.length > 0) {
+                conditions[name] = Array.from(checkedBoxes).map(cb => cb.dataset.field);
+            }
+        });
+
+        document.getElementById('stageHiddenField').value = stages.join(', ');
+        document.getElementById('stageConditionsField').value = stages.length > 0 ? JSON.stringify(conditions) : '{}';
+
+        return stages.length > 0;
+    }
+
+    window.collectStagesAndConditions = collectStagesAndConditions;
+})();
+
+function submitPipelineForm(action) {
+    if (!collectStagesAndConditions()) {
+        toastr.error('Please add at least one stage');
+        return;
+    }
+
+    const form = document.getElementById('pipelineForm');
+    const formData = new FormData(form);
+
+    const productId = formData.get('ProductId');
+    if (!productId || productId === '') {
+        toastr.error('Please select a product');
+        return;
+    }
+
+    if (action === 'saveAndNew') {
+        formData.append('saveAction', 'saveAndNew');
+    }
+
+    const saveButtons = document.querySelectorAll('[onclick*="submitPipelineForm"]');
+    saveButtons.forEach(btn => {
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" style="width:1rem;height:1rem;"></span>Saving...';
+    });
+
+    $.ajax({
+        url: form.action,
+        type: 'POST',
+        data: formData,
+        processData: false,
+        contentType: false,
+        headers: { 'X-Requested-With': 'XMLHttpRequest' },
+        success: function (response) {
+            if (response.success && response.action === 'saveAndNew') {
+                toastr.success('Pipeline created successfully!');
+                document.getElementById('pipelineForm').reset();
+                document.getElementById('stageHiddenField').value = '';
+                document.getElementById('stageConditionsField').value = '{}';
+
+                const container = document.getElementById('stagesContainer');
+                container.innerHTML = '';
+                // Add one blank row
+                const blank = document.createElement('div');
+                blank.className = 'stage-row-wrapper';
+                blank.style.marginBottom = '4px';
+                blank.innerHTML = `
+                    <div class="d-flex stage-row align-items-center" style="margin-bottom:2px;">
+                        <span class="drag-handle" title="Drag to reorder" style="cursor:move; color:#adb5bd; padding:0 6px; font-size:18px; line-height:1; user-select:none;">⠿</span>
+                        <input type="text" class="form-control me-1 stage-input" value="" placeholder="Stage Name"
+                               style="font-size:13px; padding:8px 12px; height:38px; border:1px solid #e5e7eb; border-radius:6px; color:#111827;" />
+                        <button type="button" class="btn btn-link conditions-toggle p-1" title="Set entry conditions" style="color:#6b7280; font-size:16px; text-decoration:none;"><i class="bx bx-list-check"></i></button>
+                        <button type="button" class="btn btn-link add-stage-after p-1" title="Add stage after this" style="color:#111827; font-size:20px; text-decoration:none;"><i class="bx bx-plus"></i></button>
+                    </div>`;
+                container.appendChild(blank);
+
+                // Refresh product dropdown
+                const productSelector = document.getElementById('productSelector');
+                if (productSelector) {
+                    const cId = '@companyId';
+                    $.get('@Url.Action("GetAvailableProducts")?companyId=' + cId, function (products) {
+                        productSelector.innerHTML = '<option value="">Select Product</option>';
+                        products.forEach(function (p) {
+                            const opt = document.createElement('option');
+                            opt.value = p.id;
+                            opt.textContent = p.name;
+                            productSelector.appendChild(opt);
+                        });
+                        if (products.length === 0) {
+                            toastr.info('All products now have pipelines. Closing form...');
+                            setTimeout(function () {
+                                var el = document.getElementById('pipelineOffcanvas');
+                                var inst = bootstrap.Offcanvas.getInstance(el);
+                                if (inst) inst.hide();
+                                window.location.reload();
+                            }, 1500);
+                        }
+                    });
+                }
+
+                saveButtons.forEach(btn => { btn.disabled = false; btn.innerHTML = btn.innerHTML.includes('New') ? 'Save & New' : 'Save'; });
+            } else if (response.success) {
+                toastr.success('Pipeline saved successfully!');
+                var el = document.getElementById('pipelineOffcanvas');
+                var inst = bootstrap.Offcanvas.getInstance(el);
+                if (inst) inst.hide();
+                setTimeout(function () { window.location.reload(); }, 300);
+            } else {
+                toastr.error(response.message || 'Failed to save pipeline');
+                saveButtons.forEach(btn => { btn.disabled = false; btn.innerHTML = btn.innerHTML.includes('New') ? 'Save & New' : 'Save'; });
+            }
+        },
+        error: function (xhr) {
+            if (xhr.responseText) {
+                try {
+                    const err = JSON.parse(xhr.responseText);
+                    toastr.error(err.message || 'Failed to save pipeline');
+                } catch (e) {
+                    $('#offcanvasContent').html(xhr.responseText);
+                }
+            } else {
+                toastr.error('An error occurred while saving the pipeline');
+            }
+            saveButtons.forEach(btn => { btn.disabled = false; btn.innerHTML = btn.innerHTML.includes('New') ? 'Save & New' : 'Save'; });
+        }
+    });
+}
+</script>
+
+<style>
+    .sortable-ghost { opacity: 0.4; background: #e5e7eb; }
+    .conditions-toggle.active { color: #111827 !important; }
+</style>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+}

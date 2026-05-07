@@ -1,0 +1,726 @@
+@model CRM.Core.Models.Call
+@{
+    Layout = null;
+}
+
+<!-- Daterangepicker CSS -->
+<link rel="stylesheet" type="text/css" href="https://cdn.jsdelivr.net/npm/daterangepicker/daterangepicker.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+<!-- Removed the material_blue.css to allow our custom black theme overrides -->
+
+<style>
+    /* ── Reset / Base ───────────────────────────────────────── */
+    .act-wrap * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    .act-wrap {
+        font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+        background: #fff;
+        border-radius: 14px;
+        width: 100%;
+        margin: 0 auto;
+        overflow: hidden;
+    }
+
+    /* ── Header ─────────────────────────────────────────────── */
+    .act-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 18px 22px 0 22px;
+    }
+
+    .act-title {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 18px;
+        font-weight: 700;
+        color: #0f172a;
+    }
+
+    .act-title-add {
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
+        border: 2px solid #0f172a;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 14px;
+        font-weight: 700;
+        cursor: pointer;
+        color: #0f172a;
+        flex-shrink: 0;
+        line-height: 1;
+    }
+
+    .act-header-actions {
+        display: flex;
+        gap: 6px;
+    }
+
+    .act-header-btn {
+        background: none;
+        border: none;
+        cursor: pointer;
+        color: #6b7280;
+        font-size: 18px;
+        padding: 2px 6px;
+        border-radius: 4px;
+        line-height: 1;
+        transition: color 0.15s;
+    }
+
+    .act-header-btn:hover { color: #111; }
+
+    /* ── Underline on header title ──────────────────────────── */
+    .act-title-underline {
+        height: 3px;
+        width: 72px;
+        background: #0f172a;
+        border-radius: 2px;
+        margin: 6px 22px 0 22px;
+    }
+
+    /* ── Type Selector Pill ─────────────────────────────────── */
+    .act-type-row {
+        padding: 14px 22px 0 22px;
+    }
+
+    .act-type-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        background: #f0f2f5;
+        border: none;
+        border-radius: 8px;
+        padding: 8px 16px;
+        font-size: 14px;
+        font-weight: 500;
+        color: #374151;
+        cursor: pointer;
+        transition: background 0.15s;
+    }
+
+    .act-type-pill:hover { background: #e5e7eb; }
+    .act-type-pill i { font-size: 15px; color: #6b7280; }
+
+    /* ── Form Body ──────────────────────────────────────────── */
+    .act-body {
+        padding: 18px 22px 10px 22px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+    }
+
+    .act-field-label {
+        display: block;
+        font-size: 12px;
+        font-weight: 600;
+        color: #6b7280;
+        margin-bottom: 5px;
+        letter-spacing: 0.01em;
+    }
+
+    .act-input {
+        width: 100%;
+        border: 1px solid #e5e7eb;
+        border-radius: 8px;
+        padding: 9px 13px;
+        font-size: 14px;
+        color: #111827;
+        background: #fff;
+        outline: none;
+        transition: border-color 0.2s;
+        font-family: inherit;
+    }
+
+    .act-input:focus { border-color: #0ea5e9; box-shadow: 0 0 0 3px rgba(14,165,233,0.10); }
+
+    .act-textarea {
+        resize: vertical;
+        min-height: 90px;
+        line-height: 1.55;
+    }
+
+    /* ── Two-column row ─────────────────────────────────────── */
+    .act-row-2 {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+    }
+
+    /* ── Tags / Tags inline ──────────────────────────── */
+    .act-tags-box {
+        border: 1px solid #e5e7eb;
+        border-radius: 8px;
+        padding: 7px 10px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        align-items: center;
+        cursor: text;
+        min-height: 42px;
+        background: #fff;
+        transition: border-color 0.2s;
+    }
+
+    .act-tags-box:focus-within { border-color: #0ea5e9; box-shadow: 0 0 0 3px rgba(14,165,233,0.10); }
+
+    .act-tag-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 3px 10px;
+        border-radius: 14px;
+        font-size: 12px;
+        font-weight: 500;
+        border: none;
+        cursor: default;
+        white-space: nowrap;
+    }
+
+    .act-tag-pill .tag-x {
+        font-size: 11px;
+        cursor: pointer;
+        opacity: 0.6;
+        line-height: 1;
+    }
+    .act-tag-pill .tag-x:hover { opacity: 1; }
+
+    .act-tag-pill:nth-child(6n+1) { background: #dcfce7; color: #166534; }
+    .act-tag-pill:nth-child(6n+2) { background: #fef9c3; color: #854d0e; }
+    .act-tag-pill:nth-child(6n+3) { background: #dbeafe; color: #1e40af; }
+    .act-tag-pill:nth-child(6n+4) { background: #fce7f3; color: #9d174d; }
+    .act-tag-pill:nth-child(6n+5) { background: #ede9fe; color: #5b21b6; }
+    .act-tag-pill:nth-child(6n+6) { background: #ffedd5; color: #9a3412; }
+
+    .act-tags-search {
+        border: none;
+        outline: none;
+        font-size: 13px;
+        color: #374151;
+        background: transparent;
+        flex: 1;
+        min-width: 80px;
+        font-family: inherit;
+    }
+
+    .act-tags-dropdown {
+        position: absolute;
+        background: #fff;
+        border: 1px solid #e5e7eb;
+        border-radius: 8px;
+        box-shadow: 0 8px 24px rgba(0,0,0,0.12);
+        max-height: 180px;
+        overflow-y: auto;
+        z-index: 9999;
+        min-width: 180px;
+    }
+
+    .act-tags-dropdown-item {
+        padding: 8px 14px;
+        font-size: 13px;
+        cursor: pointer;
+        color: #374151;
+        transition: background 0.1s;
+    }
+
+    .act-tags-dropdown-item:hover { background: #f3f4f6; }
+    .act-tags-dropdown-item.selected { background: #f0f9ff; color: #0369a1; font-weight: 600; }
+
+    /* ── Reminder row ───────────────────────────────────────── */
+    .act-reminder-icon {
+        cursor: pointer;
+        font-size: 1.1rem;
+        line-height: 1;
+        color: #6b7280;
+        transition: color 0.15s;
+    }
+    .act-reminder-icon:hover { color: #111827; }
+
+    .act-reminder-row {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        background: #f8fafc;
+        padding: 12px 16px;
+        border-radius: 10px;
+        border: 1px solid #e5e7eb;
+        min-height: 60px; /* Ensures height doesn't shift when input appears */
+    }
+
+    .act-reminder-switch {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 14px;
+        font-weight: 500;
+        color: #334155;
+        white-space: nowrap;
+    }
+
+    /* ── Footer ─────────────────────────────────────────────── */
+    .act-footer {
+        display: flex;
+        justify-content: flex-end;
+        align-items: center;
+        gap: 8px;
+        padding: 14px 22px 20px 22px;
+        border-top: 1px solid #f3f4f6;
+        margin-top: 6px;
+    }
+
+    .act-btn {
+        border: none;
+        border-radius: 8px;
+        padding: 9px 20px;
+        font-size: 14px;
+        font-weight: 500;
+        cursor: pointer;
+        font-family: inherit;
+        transition: background 0.15s, color 0.15s;
+    }
+
+    .act-btn-cancel { background: #f3f4f6; color: #374151; }
+    .act-btn-cancel:hover { background: #e5e7eb; }
+
+    .act-btn-save { background: #111827; color: #fff; }
+    .act-btn-save:hover { background: #1f2937; }
+
+    .act-btn-savenew { background: #fff; color: #111827; border: 1px solid #d1d5db; }
+    .act-btn-savenew:hover { background: #f9fafb; }
+
+    /* daterangepicker overrides */
+    .daterangepicker td.active,
+    .daterangepicker td.active:hover {
+        background-color: #111827 !important;
+        border-color: #111827 !important;
+        color: #fff !important;
+    }
+    .daterangepicker .drp-buttons .applyBtn {
+        background-color: #111827 !important;
+        border-color: #111827 !important;
+    }
+
+    /* flatpickr overrides (black theme) */
+    .flatpickr-day.selected, 
+    .flatpickr-day.startRange, 
+    .flatpickr-day.endRange, 
+    .flatpickr-day.selected.inRange, 
+    .flatpickr-day.startRange.inRange, 
+    .flatpickr-day.endRange.inRange, 
+    .flatpickr-day.selected:focus, 
+    .flatpickr-day.startRange:focus, 
+    .flatpickr-day.endRange:focus, 
+    .flatpickr-day.selected:hover, 
+    .flatpickr-day.startRange:hover, 
+    .flatpickr-day.endRange:hover, 
+    .flatpickr-day.selected.prevMonthDay, 
+    .flatpickr-day.startRange.prevMonthDay, 
+    .flatpickr-day.endRange.prevMonthDay, 
+    .flatpickr-day.selected.nextMonthDay, 
+    .flatpickr-day.startRange.nextMonthDay, 
+    .flatpickr-day.endRange.nextMonthDay {
+        background: #111827 !important;
+        border-color: #111827 !important;
+        color: #fff !important;
+    }
+    .flatpickr-time input:hover, 
+    .flatpickr-time .flatpickr-am-pm:hover, 
+    .flatpickr-time input:focus, 
+    .flatpickr-time .flatpickr-am-pm:focus {
+        background: #f3f4f6 !important;
+    }
+</style>
+
+<div class="act-wrap">
+
+    <!-- Header -->
+    <div class="act-header">
+        <div class="act-title">
+            Activity
+            <span class="act-title-add" title="Add activity type">+</span>
+        </div>
+        <div class="act-header-actions">
+            <button type="button" class="act-header-btn" onclick="showActivityHistory('@Model.Id', 'Call')" title="View Edit History">
+                <i class="fas fa-history"></i>
+            </button>
+            <button type="button" class="act-header-btn" onclick="toggleMinimize()" title="Minimize">&#8722;</button>
+            <button type="button" class="act-header-btn" onclick="closeActivityModal()" title="Close">&#10005;</button>
+        </div>
+    </div>
+    <div class="act-title-underline"></div>
+
+    <!-- Type Selector -->
+    <div class="act-type-row" style="display: flex; justify-content: space-between; align-items: center;">
+        <button type="button" class="act-type-pill" id="actTypePill">
+            <i class="bi bi-telephone-fill" id="actTypeIcon"></i>
+            <span id="actTypeLabel">Call</span>
+        </button>
+        @if (!string.IsNullOrEmpty(ViewBag.StageName as string))
+        {
+            <span style="font-size: 13px; color: #475569; font-weight: 500; background: #e2e8f0; padding: 4px 12px; border-radius: 6px; border: 1px solid #cbd5e1;">
+                Stage: @ViewBag.StageName
+            </span>
+        }
+    </div>
+
+    <!-- Form -->
+    <form class="act-body" asp-controller="Lead" asp-action="SaveCall" method="post" id="callForm">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="LeadId" value="@ViewBag.LeadId" />
+        <input type="hidden" name="CallDate" id="hiddenCallDate" />
+        <input type="hidden" name="SelectedTags" id="hiddenSelectedTags" />
+        <input type="hidden" name="RecurrenceRule" id="hiddenRecurrenceRule" />
+
+        <!-- Subject -->
+        <div>
+            <label class="act-field-label">Subject <span style="color:#ef4444;">*</span></label>
+            <input class="act-input" type="text" id="Subject" name="Subject" placeholder="Call subject" required />
+        </div>
+
+        <!-- Comments -->
+        <div>
+            <label class="act-field-label">Comments <span style="color:#ef4444;">*</span></label>
+            <textarea class="act-input act-textarea" id="Comments" name="Comments" placeholder="Add notes or a summary..." required></textarea>
+        </div>
+
+        <!-- Assign Participants (multi-select pill box) -->
+        <div id="participantsContainer"></div>
+        <div style="position:relative;">
+            <label class="act-field-label">Assign To <span style="font-weight:400; color:#94a3b8;">(optional participants)</span></label>
+            <div class="act-tags-box" id="participantsBox" onclick="focusParticipantInput()" style="min-height:42px;">
+                <input class="act-tags-search" id="participantSearchInput" type="text" placeholder="Search employees..." autocomplete="off" />
+            </div>
+            <div class="act-tags-dropdown" id="participantsDropdown" style="display:none; position:fixed; background:#fff; border:1px solid #e5e7eb; border-radius:8px; box-shadow:0 8px 24px rgba(0,0,0,0.12); max-height:180px; overflow-y:auto; z-index:99999; min-width:180px;"></div>
+        </div>
+
+        <!-- Contact Person from Client Company -->
+        <div>
+            <label class="act-field-label">Contact Person <span style="color:#ef4444;">*</span></label>
+            <select class="act-input" id="contactPersonSelect" name="ContactPersonId" style="cursor:pointer;" required>
+                <option value="">Select contact person...</option>
+            </select>
+            <input type="hidden" id="contactPersonName" name="ContactPersonName" />
+        </div>
+
+        <div class="act-row-2">
+            <!-- Tags / Tags - commented out per request -->
+            <!--
+            <div style="position: relative;">
+                <label class="act-field-label">With</label>
+                <div class="act-tags-box" id="tagsBox" onclick="focusTagInput()">
+                    <input class="act-tags-search" id="tagSearchInput" type="text" autocomplete="off" />
+                </div>
+                <div class="act-tags-dropdown" id="tagsDropdown" style="display:none;"></div>
+            </div>
+            -->
+
+            <!-- Date -->
+            <div>
+                <label class="act-field-label">Call Date <span style="color:#ef4444;">*</span></label>
+                <div style="position:relative;">
+                    <input class="act-input" type="text" id="dateTimeRange" placeholder="Select call date" style="cursor:pointer; padding-right: 36px;" readonly />
+                    <i class="bi bi-calendar3" style="position:absolute; right:11px; top:50%; transform:translateY(-50%); color:#9ca3af; pointer-events:none;"></i>
+                </div>
+            </div>
+        </div>
+
+        <!-- Set Reminder -->
+        <div>
+            <label class="act-field-label">Reminder</label>
+            <div class="act-reminder-row">
+                <!-- Flex align setup for switch -->
+                <div class="act-reminder-switch">
+                    <div class="form-check form-switch m-0 d-flex align-items-center" style="min-height: auto;">
+                        <input class="form-check-input shadow-none m-0" type="checkbox" id="IsReminderSet" name="IsReminderSet" value="true" onchange="toggleReminderTime()" style="cursor: pointer; margin-top: 0;">
+                    </div>
+                    <label class="m-0 cursor-pointer" for="IsReminderSet" style="line-height: 1;">Set Reminder</label>
+                </div>
+                
+                <div id="reminderTimeContainer" style="flex: 1; display: none; position: relative;">
+                    <input class="act-input" type="text" id="reminderTime" name="ReminderTime" placeholder="Select time" style="padding-right: 36px; margin: 0;" />
+                    <i class="bi bi-alarm" style="position:absolute; right:11px; top:50%; transform:translateY(-50%); color:#9ca3af; pointer-events:none;"></i>
+                </div>
+
+                <!-- Flex align setup for icon -->
+                <div class="ms-auto d-flex align-items-center">
+                    <span class="act-reminder-icon" onclick="openRecurrenceModal()" title="Repeat Settings">
+                        <i class="bi bi-arrow-repeat"></i>
+                    </span>
+                </div>
+            </div>
+        </div>
+
+    </form>
+
+    <!-- Footer -->
+    <div class="act-footer">
+        <button type="button" class="act-btn act-btn-cancel" onclick="closeActivityModal()">Cancel</button>
+        <button type="button" class="act-btn act-btn-save" onclick="submitCall(false)">Save</button>
+        <button type="button" class="act-btn act-btn-savenew" onclick="submitCall(true)">Save &amp; New</button>
+    </div>
+
+</div>
+
+<!-- Moment + Daterangepicker -->
+<script type="text/javascript" src="https://cdn.jsdelivr.net/momentjs/latest/moment.min.js"></script>
+<script type="text/javascript" src="https://cdn.jsdelivr.net/npm/daterangepicker/daterangepicker.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+
+<script>
+(function initCall() {
+    if (typeof jQuery === 'undefined' || typeof moment === 'undefined') {
+        setTimeout(initCall, 50);
+        return;
+    }
+
+    setTimeout(function () {
+
+        /* ── Call date picker (CallDate) ── */
+        flatpickr('#dateTimeRange', {
+            dateFormat: 'Y-m-d',
+            altInput: true,
+            altFormat: 'd M Y',
+            allowInput: false,
+            disableMobile: true,
+            minDate: 'today',
+            defaultDate: new Date(),
+            onChange: function(selectedDates) {
+                if (selectedDates.length > 0) {
+                    const dt = moment(selectedDates[0]).utcOffset('+06:00');
+                    document.getElementById('hiddenCallDate').value = dt.format('YYYY-MM-DDTHH:mm');
+                }
+            }
+        });
+        // Default CallDate is set by flatpickr's defaultDate and onChange
+
+        /* ── Tags ── */
+        var allTags = [];      
+        var selectedTags = [];
+        // Move dropdown to body so act-wrap overflow:hidden doesn't clip it
+        var $ddEl = $('#tagsDropdown').detach().appendTo('body');
+
+        var companyId = '@ViewBag.CompanyId';
+        if (companyId) {
+            $.getJSON('@Url.Action("GetTags","Tag")?companyId=' + companyId, function (tags) {
+                allTags = tags.map(function(t){ return { id: t.id, name: t.name }; });
+                renderDropdown('');
+            });
+        }
+
+        function renderPills() {
+            $('#tagsBox .act-tag-pill').remove();
+            selectedTags.forEach(function (tag, idx) {
+                var pill = $('<span class="act-tag-pill"></span>')
+                    .text(tag.name)
+                    .append($('<span class="tag-x">×</span>').on('click', function (e) {
+                        e.stopPropagation();
+                        selectedTags = selectedTags.filter(function(t){ return t.id !== tag.id; });
+                        renderPills();
+                        syncHidden();
+                    }));
+                $('#tagsBox').prepend(pill);
+            });
+            syncHidden();
+        }
+
+        function syncHidden() {
+            $('#hiddenSelectedTags').val(selectedTags.map(function(t){ return t.id; }).join(','));
+        }
+
+        function renderDropdown(filter) {
+            var $dd = $('#tagsDropdown');
+            $dd.empty();
+            var filtered = allTags.filter(function(t){
+                return t.name.toLowerCase().indexOf(filter.toLowerCase()) >= 0;
+            });
+            if (filtered.length === 0) { $dd.hide(); return; }
+            filtered.forEach(function (tag) {
+                var isSelected = selectedTags.some(function(t){ return t.id === tag.id; });
+                var $item = $('<div class="act-tags-dropdown-item' + (isSelected ? ' selected' : '') + '"></div>').text(tag.name);
+                $item.on('mousedown', function (e) {
+                    e.preventDefault();
+                    if (isSelected) {
+                        selectedTags = selectedTags.filter(function(t){ return t.id !== tag.id; });
+                    } else {
+                        selectedTags.push(tag);
+                    }
+                    renderPills();
+                    renderDropdown($('#tagSearchInput').val());
+                    $('#tagSearchInput').val('');
+                });
+                $dd.append($item);
+            });
+            var box = document.getElementById('tagsBox');
+            var rect = box.getBoundingClientRect();
+            $dd.css({ position: 'fixed', top: rect.bottom + 2, left: rect.left, width: rect.width, zIndex: 99999 });
+            $dd.show();
+        }
+
+        $('#tagSearchInput').on('input', function () { renderDropdown($(this).val()); });
+        $('#tagSearchInput').on('focus', function () { renderDropdown($(this).val()); });
+
+        $(document).on('click', function (e) {
+            if (!$(e.target).closest('#tagsBox, #tagsDropdown').length) {
+                $('#tagsDropdown').hide();
+            }
+        });
+
+    }, 250);
+})();
+
+window.focusTagInput = function () { document.getElementById('tagSearchInput').focus(); };
+
+window.closeActivityModal = function () {
+    var modal = bootstrap.Modal.getInstance(document.getElementById('activityModal'));
+    if (modal) modal.hide();
+};
+
+window.toggleMinimize = function () {
+    var body = document.querySelector('.act-body');
+    var footer = document.querySelector('.act-footer');
+    var typeRow = document.querySelector('.act-type-row');
+    [body, footer, typeRow].forEach(function(el){ if(el) el.style.display = el.style.display === 'none' ? '' : 'none'; });
+};
+
+window.toggleReminderTime = function() {
+    const isChecked = document.getElementById('IsReminderSet').checked;
+    const container = document.getElementById('reminderTimeContainer');
+    if (isChecked) {
+        container.style.display = 'block';
+        // Initialize flatpickr for reminder date+time if not already initialized
+        if (!window.callReminderPicker) {
+            window.callReminderPicker = flatpickr('#reminderTime', {
+                enableTime: true,
+                dateFormat: 'Y-m-d H:i',
+                defaultDate: new Date(Date.now() + 10 * 60000),
+                minDate: 'today',
+                allowInput: true
+            });
+        }
+    } else {
+        container.style.display = 'none';
+        if (window.callReminderPicker) {
+            window.callReminderPicker.destroy();
+            window.callReminderPicker = null;
+        }
+    }
+};
+
+window.submitCall = function (saveAndNew) {
+    var form = document.getElementById('callForm');
+    if (!form.checkValidity()) { form.reportValidity(); return; }
+    if (!document.getElementById('hiddenCallDate').value) {
+        Swal.fire({ icon: 'warning', title: 'Date Required', text: 'Please select a Call Date.', customClass: { container: 'swal-on-top' } }); return;
+    }
+    var btns = document.querySelectorAll('.act-btn-save, .act-btn-savenew');
+    btns.forEach(function(b) { b.disabled = true; b.style.opacity = '0.6'; b.style.cursor = 'not-allowed'; });
+    if (saveAndNew) {
+        var input = document.createElement('input');
+        input.type = 'hidden'; input.name = 'SaveAndNew'; input.value = 'true';
+        form.appendChild(input);
+    }
+    form.submit();
+};
+
+// ── Participants ──────────────────────────────────────────────
+(function initParticipants() {
+    if (typeof jQuery === 'undefined') { setTimeout(initParticipants, 50); return; }
+    var allEmployees = [];
+    var selectedParticipants = [];
+    var companyId = '@ViewBag.CompanyId';
+    var $dd = $('#participantsDropdown').detach().appendTo('body');
+
+    if (companyId) {
+        $.getJSON('@Url.Action("GetCompanyEmployees","Lead")?companyId=' + companyId, function(res) {
+            if (res.success) allEmployees = res.users;
+        });
+    }
+
+    function renderParticipantPills() {
+        $('#participantsBox .act-tag-pill').remove();
+        selectedParticipants.forEach(function(emp) {
+            var pill = $('<span class="act-tag-pill" style="background:#dbeafe;color:#1e40af;"></span>')
+                .text(emp.fullName)
+                .append($('<span class="tag-x">×</span>').on('click', function(e) {
+                    e.stopPropagation();
+                    selectedParticipants = selectedParticipants.filter(function(p){ return p.id !== emp.id; });
+                    renderParticipantPills(); syncParticipantHidden();
+                }));
+            $('#participantsBox').prepend(pill);
+        });
+        syncParticipantHidden();
+    }
+
+    function syncParticipantHidden() {
+        var container = document.getElementById('participantsContainer');
+        container.innerHTML = '';
+        selectedParticipants.forEach(function(emp) {
+            var input = document.createElement('input');
+            input.type = 'hidden'; input.name = 'participantIds'; input.value = emp.id;
+            container.appendChild(input);
+        });
+    }
+
+    function renderParticipantDropdown(filter) {
+        $dd.empty();
+        var filtered = allEmployees.filter(function(e) {
+            return e.fullName.toLowerCase().indexOf(filter.toLowerCase()) >= 0
+                && !selectedParticipants.some(function(p){ return p.id === e.id; });
+        });
+        if (!filtered.length) { $dd.hide(); return; }
+        filtered.forEach(function(emp) {
+            $('<div class="act-tags-dropdown-item"></div>').text(emp.fullName)
+                .on('mousedown', function(e) {
+                    e.preventDefault();
+                    selectedParticipants.push(emp);
+                    renderParticipantPills();
+                    $('#participantSearchInput').val('');
+                    $dd.hide();
+                }).appendTo($dd);
+        });
+        var box = document.getElementById('participantsBox');
+        var rect = box.getBoundingClientRect();
+        $dd.css({ position: 'fixed', top: rect.bottom + 2, left: rect.left, width: rect.width, zIndex: 99999 });
+        $dd.show();
+    }
+
+    $('#participantSearchInput').on('input', function() { renderParticipantDropdown($(this).val()); });
+    $('#participantSearchInput').on('focus', function() { renderParticipantDropdown($(this).val()); });
+    $(document).on('click.participants', function(e) {
+        if (!$(e.target).closest('#participantsBox').length) $dd.hide();
+    });
+    window.focusParticipantInput = function() { document.getElementById('participantSearchInput').focus(); };
+})();
+
+// ── Contact Persons from Client Company ──────────────────────────────────────────────
+(function initContactPersons() {
+    if (typeof jQuery === 'undefined') { setTimeout(initContactPersons, 50); return; }
+    
+    var leadId = '@ViewBag.LeadId';
+    var $select = $('#contactPersonSelect');
+    
+    if (leadId) {
+        $.getJSON('@Url.Action("GetLeadContactPersons","Lead")?leadId=' + leadId, function(res) {
+            if (res.success && res.contactPersons && res.contactPersons.length > 0) {
+                res.contactPersons.forEach(function(cp) {
+                    var optionText = cp.name + (cp.designation ? ' - ' + cp.designation : '');
+                    $select.append($('<option></option>')
+                        .attr('value', cp.id)
+                        .attr('data-name', cp.name)
+                        .text(optionText));
+                });
+            }
+        });
+    }
+    
+    // Update hidden field when selection changes
+    $select.on('change', function() {
+        var selectedOption = $(this).find('option:selected');
+        var contactName = selectedOption.attr('data-name') || '';
+        $('#contactPersonName').val(contactName);
+    });
+})();
+</script>

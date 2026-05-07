@@ -1,0 +1,889 @@
+@using CRM.Core.Models
+@using System.Linq
+@using System.Text.Json
+@model List<Campaign>
+@{
+    ViewData["Title"] = "Campaign Comparison";
+    ViewData["ContainerClass"] = "container-fluid";
+}
+
+<link href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet">
+
+<style>
+    /* Minimalist Base Settings */
+    :root {
+        --border-color: #e5e7eb;
+        --text-main: #111827;
+        --text-muted: #6b7280;
+        --bg-surface: #ffffff;
+        --bg-alt: #f9fafb;
+        --bg-hover: #fcfcfd;
+    }
+
+    .comparison-wrapper {
+        background: var(--bg-surface);
+        border: 1px solid var(--border-color);
+        border-radius: 12px;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.03);
+        overflow-x: auto;
+        margin-bottom: 40px;
+    }
+
+    .comparison-table {
+        width: 100%;
+        border-collapse: collapse;
+        text-align: left;
+    }
+
+    /* Cell Alignment & Spacing */
+    .comparison-table th, 
+    .comparison-table td {
+        padding: 18px 24px;
+        vertical-align: middle;
+    }
+
+    /* Row borders & Hover */
+    .comparison-table tbody tr {
+        border-bottom: 1px solid var(--border-color);
+        transition: background-color 0.15s ease;
+    }
+
+    .comparison-table tbody tr:hover:not(.section-row) {
+        background-color: var(--bg-hover);
+    }
+
+    .comparison-table tbody tr:last-child {
+        border-bottom: none;
+    }
+
+    /* Attribute Column (Left side) */
+    .attr-col {
+        width: 220px;
+        font-weight: 500;
+        color: var(--text-muted);
+        background-color: #fafbfc;
+        border-right: 1px solid var(--border-color);
+    }
+
+    /* Section Dividers */
+    .section-row td {
+        background: var(--bg-alt);
+        color: var(--text-muted);
+        font-size: 0.75rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        padding: 12px 24px;
+        border-bottom: 1px solid var(--border-color);
+        border-top: 1px solid var(--border-color);
+    }
+
+    /* Header Row */
+    .comparison-table thead th {
+        border-bottom: 1px solid var(--border-color);
+        padding: 24px;
+        background: var(--bg-surface);
+    }
+
+    .campaign-title {
+        font-size: 1.125rem;
+        font-weight: 600;
+        color: var(--text-main);
+        margin-bottom: 6px;
+    }
+
+    .platform-badge {
+        display: inline-block;
+        font-size: 0.75rem;
+        font-weight: 500;
+        padding: 4px 10px;
+        border-radius: 20px;
+        background-color: var(--bg-alt);
+        color: var(--text-muted);
+        border: 1px solid var(--border-color);
+    }
+
+    /* Values */
+    .val-text {
+        font-size: 0.95rem;
+        color: var(--text-main);
+        font-weight: 400;
+    }
+
+    .val-stat {
+        font-size: 1rem;
+        font-weight: 600;
+        color: var(--text-main);
+    }
+
+    .val-empty {
+        color: #d1d5db;
+    }
+
+    /* Modern Back Button */
+    .btn-back-modern {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 8px 16px;
+        background-color: #fff;
+        color: #374151;
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        font-size: 0.875rem;
+        font-weight: 500;
+        text-decoration: none;
+        box-shadow: 0 1px 2px rgba(0,0,0,0.02);
+        transition: all 0.2s;
+    }
+
+    .btn-back-modern:hover {
+        background-color: var(--bg-alt);
+        color: #111827;
+        border-color: #d1d5db;
+    }
+
+    .btn-back-modern i {
+        font-size: 1.1rem;
+    }
+    
+    .capitalize-text {
+        text-transform: capitalize;
+    }
+
+    /* Black Toggle Switches */
+    .form-check-input:checked {
+        background-color: #000 !important;
+        border-color: #000 !important;
+    }
+
+    .form-check-input:focus {
+        border-color: #000 !important;
+        box-shadow: 0 0 0 0.25rem rgba(0, 0, 0, 0.15) !important;
+    }
+
+    .form-check-input {
+        border-color: #d1d5db;
+    }
+
+    .form-check-input:hover {
+        border-color: #000;
+    }
+
+    /* Sticky Header */
+    .comparison-table thead {
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        background: var(--bg-surface);
+        box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+    }
+
+    /* Visual Performance Indicators */
+    .performance-badge {
+        display: inline-block;
+        padding: 4px 10px;
+        border-radius: 6px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        margin-left: 8px;
+    }
+
+    .badge-best {
+        background-color: #d1fae5;
+        color: #065f46;
+        border: 1px solid #a7f3d0;
+    }
+
+    .badge-worst {
+        background-color: #fee2e2;
+        color: #991b1b;
+        border: 1px solid #fecaca;
+    }
+
+    .highlight-best {
+        background-color: #f0fdf4 !important;
+    }
+
+    .highlight-worst {
+        background-color: #fef2f2 !important;
+    }
+
+    /* Search Box Styling */
+    .search-filter-box {
+        position: relative;
+        max-width: 300px;
+    }
+
+    .search-filter-box input {
+        padding-left: 36px;
+        border-radius: 8px;
+        border: 1px solid var(--border-color);
+        font-size: 0.875rem;
+        transition: all 0.2s;
+    }
+
+    .search-filter-box input:focus {
+        border-color: #000;
+        box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.05);
+        outline: none;
+    }
+
+    .search-filter-box i {
+        position: absolute;
+        left: 12px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: #9ca3af;
+        font-size: 1rem;
+    }
+
+    /* Distribution Pills */
+    .distribution-pill {
+        display: inline-block;
+        padding: 4px 12px;
+        margin: 2px;
+        border-radius: 16px;
+        font-size: 0.8rem;
+        background-color: #f3f4f6;
+        color: #374151;
+        border: 1px solid #e5e7eb;
+    }
+
+    .distribution-pill strong {
+        color: #111827;
+        font-weight: 600;
+    }
+
+    /* Collapsible Distribution Section */
+    .distribution-toggle {
+        cursor: pointer;
+        user-select: none;
+        transition: background-color 0.15s ease;
+    }
+
+    .distribution-toggle:hover {
+        background-color: var(--bg-hover);
+    }
+
+    .distribution-toggle i {
+        transition: transform 0.2s ease;
+    }
+
+    .distribution-toggle.collapsed i {
+        transform: rotate(-90deg);
+    }
+
+    .distribution-content {
+        max-height: 0;
+        overflow: hidden;
+        transition: max-height 0.3s ease;
+    }
+
+    .distribution-content.show {
+        max-height: 500px;
+    }
+</style>
+
+<div class="container-fluid py-4">
+    <!-- Header Area -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h4 class="fw-bold text-dark mb-1">Campaign Comparison</h4>
+            <p class="text-muted mb-0" style="font-size: 0.9rem;">Comparing <span id="visible-campaign-count">@Model.Count</span> of @Model.Count selected campaigns side-by-side.</p>
+        </div>
+        <div class="d-flex gap-3 align-items-center">
+            <!-- Search Filter Box -->
+            <div class="search-filter-box">
+                <i class='bx bx-search'></i>
+                <input type="text" id="row-search" class="form-control" placeholder="Search fields..." />
+            </div>
+
+            <!-- Row / Attribute Toggle Dropdown -->
+            <div class="dropdown">
+                <button class="btn btn-outline-secondary dropdown-toggle d-flex align-items-center gap-2" type="button" id="rowFilterDropdown" data-bs-toggle="dropdown" aria-expanded="false" data-bs-auto-close="outside" style="border-radius: 8px; font-weight: 500; padding: 8px 16px; box-shadow: 0 1px 2px rgba(0,0,0,0.02); background-color: #fff; border-color: var(--border-color); color: #374151;">
+                    <i class='bx bx-list-ul'></i> Fields
+                </button>
+                <ul class="dropdown-menu p-3 shadow" aria-labelledby="rowFilterDropdown" id="row-toggles-container" style="min-width: 250px; max-height: 400px; overflow-y: auto; border-radius: 12px; border: 1px solid var(--border-color);">
+                    <li><h6 class="dropdown-header px-0 text-dark fw-bold mb-2">Show/Hide Fields</h6></li>
+                    <!-- Toggles will be dynamically generated by JS below to include all rows -->
+                </ul>
+            </div>
+
+            <!-- Campaign / Column Toggle Dropdown -->
+            <div class="dropdown">
+                <button class="btn btn-outline-secondary dropdown-toggle d-flex align-items-center gap-2" type="button" id="columnFilterDropdown" data-bs-toggle="dropdown" aria-expanded="false" data-bs-auto-close="outside" style="border-radius: 8px; font-weight: 500; padding: 8px 16px; box-shadow: 0 1px 2px rgba(0,0,0,0.02); background-color: #fff; border-color: var(--border-color); color: #374151;">
+                    <i class='bx bx-slider'></i> Campaigns
+                </button>
+                <ul class="dropdown-menu p-3 shadow" aria-labelledby="columnFilterDropdown" style="min-width: 250px; border-radius: 12px; border: 1px solid var(--border-color);">
+                    <li><h6 class="dropdown-header px-0 text-dark fw-bold mb-2">Show/Hide Campaigns</h6></li>
+                    @for(int i = 0; i < Model.Count; i++)
+                    {
+                        <li class="mb-2">
+                            <div class="form-check form-switch">
+                                <input class="form-check-input column-toggle" type="checkbox" role="switch" id="toggle-col-@i" data-col-index="@i" checked style="cursor: pointer;">
+                                <label class="form-check-label text-truncate d-block" for="toggle-col-@i" style="cursor: pointer; max-width: 180px;" title="@Model[i].CampaignName">
+                                    @Model[i].CampaignName
+                                </label>
+                            </div>
+                        </li>
+                    }
+                </ul>
+            </div>
+
+            <a href="/Campaign/Index" class="btn-back-modern">
+                <i class='bx bx-arrow-back'></i>
+                Back to List
+            </a>
+        </div>
+    </div>
+
+    <!-- Comparison Table -->
+    <div class="comparison-wrapper">
+        <table class="comparison-table">
+            <thead>
+                <tr>
+                    <th class="attr-col border-0"></th>
+                    @foreach (var campaign in Model)
+                    {
+                        <th>
+                            <div class="campaign-title">@campaign.CampaignName</div>
+                            <div class="platform-badge">@campaign.PlatformName</div>
+                        </th>
+                    }
+                </tr>
+            </thead>
+            <tbody>
+                <!-- ================= General Information ================= -->
+                <tr class="section-row">
+                    <td colspan="@(Model.Count + 1)">General Information</td>
+                </tr>
+                <tr>
+                    <td class="attr-col">Product</td>
+                    @foreach (var c in Model)
+                    {
+                        <td class="val-text">@(string.IsNullOrEmpty(c.Product?.ProductName) ? Html.Raw("<span class='val-empty'>-</span>") : c.Product.ProductName)</td>
+                    }
+                </tr>
+                <tr>
+                    <td class="attr-col">Date Range</td>
+                    @foreach (var c in Model)
+                    {
+                        <td class="val-text">
+                            @if (c.StartDate.HasValue)
+                            {
+                                @c.StartDate.Value.ToString("MMM dd, yyyy")
+                                @if (c.EndDate.HasValue)
+                                {
+                                    <span class="text-muted mx-1">→</span> @c.EndDate.Value.ToString("MMM dd, yyyy")
+                                }
+                            }
+                            else
+                            {
+                                <span class="val-empty">-</span>
+                            }
+                        </td>
+                    }
+                </tr>
+
+                <!-- ================= Performance Statistics ================= -->
+                <tr class="section-row">
+                    <td colspan="@(Model.Count + 1)">Performance Statistics</td>
+                </tr>
+                <tr>
+                    <td class="attr-col">Total Leads</td>
+                    @{
+                        var leadCounts = Model.Select(c => int.TryParse(c.TotalLeads, out var count) ? count : 0).ToList();
+                        var maxLeads = leadCounts.Max();
+                        var minLeads = leadCounts.Where(l => l > 0).DefaultIfEmpty(0).Min();
+                    }
+                    @for(int i = 0; i < Model.Count; i++)
+                    {
+                        var count = leadCounts[i];
+                        var isBest = count > 0 && count == maxLeads && maxLeads != minLeads;
+                        var isWorst = count > 0 && count == minLeads && maxLeads != minLeads;
+                        <td class="@(isBest ? "highlight-best" : isWorst ? "highlight-worst" : "")">
+                            <span class="val-stat">@(string.IsNullOrEmpty(Model[i].TotalLeads) ? "0" : Model[i].TotalLeads)</span>
+                            @if(isBest) { <span class="performance-badge badge-best">Best</span> }
+                            @if(isWorst) { <span class="performance-badge badge-worst">Lowest</span> }
+                        </td>
+                    }
+                </tr>
+                <tr>
+                    <td class="attr-col">Total Cost</td>
+                    @foreach (var c in Model)
+                    {
+                        <td><span class="val-stat">@(string.IsNullOrEmpty(c.TotalCost) ? "-" : c.TotalCost)</span></td>
+                    }
+                </tr>
+                <tr>
+                    <td class="attr-col">Cost Per Lead</td>
+                    @{
+                        var costPerLeads = Model.Select(c => {
+                            if (string.IsNullOrEmpty(c.PerLeadCost)) return (double?)null;
+                            if (double.TryParse(c.PerLeadCost.Replace("$", "").Replace(",", ""), out var cost)) return cost;
+                            return (double?)null;
+                        }).ToList();
+                        var validCosts = costPerLeads.Where(c => c.HasValue).Select(c => c.Value).ToList();
+                        var maxCost = validCosts.Any() ? validCosts.Max() : 0;
+                        var minCost = validCosts.Any() ? validCosts.Min() : 0;
+                    }
+                    @for(int i = 0; i < Model.Count; i++)
+                    {
+                        var cost = costPerLeads[i];
+                        var isBest = cost.HasValue && validCosts.Count > 1 && cost.Value == minCost && maxCost != minCost;
+                        var isWorst = cost.HasValue && validCosts.Count > 1 && cost.Value == maxCost && maxCost != minCost;
+                        <td class="@(isBest ? "highlight-best" : isWorst ? "highlight-worst" : "")">
+                            <span class="val-stat">@(string.IsNullOrEmpty(Model[i].PerLeadCost) ? "-" : Model[i].PerLeadCost)</span>
+                            @if(isBest) { <span class="performance-badge badge-best">Best</span> }
+                            @if(isWorst) { <span class="performance-badge badge-worst">Highest</span> }
+                        </td>
+                    }
+                </tr>
+
+                <!-- ================= Lead Insights ================= -->
+                <tr class="section-row">
+                    <td colspan="@(Model.Count + 1)">Lead Insights (Aggregated)</td>
+                </tr>
+                <tr>
+                    <td class="attr-col">Avg. Employees</td>
+                    @foreach (var c in Model)
+                    {
+                        var avgEmp = (c.PreScanLeads?.Any() ?? false) 
+                            ? c.PreScanLeads.Average(l => l.Employee ?? 0) 
+                            : 0;
+                        <td><span class="val-stat">@avgEmp.ToString("N1")</span></td>
+                    }
+                </tr>
+                <tr>
+                    <td class="attr-col">Conversion Rate</td>
+                    @{
+                        var conversionRates = Model.Select(c => {
+                            var totalLeads = c.PreScanLeads?.Count ?? 0;
+                            var converted = c.PreScanLeads?.Count(l => l.IsConverted) ?? 0;
+                            return totalLeads > 0 ? (double)converted / totalLeads * 100 : 0;
+                        }).ToList();
+                        var maxConversion = conversionRates.Max();
+                        var minConversion = conversionRates.Where(r => r > 0).DefaultIfEmpty(0).Min();
+                    }
+                    @for(int i = 0; i < Model.Count; i++)
+                    {
+                        var c = Model[i];
+                        var totalLeads = c.PreScanLeads?.Count ?? 0;
+                        var converted = c.PreScanLeads?.Count(l => l.IsConverted) ?? 0;
+                        var rate = conversionRates[i];
+                        var isBest = rate > 0 && rate == maxConversion && maxConversion != minConversion;
+                        var isWorst = rate > 0 && rate == minConversion && maxConversion != minConversion;
+                        <td class="@(isBest ? "highlight-best" : isWorst ? "highlight-worst" : "")">
+                            <span class="val-stat">@rate.ToString("N1")%</span>
+                            @if(totalLeads > 0) {
+                                <span class="text-muted ms-2" style="font-size: 0.8rem;">(@converted / @totalLeads)</span>
+                            }
+                            @if(isBest) { <span class="performance-badge badge-best">Best</span> }
+                            @if(isWorst) { <span class="performance-badge badge-worst">Lowest</span> }
+                        </td>
+                    }
+                </tr>
+                <tr>
+                    <td class="attr-col">Top Designation</td>
+                    @foreach (var c in Model)
+                    {
+                        var topDes = (c.PreScanLeads?.Any() ?? false)
+                            ? c.PreScanLeads.Where(l => !string.IsNullOrEmpty(l.Designation))
+                                .GroupBy(l => l.Designation)
+                                .OrderByDescending(g => g.Count())
+                                .FirstOrDefault()?.Key ?? null
+                            : null;
+                            
+                        <td class="val-text">@(string.IsNullOrEmpty(topDes) ? Html.Raw("<span class='val-empty'>-</span>") : topDes)</td>
+                    }
+                </tr>
+
+                <!-- ================= Lead Distribution ================= -->
+                <tr class="section-row distribution-toggle" onclick="toggleDistribution()">
+                    <td colspan="@(Model.Count + 1)">
+                        <i class='bx bx-chevron-down' style="font-size: 1.2rem; vertical-align: middle;"></i>
+                        Lead Distribution (Click to expand)
+                    </td>
+                </tr>
+                <tr class="distribution-content">
+                    <td colspan="@(Model.Count + 1)" style="padding: 0;">
+                        <table style="width: 100%; border-collapse: collapse;">
+                            <tbody>
+                                <!-- Lead Source Distribution -->
+                                <tr>
+                                    <td class="attr-col" style="border-right: 1px solid var(--border-color);">Lead Source</td>
+                                    @foreach (var c in Model)
+                                    {
+                                        <td style="padding: 18px 24px;">
+                                            @if(c.PreScanLeads?.Any() ?? false)
+                                            {
+                                                var sourceDistribution = c.PreScanLeads
+                                                    .Where(l => !string.IsNullOrEmpty(l.LeadSource))
+                                                    .GroupBy(l => l.LeadSource)
+                                                    .OrderByDescending(g => g.Count())
+                                                    .ToList();
+                                                
+                                                if(sourceDistribution.Any())
+                                                {
+                                                    foreach(var group in sourceDistribution)
+                                                    {
+                                                        <span class="distribution-pill">
+                                                            <strong>@group.Key:</strong> @group.Count()
+                                                        </span>
+                                                    }
+                                                }
+                                                else
+                                                {
+                                                    <span class="val-empty">-</span>
+                                                }
+                                            }
+                                            else
+                                            {
+                                                <span class="val-empty">-</span>
+                                            }
+                                        </td>
+                                    }
+                                </tr>
+                                
+                                <!-- Zone Distribution -->
+                                <tr>
+                                    <td class="attr-col" style="border-right: 1px solid var(--border-color); border-top: 1px solid var(--border-color);">Zone</td>
+                                    @foreach (var c in Model)
+                                    {
+                                        <td style="padding: 18px 24px; border-top: 1px solid var(--border-color);">
+                                            @if(c.PreScanLeads?.Any() ?? false)
+                                            {
+                                                var zoneDistribution = c.PreScanLeads
+                                                    .Where(l => !string.IsNullOrEmpty(l.Zone))
+                                                    .GroupBy(l => l.Zone)
+                                                    .OrderByDescending(g => g.Count())
+                                                    .ToList();
+                                                
+                                                if(zoneDistribution.Any())
+                                                {
+                                                    foreach(var group in zoneDistribution)
+                                                    {
+                                                        <span class="distribution-pill">
+                                                            <strong>@group.Key:</strong> @group.Count()
+                                                        </span>
+                                                    }
+                                                }
+                                                else
+                                                {
+                                                    <span class="val-empty">-</span>
+                                                }
+                                            }
+                                            else
+                                            {
+                                                <span class="val-empty">-</span>
+                                            }
+                                        </td>
+                                    }
+                                </tr>
+                                
+                                <!-- Demonstration Type Distribution -->
+                                <tr>
+                                    <td class="attr-col" style="border-right: 1px solid var(--border-color); border-top: 1px solid var(--border-color);">Demonstration</td>
+                                    @foreach (var c in Model)
+                                    {
+                                        <td style="padding: 18px 24px; border-top: 1px solid var(--border-color);">
+                                            @if(c.PreScanLeads?.Any() ?? false)
+                                            {
+                                                var demoDistribution = c.PreScanLeads
+                                                    .Where(l => !string.IsNullOrEmpty(l.Demonstration))
+                                                    .GroupBy(l => l.Demonstration)
+                                                    .OrderByDescending(g => g.Count())
+                                                    .ToList();
+                                                
+                                                if(demoDistribution.Any())
+                                                {
+                                                    foreach(var group in demoDistribution)
+                                                    {
+                                                        <span class="distribution-pill">
+                                                            <strong>@group.Key:</strong> @group.Count()
+                                                        </span>
+                                                    }
+                                                }
+                                                else
+                                                {
+                                                    <span class="val-empty">-</span>
+                                                }
+                                            }
+                                            else
+                                            {
+                                                <span class="val-empty">-</span>
+                                            }
+                                        </td>
+                                    }
+                                </tr>
+                            </tbody>
+                        </table>
+                    </td>
+                </tr>
+                
+                <!-- ================= Extra Data Highlights ================= -->
+                @{
+                    // Helper function to check if a key is a WH-question
+                    bool IsWhQuestion(string key)
+                    {
+                        if (string.IsNullOrEmpty(key)) return false;
+                        var lower = key.ToLower().Trim(' ', '_', '-', '"', '\'');
+                        var whWords = new[] { "why", "how", "what", "when", "where", "who", "which", "whose", "whom" };
+                        return whWords.Any(w => lower.StartsWith(w)) || key.Contains("?");
+                    }
+
+                    var allExtraKeys = Model
+                        .SelectMany(c => c.PreScanLeads ?? new List<CRM.Core.Models.PreScanLead>())
+                        .Where(l => !string.IsNullOrEmpty(l.ExtraData))
+                        .SelectMany(l => {
+                            try { return JsonSerializer.Deserialize<Dictionary<string, string>>(l.ExtraData).Keys; }
+                            catch { return Enumerable.Empty<string>(); }
+                        })
+                        .Distinct()
+                        .ToList();
+
+                    // Separate questions from other data
+                    var questionKeys = allExtraKeys.Where(k => IsWhQuestion(k)).ToList();
+                    var otherKeys = allExtraKeys.Where(k => !IsWhQuestion(k)).Take(5).ToList();
+                }
+
+                <!-- ================= Questions Section ================= -->
+                @if (questionKeys.Any())
+                {
+                    <tr class="section-row">
+                        <td colspan="@(Model.Count + 1)">Questions (WH-Questions from Excel)</td>
+                    </tr>
+                    <tr>
+                        <td class="attr-col">Total Questions</td>
+                        @foreach (var c in Model)
+                        {
+                            var questionCount = (c.PreScanLeads?.Any() ?? false)
+                                ? c.PreScanLeads
+                                    .Where(l => !string.IsNullOrEmpty(l.ExtraData))
+                                    .SelectMany(l => {
+                                        try { 
+                                            var dict = JsonSerializer.Deserialize<Dictionary<string, string>>(l.ExtraData);
+                                            return dict.Keys.Where(k => IsWhQuestion(k));
+                                        } catch { return Enumerable.Empty<string>(); }
+                                    })
+                                    .Distinct()
+                                    .Count()
+                                : 0;
+                            <td><span class="val-stat">@questionCount</span></td>
+                        }
+                    </tr>
+                    
+                    @foreach (var question in questionKeys)
+                    {
+                        <tr>
+                            <td class="attr-col" style="font-size: 0.85rem;">@question</td>
+                            @foreach (var c in Model)
+                            {
+                                var answers = (c.PreScanLeads?.Any() ?? false)
+                                    ? c.PreScanLeads
+                                        .Where(l => !string.IsNullOrEmpty(l.ExtraData))
+                                        .Select(l => {
+                                            try { 
+                                                var dict = JsonSerializer.Deserialize<Dictionary<string, string>>(l.ExtraData);
+                                                return dict.ContainsKey(question) ? dict[question] : null;
+                                            } catch { return null; }
+                                        })
+                                        .Where(v => !string.IsNullOrEmpty(v))
+                                        .GroupBy(v => v)
+                                        .OrderByDescending(g => g.Count())
+                                        .Take(3)
+                                        .Select(g => $"{g.Key} ({g.Count()})")
+                                        .ToList()
+                                    : new List<string>();
+                                    
+                                <td class="val-text" style="font-size: 0.85rem;">
+                                    @if (answers.Any())
+                                    {
+                                        @string.Join(", ", answers)
+                                    }
+                                    else
+                                    {
+                                        <span class="val-empty">-</span>
+                                    }
+                                </td>
+                            }
+                        </tr>
+                    }
+                }
+
+                @if (otherKeys.Any())
+                {
+                    <tr class="section-row">
+                        <td colspan="@(Model.Count + 1)">Sample Lead Data</td>
+                    </tr>
+                    
+                    @foreach (var key in otherKeys)
+                    {
+                        <tr>
+                            <td class="attr-col capitalize-text">@key.Replace("_", " ").Replace("-", " ")</td>
+                            @foreach (var c in Model)
+                            {
+                                var sampleVal = (c.PreScanLeads?.Any() ?? false)
+                                    ? c.PreScanLeads
+                                        .Where(l => !string.IsNullOrEmpty(l.ExtraData))
+                                        .Select(l => {
+                                            try { 
+                                                var dict = JsonSerializer.Deserialize<Dictionary<string, string>>(l.ExtraData);
+                                                return dict.ContainsKey(key) ? dict[key] : null;
+                                            } catch { return null; }
+                                        })
+                                        .FirstOrDefault(v => !string.IsNullOrEmpty(v)) 
+                                    : null;
+                                    
+                                <td class="val-text">
+                                    @(string.IsNullOrEmpty(sampleVal) ? Html.Raw("<span class='val-empty'>-</span>") : sampleVal)
+                                </td>
+                            }
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // --- 1. Campaign (Column) Toggling ---
+        const columnToggles = document.querySelectorAll('.column-toggle');
+        const visibleCountSpan = document.getElementById('visible-campaign-count');
+
+        columnToggles.forEach(toggle => {
+            toggle.addEventListener('change', function() {
+                const colIndex = parseInt(this.getAttribute('data-col-index'));
+                // nth-child is 1-based. attr-col is 1. Campaign columns start at index 2.
+                const childIndex = colIndex + 2; 
+                const show = this.checked;
+
+                // Toggle visibility in thead
+                const th = document.querySelector(`.comparison-table thead tr th:nth-child(${childIndex})`);
+                if(th) th.style.display = show ? '' : 'none';
+
+                // Toggle visibility in tbody tr non-section rows
+                const rows = document.querySelectorAll('.comparison-table tbody tr:not(.section-row):not(.distribution-content)');
+                rows.forEach(row => {
+                    const td = row.querySelector(`td:nth-child(${childIndex})`);
+                    if(td) td.style.display = show ? '' : 'none';
+                });
+
+                // Update colspans
+                const sectionRows = document.querySelectorAll('.section-row td');
+                sectionRows.forEach(td => {
+                    let currentSpan = parseInt(td.getAttribute('colspan') || '1');
+                    td.setAttribute('colspan', show ? currentSpan + 1 : currentSpan - 1);
+                });
+
+                // Update count at the top
+                const visibleCount = document.querySelectorAll('.column-toggle:checked').length;
+                if(visibleCountSpan) visibleCountSpan.textContent = visibleCount;
+            });
+        });
+
+        // --- 2. Field (Row) Toggling ---
+        const tbody = document.querySelector('.comparison-table tbody');
+        const dataRows = tbody.querySelectorAll('tr:not(.section-row):not(.distribution-content)');
+        const rowTogglesContainer = document.getElementById('row-toggles-container');
+        
+        // Dynamically create row toggles based on the attr-col content
+        dataRows.forEach((row, index) => {
+            const attrCol = row.querySelector('.attr-col');
+            if(attrCol) {
+                // Assign an ID to the row so we can toggle it
+                const rowId = 'data-row-' + index;
+                row.id = rowId;
+                
+                const fieldName = attrCol.textContent.trim();
+                
+                // Create the list item with a beautiful toggle switch
+                const li = document.createElement('li');
+                li.className = 'mb-2';
+                li.innerHTML = `
+                    <div class="form-check form-switch">
+                        <input class="form-check-input row-toggle" type="checkbox" role="switch" id="toggle-row-${index}" data-target-row="${rowId}" checked style="cursor: pointer;">
+                        <label class="form-check-label text-truncate d-block" for="toggle-row-${index}" style="cursor: pointer; max-width: 180px;" title="${fieldName}">
+                            ${fieldName}
+                        </label>
+                    </div>
+                `;
+                
+                rowTogglesContainer.appendChild(li);
+            }
+        });
+
+        // Add event listeners for the newly created row toggles
+        const rowToggles = document.querySelectorAll('.row-toggle');
+        rowToggles.forEach(toggle => {
+            toggle.addEventListener('change', function() {
+                const targetRowId = this.getAttribute('data-target-row');
+                const row = document.getElementById(targetRowId);
+                if(row) {
+                    row.style.display = this.checked ? '' : 'none';
+                }
+            });
+        });
+
+        // --- 3. Enhanced Search Filter ---
+        const searchInput = document.getElementById('row-search');
+        if(searchInput) {
+            searchInput.addEventListener('input', function() {
+                const searchTerm = this.value.toLowerCase().trim();
+                
+                dataRows.forEach(row => {
+                    const attrCol = row.querySelector('.attr-col');
+                    if(attrCol) {
+                        const fieldName = attrCol.textContent.toLowerCase();
+                        const shouldShow = fieldName.includes(searchTerm);
+                        
+                        // Only hide if not already hidden by toggle
+                        const rowId = row.id;
+                        const toggle = document.querySelector(`[data-target-row="${rowId}"]`);
+                        
+                        if(shouldShow && toggle && toggle.checked) {
+                            row.style.display = '';
+                        } else if(!shouldShow) {
+                            row.style.display = 'none';
+                        }
+                    }
+                });
+
+                // Show/hide section rows if all their children are hidden
+                const sectionRows = document.querySelectorAll('.section-row:not(.distribution-toggle)');
+                sectionRows.forEach(sectionRow => {
+                    let nextRow = sectionRow.nextElementSibling;
+                    let hasVisibleRows = false;
+                    
+                    while(nextRow && !nextRow.classList.contains('section-row')) {
+                        if(nextRow.style.display !== 'none' && !nextRow.classList.contains('distribution-content')) {
+                            hasVisibleRows = true;
+                            break;
+                        }
+                        nextRow = nextRow.nextElementSibling;
+                    }
+                    
+                    sectionRow.style.display = hasVisibleRows ? '' : 'none';
+                });
+            });
+        }
+    });
+
+    // --- 4. Distribution Toggle Function ---
+    function toggleDistribution() {
+        const toggle = document.querySelector('.distribution-toggle');
+        const content = document.querySelector('.distribution-content');
+        const icon = toggle.querySelector('i');
+        
+        if(content.classList.contains('show')) {
+            content.classList.remove('show');
+            toggle.classList.add('collapsed');
+        } else {
+            content.classList.add('show');
+            toggle.classList.remove('collapsed');
+        }
+    }
+</script>

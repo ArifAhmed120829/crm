@@ -1,0 +1,402 @@
+@{
+    var productId = ViewBag.ProductId;
+    var templateType = ViewBag.TemplateType;
+    var isEdit = ViewBag.IsEdit ?? false;
+    
+    // Define categories based on template type
+    var categories = new Dictionary<string, string>();
+    
+    switch(templateType)
+    {
+        case "Meddic":
+            categories = new Dictionary<string, string>
+            {
+                { "Metrics", "M" },
+                { "Economic Buyer", "E" },
+                { "Decision Criteria", "D" },
+                { "Decision Process", "DP" },
+                { "Identify Pain", "I" },
+                { "Champion", "C" }
+            };
+            break;
+        case "WhyQuestion":
+            categories = new Dictionary<string, string>
+            {
+                { "Budget", "B" },
+                { "When", "W" },
+                { "Why Pain", "WP" },
+                { "Incentive Champion", "IC" }
+            };
+            break;
+        case "Bant":
+            categories = new Dictionary<string, string>
+            {
+                { "Budget", "B" },
+                { "Authority", "A" },
+                { "Need", "N" },
+                { "Timeline", "T" }
+            };
+            break;
+        case "Anum":
+            categories = new Dictionary<string, string>
+            {
+                { "Authority", "A" },
+                { "Need", "N" },
+                { "Urgency", "U" },
+                { "Money", "M" }
+            };
+            break;
+        case "SpinSelling":
+            categories = new Dictionary<string, string>
+            {
+                { "Situation", "S" },
+                { "Problem", "P" },
+                { "Implication", "I" },
+                { "Need-Payoff", "NP" }
+            };
+            break;
+    }
+}
+
+<style>
+    :root {
+        --border-color: #e5e7eb;
+        --text-secondary: #6b7280;
+    }
+    
+    .custom-table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+
+    .custom-table th {
+        padding: 1rem 1.5rem;
+        font-weight: 400;
+        color: #6b7280;
+        font-size: 16px;
+        text-align: center;
+        border-bottom: 1px solid var(--border-color);
+    }
+    
+    .custom-table th:first-child {
+        width: 45%;
+        border-right: 1px solid var(--border-color);
+    }
+
+    .section-header {
+        padding: 1rem 1.5rem;
+        background: #fff;
+        font-weight: 500;
+        font-size: 16px;
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        cursor: pointer;
+    }
+    
+    .section-row td {
+        padding: 0;
+        border-bottom: 1px solid var(--border-color);
+    }
+
+    .content-row td {
+        padding: 1rem 1.5rem;
+        border-bottom: 1px solid var(--border-color);
+    }
+
+    .col-left {
+        border-right: 1px solid var(--border-color);
+    }
+
+    .col-right {
+        display: flex;
+        justify-content: flex-end;
+        gap: 0.5rem;
+        align-items: center;
+        flex-wrap: wrap;
+    }
+
+    .row-item-label {
+        color: #374151;
+        font-size: 16px;
+        padding-left: 2.25rem;
+    }
+
+    .pill {
+        padding: 0.25rem 0.75rem;
+        border-radius: 9999px;
+        border: 1px solid var(--border-color);
+        background: white;
+        color: #374151;
+        font-size: 12px;
+        height: 27px;
+        display: inline-flex;
+        align-items: center;
+        white-space: nowrap;
+        cursor: pointer;
+    }
+    
+    .add-btn {
+        width: 24px;
+        height: 24px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        color: #374151;
+        font-size: 1.25rem;
+        line-height: 1;
+    }
+
+    .add-row {
+        padding: 0.75rem 1.5rem;
+        color: #374151;
+        font-size: 1.25rem;
+        cursor: pointer;
+    }
+
+    .dropdown-arrow {
+        width: 20px;
+        height: 20px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 14px;
+        color: #374151;
+        cursor: pointer;
+        transition: transform 0.3s ease;
+    }
+    
+    .dropdown-arrow.collapsed {
+        transform: rotate(-90deg);
+    }
+    
+    .section-content {
+        display: table-row-group;
+    }
+    
+    .section-content.collapsed {
+        display: none;
+    }
+
+    .pill-input {
+        padding: 0.25rem 0.75rem;
+        border-radius: 9999px;
+        border: 1px solid var(--border-color);
+        font-size: 12px;
+        height: 27px;
+        outline: none;
+    }
+    
+    .save-buttons {
+        position: sticky;
+        bottom: 0;
+        background: #fff;
+        padding: 20px 24px;
+        border-top: 1px solid var(--border-color);
+        display: flex;
+        justify-content: flex-end;
+        gap: 12px;
+    }
+</style>
+
+<div style="height: calc(100vh - 140px); overflow-y: auto;">
+    <table class="custom-table">
+        <thead>
+            <tr>
+                <th>@templateType</th>
+                <th>Description</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var category in categories)
+            {
+                var categoryName = category.Key;
+                var categoryId = categoryName.Replace(" ", "").ToLower();
+                var prefix = category.Value;
+                
+                <tr class="section-row">
+                    <td class="col-left">
+                        <div class="section-header" onclick="window.toggleSection('@categoryId')">
+                            <div class="dropdown-arrow" id="arrow-@categoryId">
+                                <i class="bi bi-chevron-down"></i>
+                            </div>
+                            @categoryName
+                        </div>
+                    </td>
+                    <td class="col-right-cell"></td>
+                </tr>
+                
+                <tbody class="section-content" id="content-@categoryId" data-category="@categoryName" data-prefix="@prefix">
+                    <tr class="content-row">
+                        <td class="col-left" colspan="2" style="border-right: none;">
+                            <div class="add-row" onclick="window.addRow('@categoryId', '@prefix', '@categoryName')">+</div>
+                        </td>
+                    </tr>
+                </tbody>
+            }
+        </tbody>
+    </table>
+</div>
+
+<div class="save-buttons">
+    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="offcanvas">Cancel</button>
+    <button type="button" class="btn btn-dark" onclick="window.saveTemplate()">Save</button>
+</div>
+
+<script>
+    (function() {
+        const productId = '@productId';
+        const templateType = '@templateType';
+        
+        window.toggleSection = function(sectionId) {
+            const content = document.getElementById('content-' + sectionId);
+            const arrow = document.getElementById('arrow-' + sectionId);
+            
+            if (content && arrow) {
+                content.classList.toggle('collapsed');
+                arrow.classList.toggle('collapsed');
+            }
+        };
+        
+        window.addRow = function(sectionId, prefix, categoryName) {
+            const content = document.getElementById('content-' + sectionId);
+            if (!content) return;
+            
+            const addRowElement = content.querySelector('.content-row:last-child');
+            
+            const existingRows = content.querySelectorAll('.content-row:not(:last-child)');
+            const newRowNumber = existingRows.length + 1;
+            const subCategory = prefix + ' ' + newRowNumber;
+            
+            const newRow = document.createElement('tr');
+            newRow.className = 'content-row';
+            newRow.setAttribute('data-subcategory', subCategory);
+            newRow.innerHTML = `
+                <td class="col-left">
+                    <div class="row-item-label">${subCategory}</div>
+                </td>
+                <td>
+                    <div class="col-right">
+                        <div class="add-btn" onclick="window.addPill(this)">+</div>
+                    </div>
+                </td>
+            `;
+            
+            content.insertBefore(newRow, addRowElement);
+        };
+        
+        window.addPill = function(button) {
+            const colRight = button.parentElement;
+            
+            const input = document.createElement('input');
+            input.type = 'text';
+            input.placeholder = 'Enter tag...';
+            input.className = 'pill-input';
+            
+            colRight.insertBefore(input, button);
+            input.focus();
+            
+            input.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter' && input.value.trim()) {
+                    const pill = document.createElement('span');
+                    pill.className = 'pill';
+                    pill.textContent = input.value.trim();
+                    pill.onclick = function() { window.removePill(pill); };
+                    
+                    colRight.insertBefore(pill, input);
+                    input.value = '';
+                    input.focus();
+                }
+            });
+            
+            input.addEventListener('blur', function() {
+                setTimeout(function() {
+                    if (input.value.trim()) {
+                        const pill = document.createElement('span');
+                        pill.className = 'pill';
+                        pill.textContent = input.value.trim();
+                        pill.onclick = function() { window.removePill(pill); };
+                        
+                        colRight.insertBefore(pill, input);
+                    }
+                    input.remove();
+                }, 200);
+            });
+        };
+        
+        window.removePill = function(pill) {
+            if (confirm('Remove this tag?')) {
+                pill.remove();
+            }
+        };
+        
+        window.saveTemplate = function() {
+            const sections = [];
+            
+            document.querySelectorAll('.section-content').forEach(sectionContent => {
+                const categoryName = sectionContent.getAttribute('data-category');
+                const items = [];
+                
+                sectionContent.querySelectorAll('.content-row:not(:last-child)').forEach(row => {
+                    const subCategory = row.getAttribute('data-subcategory');
+                    const tags = [];
+                    
+                    row.querySelectorAll('.pill').forEach(pill => {
+                        tags.push(pill.textContent.trim());
+                    });
+                    
+                    if (tags.length > 0) {
+                        items.push({
+                            subCategory: subCategory,
+                            tags: tags
+                        });
+                    }
+                });
+                
+                if (items.length > 0) {
+                    sections.push({
+                        categoryName: categoryName,
+                        items: items
+                    });
+                }
+            });
+            
+            if (sections.length === 0) {
+                toastr.warning('Please add at least one item with tags');
+                return;
+            }
+            
+            $.ajax({
+                url: '@Url.Action("SaveTemplate", "ActivityTemplate")',
+                type: 'POST',
+                contentType: 'application/json',
+                headers: {
+                    'RequestVerificationToken': $('input[name="__RequestVerificationToken"]').val()
+                },
+                data: JSON.stringify({
+                    productId: productId,
+                    templateType: templateType,
+                    sections: sections
+                }),
+                success: function(response) {
+                    if (response.success) {
+                        toastr.success('Template saved successfully!');
+                        setTimeout(function() {
+                            window.location.reload();
+                        }, 1000);
+                    } else {
+                        toastr.error('Failed to save: ' + (response.message || 'Unknown error'));
+                    }
+                },
+                error: function(xhr, status, error) {
+                    console.error('Error saving template:', error);
+                    console.error('Response:', xhr.responseText);
+                    toastr.error('Failed to save template: ' + error);
+                }
+            });
+        };
+        
+        console.log('Template editor initialized for:', templateType);
+    })();
+</script>

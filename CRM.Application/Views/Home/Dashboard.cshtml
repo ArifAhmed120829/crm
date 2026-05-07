@@ -1,0 +1,1059 @@
+@{
+    ViewData["Title"] = "Dashboard";
+    ViewData["ContainerClass"] = "container-fluid";
+    var sharedCampaigns = ViewBag.SharedCampaigns;
+    var sharedPreScanLeads = ViewBag.SharedPreScanLeads;
+    var allUsers = ViewBag.AllUsers;
+    var currentUserId = ViewBag.UserId as Guid?;
+    
+    var campaignsList = sharedCampaigns != null ? (System.Collections.IEnumerable)sharedCampaigns : new List<object>();
+    var leadsList = sharedPreScanLeads != null ? (System.Collections.IEnumerable)sharedPreScanLeads : new List<object>();
+    var usersList = allUsers != null ? (System.Collections.IEnumerable)allUsers : new List<object>();
+    
+    int campaignsCount = 0;
+    int leadsCount = 0;
+    int usersCount = 0;
+    
+    if (sharedCampaigns != null)
+    {
+        foreach (var item in campaignsList) campaignsCount++;
+    }
+    
+    if (sharedPreScanLeads != null)
+    {
+        foreach (var item in leadsList) leadsCount++;
+    }
+    
+    if (allUsers != null)
+    {
+        foreach (var item in usersList) usersCount++;
+    }
+}
+
+<!-- DEBUG: ViewBag Data -->
+<script>
+    console.log('SharedCampaigns count:', @campaignsCount);
+    console.log('SharedPreScanLeads count:', @leadsCount);
+    console.log('Current User ID:', '@currentUserId');
+    console.log('ViewBag.SharedCampaigns:', @Html.Raw(System.Text.Json.JsonSerializer.Serialize(ViewBag.SharedCampaigns ?? new List<object>())));
+</script>
+
+<!-- External Styles -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
+<link href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+
+<style>
+    .dashboard-card {
+        background: #fff;
+        border-radius: 12px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        padding: 24px;
+        margin-bottom: 24px;
+        transition: transform 0.2s, box-shadow 0.2s;
+    }
+    
+    .dashboard-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+    }
+
+    .stat-card {
+        background: linear-gradient(135deg, #2d3748 0%, #1a202c 100%);
+        color: white;
+        border-radius: 12px;
+        padding: 24px;
+        margin-bottom: 24px;
+    }
+
+    .stat-card.campaigns {
+        background: linear-gradient(135deg, #4a5568 0%, #2d3748 100%);
+    }
+
+    .stat-card.leads {
+        background: linear-gradient(135deg, #718096 0%, #3c4854ff 100%);
+    }
+
+    .stat-number {
+        font-size: 2.5rem;
+        font-weight: 700;
+        margin: 0;
+        color: white;
+    }
+
+    .stat-label {
+        font-size: 0.9rem;
+        opacity: 0.9;
+        margin-top: 8px;
+    }
+
+    .table-card {
+        background: #fff;
+        border-radius: 12px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        overflow: hidden;
+        margin-bottom: 24px;
+    }
+
+    .table-card-header {
+        background: #f8f9fa;
+        padding: 20px 24px;
+        border-bottom: 1px solid #e9ecef;
+    }
+
+    .table-card-header h5 {
+        margin: 0;
+        font-weight: 600;
+        color: #2d3748;
+    }
+
+    .table-card-body {
+        padding: 0;
+    }
+
+    .custom-table {
+        width: 100%;
+        margin: 0;
+    }
+
+    .custom-table thead th {
+        background: #f8f9fa;
+        color: #495057;
+        font-weight: 600;
+        font-size: 0.85rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        padding: 16px 24px;
+        border: none;
+    }
+
+    .custom-table tbody td {
+        padding: 16px 24px;
+        vertical-align: middle;
+        border-top: 1px solid #e9ecef;
+        color: #495057;
+        font-size: 0.9rem;
+    }
+
+    .custom-table tbody tr:hover {
+        background-color: #f8f9fa;
+    }
+
+    .badge-custom {
+        padding: 6px 12px;
+        border-radius: 6px;
+        font-size: 0.75rem;
+        font-weight: 600;
+    }
+
+    .badge-primary {
+        background-color: #e3f2fd;
+        color: #1976d2;
+    }
+
+    .badge-success {
+        background-color: #e8f5e9;
+        color: #388e3c;
+    }
+
+    .badge-info {
+        background-color: #e0f7fa;
+        color: #0097a7;
+    }
+
+    .action-btn {
+        padding: 6px 12px;
+        border-radius: 6px;
+        font-size: 0.85rem;
+        text-decoration: none;
+        transition: all 0.2s;
+    }
+
+    .action-btn:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+
+    .empty-state {
+        text-align: center;
+        padding: 60px 20px;
+        color: #6c757d;
+    }
+
+    .empty-state i {
+        font-size: 4rem;
+        margin-bottom: 16px;
+        opacity: 0.3;
+    }
+
+    .page-header {
+        margin-bottom: 32px;
+    }
+
+    .page-header h2 {
+        font-weight: 700;
+        color: #2d3748;
+        margin-bottom: 8px;
+    }
+
+    .page-header p {
+        color: #718096;
+        margin: 0;
+    }
+
+    .user-selector {
+        background: #fff;
+        border-radius: 8px;
+        padding: 16px 20px;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        margin-bottom: 24px;
+    }
+
+    .user-selector label {
+        font-weight: 600;
+        color: #2d3748;
+        margin-bottom: 8px;
+        display: block;
+    }
+</style>
+
+<div class="container-fluid py-4">
+    <!-- Page Header -->
+    <div class="page-header">
+        <h2>Dashboard</h2>
+        <p>View all campaigns and leads shared with you</p>
+    </div>
+
+    @if (ViewBag.ErrorMessage != null)
+    {
+        <div class="alert alert-warning" role="alert">
+            <i class="bx bx-info-circle me-2"></i>@ViewBag.ErrorMessage
+        </div>
+    }
+
+    <!-- User Selector -->
+    @if (usersCount > 0)
+    {
+        <div class="user-selector">
+            <div class="row align-items-end">
+                <div class="col-md-4">
+                    <label for="userSelect">
+                        <i class="bx bx-user me-1"></i>Select User to View Dashboard
+                    </label>
+                    <select id="userSelect" class="form-control">
+                        @foreach (var user in usersList)
+                        {
+                            var userType = user.GetType();
+                            var idProp = userType.GetProperty("Id");
+                            var nameProp = userType.GetProperty("FullName");
+                            var userId = (Guid)idProp.GetValue(user);
+                            var userName = nameProp.GetValue(user)?.ToString();
+                            var isSelected = userId == currentUserId;
+                            <option value="@userId" selected="@isSelected">
+                                @userName
+                            </option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label for="leadStatusFilter">
+                        <i class="bx bx-filter me-1"></i>Filter by Lead Status
+                    </label>
+                    <div class="btn-group w-100">
+                        <button type="button" class="btn btn-outline-secondary dropdown-toggle w-100 text-start" data-bs-toggle="dropdown" aria-expanded="false" style="font-size: 13px; padding: 8px 12px; height: 38px; border: 1px solid #e5e5e5; color: #40424C; background-color: white;">
+                            All Lead Status
+                        </button>
+                        <ul class="dropdown-menu w-100" id="leadStatusFilterDropdown">
+                            <li><a class="dropdown-item lead-status-filter-item" href="javascript:void(0);" data-value="">All Lead Status</a></li>
+                            <li><a class="dropdown-item lead-status-filter-item" href="javascript:void(0);" data-value="New">New</a></li>
+                            <li><a class="dropdown-item lead-status-filter-item" href="javascript:void(0);" data-value="Contacted">Contacted</a></li>
+                            <li><a class="dropdown-item lead-status-filter-item" href="javascript:void(0);" data-value="Qualified">Qualified</a></li>
+                            <li><a class="dropdown-item lead-status-filter-item" href="javascript:void(0);" data-value="Proposal">Proposal</a></li>
+                            <li><a class="dropdown-item lead-status-filter-item" href="javascript:void(0);" data-value="Negotiation">Negotiation</a></li>
+                            <li><a class="dropdown-item lead-status-filter-item" href="javascript:void(0);" data-value="ClosedWon">Closed Won</a></li>
+                            <li><a class="dropdown-item lead-status-filter-item" href="javascript:void(0);" data-value="ClosedLost">Closed Lost</a></li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <button class="btn btn-dark" onclick="loadDashboard()">
+                        <i class="bx bx-refresh me-1"></i>Load Dashboard
+                    </button>
+                </div>
+            </div>
+            @if (ViewBag.CurrentUserName != null)
+            {
+                <div class="mt-3">
+                    <small class="text-muted">Currently viewing: <strong>@ViewBag.CurrentUserName</strong></small>
+                </div>
+            }
+        </div>
+    }
+
+    <!-- Stats Row -->
+    <div class="row">
+        <div class="col-md-6">
+            <div class="stat-card campaigns">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h3 class="stat-number">@campaignsCount</h3>
+                        <p class="stat-label">Shared Campaigns</p>
+                    </div>
+                    <i class="bx bx-bullseye" style="font-size: 3rem; opacity: 0.3;"></i>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="stat-card leads">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h3 class="stat-number">@leadsCount</h3>
+                        <p class="stat-label">Shared PreScan Leads</p>
+                    </div>
+                    <i class="bx bx-user-plus" style="font-size: 3rem; opacity: 0.3;"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Comparison Chart Section -->
+    <div class="table-card mb-4">
+        <div class="table-card-header">
+            <div class="d-flex justify-content-between align-items-center">
+                <h5><i class="bx bx-bar-chart me-2"></i>Performance Comparison</h5>
+                <button class="btn btn-sm btn-dark" onclick="toggleComparisonChart()">
+                    <i class="bx bx-show me-1"></i><span id="chartToggleText">Show Chart</span>
+                </button>
+            </div>
+        </div>
+        <div class="table-card-body" id="comparisonChartSection" style="display: none; padding: 24px;">
+            <!-- Comparison Controls -->
+            <div class="row mb-4">
+                <div class="col-md-3">
+                    <label class="form-label" style="font-size: 12px; font-weight: 600; color: #2d3748;">Comparison Type</label>
+                    <select id="comparisonType" class="form-control" onchange="updatePeriodSelectors()">
+                        <option value="yearly">Yearly</option>
+                        <option value="monthly">Monthly</option>
+                        <option value="quarterly">Quarterly</option>
+                        <option value="daily">Daily</option>
+                        <option value="custom">Custom Range</option>
+                    </select>
+                </div>
+                <div class="col-md-3" id="period1Container">
+                    <label class="form-label" style="font-size: 12px; font-weight: 600; color: #2d3748;">Period 1</label>
+                    <input type="text" id="period1" class="form-control" placeholder="Select period 1">
+                </div>
+                <div class="col-md-3" id="period2Container">
+                    <label class="form-label" style="font-size: 12px; font-weight: 600; color: #2d3748;">Period 2</label>
+                    <input type="text" id="period2" class="form-control" placeholder="Select period 2">
+                </div>
+                <div class="col-md-3 d-flex align-items-end">
+                    <button class="btn btn-dark w-100" onclick="loadComparisonChart()">
+                        <i class="bx bx-refresh me-1"></i>Compare
+                    </button>
+                </div>
+            </div>
+
+            <!-- Chart Canvas -->
+            <div style="position: relative; height: 400px;">
+                <canvas id="comparisonChart"></canvas>
+            </div>
+
+            <!-- Chart Legend -->
+            <div class="mt-3 text-center">
+                <small class="text-muted">
+                    <span style="display: inline-block; width: 12px; height: 12px; background: #4a5568; margin-right: 4px;"></span> Period 1
+                    <span style="display: inline-block; width: 12px; height: 12px; background: #718096; margin-left: 16px; margin-right: 4px;"></span> Period 2
+                </small>
+            </div>
+        </div>
+    </div>
+
+    <!-- Shared Campaigns Table -->
+    <div class="table-card">
+        <div class="table-card-header">
+            <h5><i class="bx bx-bullseye me-2"></i>Shared Campaigns</h5>
+        </div>
+        <div class="table-card-body">
+            @if (campaignsCount > 0)
+            {
+                <table class="custom-table">
+                    <thead>
+                        <tr>
+                            <th>Campaign Name</th>
+                            <th>Platform</th>
+                            <th>Total Leads</th>
+                            <th>Shared By</th>
+                            <th>Shared Date</th>
+                            <th>Date Range</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var campaign in campaignsList)
+                        {
+                            var campaignType = campaign.GetType();
+                            var campaignId = (Guid)campaignType.GetProperty("CampaignId").GetValue(campaign);
+                            var campaignName = campaignType.GetProperty("CampaignName").GetValue(campaign)?.ToString();
+                            var platformName = campaignType.GetProperty("PlatformName").GetValue(campaign)?.ToString();
+                            var totalLeads = campaignType.GetProperty("TotalLeads").GetValue(campaign)?.ToString();
+                            var sharedBy = campaignType.GetProperty("SharedBy").GetValue(campaign)?.ToString();
+                            var sharedAt = campaignType.GetProperty("SharedAt").GetValue(campaign) as DateTime?;
+                            var startDate = campaignType.GetProperty("StartDate").GetValue(campaign) as DateTime?;
+                            var endDate = campaignType.GetProperty("EndDate").GetValue(campaign) as DateTime?;
+                            
+                            <tr>
+                                <td><strong>@campaignName</strong></td>
+                                <td><span class="badge-custom badge-primary">@platformName</span></td>
+                                <td>@totalLeads</td>
+                                <td>@sharedBy</td>
+                                <td>@(sharedAt?.ToString("MMM dd, yyyy") ?? "N/A")</td>
+                                <td>
+                                    @if (startDate != null && endDate != null)
+                                    {
+                                        <small>@startDate?.ToString("MMM dd") - @endDate?.ToString("MMM dd, yyyy")</small>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">No date range</span>
+                                    }
+                                </td>
+                                <td>
+                                    <a href="@Url.Action("Index", "PreScanLead")?campaignId=@campaignId" class="btn btn-sm btn-dark action-btn me-2">
+                                        <i class="bx bx-show me-1"></i>View Leads
+                                    </a>
+                                    <button class="btn btn-sm btn-outline-success action-btn" onclick="openShareCampaignModal('@campaignId')">
+                                        <i class="bx bx-share me-1"></i>Share
+                                    </button>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+            else
+            {
+                <div class="empty-state">
+                    <i class="bx bx-inbox"></i>
+                    <h5>No Shared Campaigns</h5>
+                    <p class="text-muted">You don't have any campaigns shared with you yet.</p>
+                </div>
+            }
+        </div>
+    </div>
+
+    <!-- Shared PreScan Leads Table -->
+    <div class="table-card">
+        <div class="table-card-header">
+            <h5><i class="bx bx-user-plus me-2"></i>Shared PreScan Leads</h5>
+        </div>
+        <div class="table-card-body">
+            @if (leadsCount > 0)
+            {
+                <table class="custom-table">
+                    <thead>
+                        <tr>
+                            <th>Company Name</th>
+                            <th>Contact Person</th>
+                            <th>Email</th>
+                            <th>Phone</th>
+                            <th>Zone</th>
+                            <th>Shared By</th>
+                            <th>Shared Date</th>
+                            <th>Date Range</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var lead in leadsList)
+                        {
+                            var leadType = lead.GetType();
+                            var preScanLeadId = (Guid)leadType.GetProperty("PreScanLeadId").GetValue(lead);
+                            var companyName = leadType.GetProperty("CompanyName").GetValue(lead)?.ToString();
+                            var contactPerson = leadType.GetProperty("ContactPerson").GetValue(lead)?.ToString();
+                            var email = leadType.GetProperty("Email").GetValue(lead)?.ToString();
+                            var phone = leadType.GetProperty("Phone").GetValue(lead)?.ToString();
+                            var zone = leadType.GetProperty("Zone").GetValue(lead)?.ToString();
+                            var sharedBy = leadType.GetProperty("SharedBy").GetValue(lead)?.ToString();
+                            var sharedAt = leadType.GetProperty("SharedAt").GetValue(lead) as DateTime?;
+                            var startDate = leadType.GetProperty("StartDate").GetValue(lead) as DateTime?;
+                            var endDate = leadType.GetProperty("EndDate").GetValue(lead) as DateTime?;
+                            
+                            <tr>
+                                <td><strong>@companyName</strong></td>
+                                <td>@contactPerson</td>
+                                <td>@email</td>
+                                <td>@phone</td>
+                                <td><span class="badge-custom badge-success">@zone</span></td>
+                                <td>@sharedBy</td>
+                                <td>@(sharedAt?.ToString("MMM dd, yyyy") ?? "N/A")</td>
+                                <td>
+                                    @if (startDate != null && endDate != null)
+                                    {
+                                        <small>@startDate?.ToString("MMM dd") - @endDate?.ToString("MMM dd, yyyy")</small>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">No date range</span>
+                                    }
+                                </td>
+                                <td>
+                                    <a href="@Url.Action("ExtraData", "PreScanLead")/@preScanLeadId" class="btn btn-sm btn-dark action-btn me-2">
+                                        <i class="bx bx-show me-1"></i>View Details
+                                    </a>
+                                    <button class="btn btn-sm btn-outline-success action-btn" onclick="openSharePreScanLeadModal('@preScanLeadId')">
+                                        <i class="bx bx-share me-1"></i>Share
+                                    </button>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+            else
+            {
+                <div class="empty-state">
+                    <i class="bx bx-inbox"></i>
+                    <h5>No Shared PreScan Leads</h5>
+                    <p class="text-muted">You don't have any PreScan leads shared with you yet.</p>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<!-- ========================================== -->
+<!-- SHARE CAMPAIGN MODAL -->
+<!-- ========================================== -->
+<div class="modal fade" id="shareCampaignModal" tabindex="-1" aria-labelledby="shareCampaignModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header border-bottom-0">
+                <h5 class="modal-title" id="shareCampaignModalLabel">Share Campaign</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form id="shareCampaignForm">
+                    <input type="hidden" name="CampaignId" id="shareCampaignId" />
+                    <div class="mb-3">
+                        <label class="form-label" for="shareAssignTo">Assign to (Select multiple users)</label>
+                        <select name="AssignedToUserIds" id="shareAssignTo" class="form-control select2-share" multiple required>
+                            <option value="">Select Employees</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="shareDateRange">Date Range</label>
+                        <input type="text" name="DateRange" id="shareDateRange" class="form-control" placeholder="Select Date Range" />
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer border-top-0">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-dark" onclick="submitShareCampaign()">Share</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ========================================== -->
+<!-- SHARE PRESCANLEAD MODAL -->
+<!-- ========================================== -->
+<div class="modal fade" id="sharePreScanLeadModal" tabindex="-1" aria-labelledby="sharePreScanLeadModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header border-bottom-0">
+                <h5 class="modal-title" id="sharePreScanLeadModalLabel">Share PreScan Lead</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form id="sharePreScanLeadForm">
+                    <input type="hidden" name="PreScanLeadId" id="sharePreScanLeadId" />
+                    <div class="mb-3">
+                        <label class="form-label" for="sharePreScanAssignTo">Assign to (Select multiple users)</label>
+                        <select name="AssignedToUserIds" id="sharePreScanAssignTo" class="form-control select2-share" multiple required>
+                            <option value="">Select Employees</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="sharePreScanDateRange">Date Range</label>
+                        <input type="text" name="DateRange" id="sharePreScanDateRange" class="form-control" placeholder="Select Date Range" />
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer border-top-0">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-dark" onclick="submitSharePreScanLead()">Share</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+@section Scripts {
+    <!-- jQuery -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <!-- Select2 JS -->
+    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+    <!-- Toastr JS -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.js"></script>
+    <!-- Flatpickr for date range -->
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+    <script>
+        let comparisonChart = null;
+        let period1Picker = null;
+        let period2Picker = null;
+        const chartCache = {};
+
+        $(document).ready(function() {
+            // Initialize Select2
+            $('#userSelect').select2({
+                placeholder: 'Select a user',
+                width: '100%'
+            });
+
+            // Load users for share modals
+            loadUsersForShare();
+
+            // Initialize date range pickers
+            flatpickr("#shareDateRange", {
+                mode: "range",
+                dateFormat: "Y-m-d"
+            });
+
+            flatpickr("#sharePreScanDateRange", {
+                mode: "range",
+                dateFormat: "Y-m-d"
+            });
+
+            // Lead Status Filter functionality
+            $('.lead-status-filter-item').on('click', function(e) {
+                e.preventDefault();
+                var selectedStatus = $(this).attr('data-value');
+                var selectedText = $(this).text();
+                
+                // Update dropdown button text
+                $(this).closest('.btn-group').find('.dropdown-toggle').text(selectedText);
+                
+                // Store selected status for dashboard filtering
+                window.selectedLeadStatus = selectedStatus;
+                
+                // You can add filtering logic here based on your dashboard data
+                console.log('Lead Status filter selected:', selectedStatus);
+            });
+
+            // Initialize comparison chart period selectors
+            updatePeriodSelectors();
+        });
+
+        // Toggle comparison chart visibility
+        function toggleComparisonChart() {
+            const section = $('#comparisonChartSection');
+            const toggleText = $('#chartToggleText');
+            
+            if (section.is(':visible')) {
+                section.slideUp();
+                toggleText.html('<i class="bx bx-show me-1"></i>Show Chart');
+            } else {
+                section.slideDown();
+                toggleText.html('<i class="bx bx-hide me-1"></i>Hide Chart');
+                
+                // Load default comparison if not loaded
+                if (!comparisonChart) {
+                    setTimeout(() => loadComparisonChart(), 300);
+                }
+            }
+        }
+
+        // Update period selectors based on comparison type
+        function updatePeriodSelectors() {
+            const comparisonType = $('#comparisonType').val();
+            const currentYear = new Date().getFullYear();
+            const currentMonth = new Date().getMonth() + 1;
+            
+            // Destroy existing pickers
+            if (period1Picker) period1Picker.destroy();
+            if (period2Picker) period2Picker.destroy();
+            
+            switch (comparisonType) {
+                case 'yearly':
+                    $('#period1').attr('type', 'number').attr('placeholder', 'e.g., 2024').val(currentYear);
+                    $('#period2').attr('type', 'number').attr('placeholder', 'e.g., 2023').val(currentYear - 1);
+                    break;
+                    
+                case 'monthly':
+                    // Use text input with format YYYY-MM
+                    $('#period1').attr('type', 'month').attr('placeholder', 'Select month').val(`${currentYear}-${String(currentMonth).padStart(2, '0')}`);
+                    $('#period2').attr('type', 'month').attr('placeholder', 'Select month').val(`${currentYear}-${String(currentMonth - 1 || 12).padStart(2, '0')}`);
+                    break;
+                    
+                case 'quarterly':
+                    const currentQuarter = Math.ceil(currentMonth / 3);
+                    $('#period1').attr('type', 'text').attr('placeholder', 'e.g., 2024-Q1').val(`${currentYear}-Q${currentQuarter}`);
+                    $('#period2').attr('type', 'text').attr('placeholder', 'e.g., 2023-Q4').val(`${currentYear}-Q${currentQuarter - 1 || 4}`);
+                    break;
+                    
+                case 'daily':
+                    period1Picker = flatpickr('#period1', {
+                        dateFormat: 'Y-m-d',
+                        altInput: true,
+                        altFormat: 'F j, Y',
+                        defaultDate: new Date()
+                    });
+                    period2Picker = flatpickr('#period2', {
+                        dateFormat: 'Y-m-d',
+                        altInput: true,
+                        altFormat: 'F j, Y',
+                        defaultDate: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)
+                    });
+                    break;
+                    
+                case 'custom':
+                    period1Picker = flatpickr('#period1', {
+                        mode: 'range',
+                        dateFormat: 'Y-m-d',
+                        altInput: true,
+                        altFormat: 'F j, Y',
+                        onChange: function(selectedDates) {
+                            if (selectedDates.length === 2) {
+                                const start = selectedDates[0].toISOString().split('T')[0];
+                                const end = selectedDates[1].toISOString().split('T')[0];
+                                $('#period1').val(`${start}_${end}`);
+                            }
+                        }
+                    });
+                    period2Picker = flatpickr('#period2', {
+                        mode: 'range',
+                        dateFormat: 'Y-m-d',
+                        altInput: true,
+                        altFormat: 'F j, Y',
+                        onChange: function(selectedDates) {
+                            if (selectedDates.length === 2) {
+                                const start = selectedDates[0].toISOString().split('T')[0];
+                                const end = selectedDates[1].toISOString().split('T')[0];
+                                $('#period2').val(`${start}_${end}`);
+                            }
+                        }
+                    });
+                    break;
+            }
+        }
+
+        // Load comparison chart data
+        function loadComparisonChart() {
+            const userId = $('#userSelect').val() || '@currentUserId';
+            const comparisonType = $('#comparisonType').val();
+            const period1 = $('#period1').val();
+            const period2 = $('#period2').val();
+            
+            if (!period1 || !period2) {
+                toastr.error('Please select both periods to compare');
+                return;
+            }
+            
+            // Check cache
+            const cacheKey = `${userId}_${comparisonType}_${period1}_${period2}`;
+            if (chartCache[cacheKey]) {
+                renderComparisonChart(chartCache[cacheKey]);
+                return;
+            }
+            
+            // Show loading state
+            const chartContainer = $('#comparisonChart').parent();
+            chartContainer.append('<div class="chart-loading" style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);"><div class="spinner-border" role="status"><span class="visually-hidden">Loading...</span></div></div>');
+            
+            $.ajax({
+                url: '@Url.Action("GetComparisonData", "Home")',
+                type: 'GET',
+                data: {
+                    userId: userId,
+                    period1: period1,
+                    period2: period2,
+                    comparisonType: comparisonType
+                },
+                success: function(response) {
+                    $('.chart-loading').remove();
+                    
+                    if (response.success) {
+                        // Cache the data
+                        chartCache[cacheKey] = response;
+                        renderComparisonChart(response);
+                    } else {
+                        toastr.error('Failed to load comparison data: ' + response.message);
+                    }
+                },
+                error: function(xhr) {
+                    $('.chart-loading').remove();
+                    toastr.error('Error loading comparison data');
+                    console.error(xhr);
+                }
+            });
+        }
+
+        // Render comparison chart
+        function renderComparisonChart(data) {
+            const ctx = document.getElementById('comparisonChart').getContext('2d');
+            
+            // Destroy existing chart
+            if (comparisonChart) {
+                comparisonChart.destroy();
+            }
+            
+            const labels = ['Leads Created', 'Leads Assigned', 'Leads Closed', 'Leads Won', 'Deals Created', 'Deals Closed', 'Campaigns Created'];
+            
+            const dataset1 = [
+                data.period1.data.leadsCreated,
+                data.period1.data.leadsAssigned,
+                data.period1.data.leadsClosed,
+                data.period1.data.leadsWon,
+                data.period1.data.dealsCreated,
+                data.period1.data.dealsClosed,
+                data.period1.data.campaignsCreated
+            ];
+            
+            const dataset2 = [
+                data.period2.data.leadsCreated,
+                data.period2.data.leadsAssigned,
+                data.period2.data.leadsClosed,
+                data.period2.data.leadsWon,
+                data.period2.data.dealsCreated,
+                data.period2.data.dealsClosed,
+                data.period2.data.campaignsCreated
+            ];
+            
+            comparisonChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: data.period1.label,
+                            data: dataset1,
+                            backgroundColor: '#4a5568',
+                            borderColor: '#2d3748',
+                            borderWidth: 1,
+                            borderRadius: 6
+                        },
+                        {
+                            label: data.period2.label,
+                            data: dataset2,
+                            backgroundColor: '#718096',
+                            borderColor: '#4a5568',
+                            borderWidth: 1,
+                            borderRadius: 6
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: true,
+                            position: 'top',
+                            labels: {
+                                font: {
+                                    size: 12,
+                                    family: "'Poppins', sans-serif"
+                                },
+                                padding: 15,
+                                usePointStyle: true,
+                                pointStyle: 'rectRounded'
+                            }
+                        },
+                        tooltip: {
+                            backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                            padding: 12,
+                            titleFont: {
+                                size: 13,
+                                family: "'Poppins', sans-serif"
+                            },
+                            bodyFont: {
+                                size: 12,
+                                family: "'Poppins', sans-serif"
+                            },
+                            borderColor: '#e5e7eb',
+                            borderWidth: 1
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                font: {
+                                    size: 11,
+                                    family: "'Poppins', sans-serif"
+                                },
+                                color: '#6b7280'
+                            },
+                            grid: {
+                                color: '#f3f4f6',
+                                drawBorder: false
+                            }
+                        },
+                        x: {
+                            ticks: {
+                                font: {
+                                    size: 11,
+                                    family: "'Poppins', sans-serif"
+                                },
+                                color: '#6b7280'
+                            },
+                            grid: {
+                                display: false
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function loadDashboard() {
+            const userId = $('#userSelect').val();
+            const leadStatus = window.selectedLeadStatus || '';
+            
+            if (userId) {
+                let url = `@Url.Action("Dashboard", "Home")?userId=${userId}`;
+                if (leadStatus) {
+                    url += `&leadStatus=${encodeURIComponent(leadStatus)}`;
+                }
+                window.location.href = url;
+            }
+        }
+
+        // Load users for share dropdowns
+        function loadUsersForShare() {
+            $.ajax({
+                url: '@Url.Action("GetAll", "User")',
+                type: 'GET',
+                success: function(response) {
+                    if (response.success && response.data) {
+                        const users = response.data;
+                        const campaignSelect = $('#shareAssignTo');
+                        const preScanSelect = $('#sharePreScanAssignTo');
+                        
+                        campaignSelect.empty();
+                        preScanSelect.empty();
+                        
+                        const currentUserId = '@(currentUserId?.ToString() ?? "")'.toLowerCase();
+                        
+                        users.forEach(user => {
+                            if (user.id.toLowerCase() !== currentUserId) {
+                                campaignSelect.append(`<option value="${user.id}">${user.fullName}</option>`);
+                                preScanSelect.append(`<option value="${user.id}">${user.fullName}</option>`);
+                            }
+                        });
+
+                        // Initialize Select2 individually for share modals with correct dropdownParent
+                        $('#shareAssignTo').select2({
+                            placeholder: 'Select Employees',
+                            width: '100%',
+                            dropdownParent: $('#shareCampaignModal')
+                        });
+                        
+                        $('#sharePreScanAssignTo').select2({
+                            placeholder: 'Select Employees',
+                            width: '100%',
+                            dropdownParent: $('#sharePreScanLeadModal')
+                        });
+                    }
+                },
+                error: function() {
+                    console.error('Failed to load users');
+                }
+            });
+        }
+
+        // Open share campaign modal
+        function openShareCampaignModal(campaignId) {
+            $('#shareCampaignId').val(campaignId);
+            $('#shareAssignTo').val(null).trigger('change');
+            $('#shareDateRange').val('');
+            var modal = new bootstrap.Modal(document.getElementById('shareCampaignModal'));
+            modal.show();
+        }
+
+        // Submit share campaign
+        function submitShareCampaign() {
+            const selectedUserIds = $('#shareAssignTo').val();
+            
+            if (!selectedUserIds || selectedUserIds.length === 0) {
+                toastr.error("Please select at least one employee to assign.");
+                return;
+            }
+
+            const data = {
+                CampaignId: $('#shareCampaignId').val(),
+                AssignedToUserIds: selectedUserIds,
+                DateRange: $('#shareDateRange').val()
+            };
+
+            $.ajax({
+                url: '@Url.Action("ShareCampaign", "Campaign")',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify(data),
+                success: function(response) {
+                    if (response.success) {
+                        bootstrap.Modal.getInstance(document.getElementById('shareCampaignModal')).hide();
+                        const userCount = response.count || selectedUserIds.length;
+                        toastr.success(`Campaign shared successfully with ${userCount} user(s)!`);
+                    } else {
+                        toastr.error('Failed to share campaign.');
+                    }
+                },
+                error: function(xhr) {
+                    toastr.error('Error sharing campaign: ' + xhr.responseText);
+                }
+            });
+        }
+
+        // Open share PreScanLead modal
+        function openSharePreScanLeadModal(preScanLeadId) {
+            $('#sharePreScanLeadId').val(preScanLeadId);
+            $('#sharePreScanAssignTo').val(null).trigger('change');
+            $('#sharePreScanDateRange').val('');
+            var modal = new bootstrap.Modal(document.getElementById('sharePreScanLeadModal'));
+            modal.show();
+        }
+
+        // Submit share PreScanLead
+        function submitSharePreScanLead() {
+            const selectedUserIds = $('#sharePreScanAssignTo').val();
+            
+            if (!selectedUserIds || selectedUserIds.length === 0) {
+                toastr.error("Please select at least one employee to assign.");
+                return;
+            }
+
+            const data = {
+                PreScanLeadId: $('#sharePreScanLeadId').val(),
+                AssignedToUserIds: selectedUserIds,
+                DateRange: $('#sharePreScanDateRange').val()
+            };
+
+            $.ajax({
+                url: '@Url.Action("SharePreScanLead", "PreScanLead")',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify(data),
+                success: function(response) {
+                    if (response.success) {
+                        bootstrap.Modal.getInstance(document.getElementById('sharePreScanLeadModal')).hide();
+                        const userCount = response.count || selectedUserIds.length;
+                        toastr.success(`PreScan Lead shared successfully with ${userCount} user(s)!`);
+                    } else {
+                        toastr.error('Failed to share PreScan Lead.');
+                    }
+                },
+                error: function(xhr) {
+                    toastr.error('Error sharing PreScan Lead: ' + xhr.responseText);
+                }
+            });
+        }
+    </script>
+}

@@ -1,0 +1,693 @@
+@{
+    ViewData["Title"] = "Communication List";
+    var companyId = ViewBag.CompanyId as Guid?;
+}
+
+<!-- Load Fonts and Icons -->
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/@@phosphor-icons/web"></script>
+<link href='https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css' rel='stylesheet'>
+
+<style>
+    :root {
+        --primary-dark: #222222;
+        --border-color: #e5e7eb;
+        --text-color: #6b7280;
+        --heading-color: #4b5563;
+        --title-color: #2b3651;
+        --bg-body: #f9fafb;
+    }
+
+    body {
+        font-family: 'Poppins', sans-serif;
+        background-color: var(--bg-body);
+        color: var(--text-color);
+        font-size: 14px;
+    }
+
+    .page-container {
+        padding: 32px 40px;
+        background: #fff;
+        border-radius: 12px;
+        border: 1px solid #f3f4f6;
+        box-shadow: 0 1px 2px rgba(0,0,0,0.02);
+        min-height: 80vh;
+        margin: 20px;
+    }
+
+    .header-toolbar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 24px;
+    }
+
+    .page-title {
+        font-size: 18px;
+        font-weight: 600;
+        margin: 0;
+        color: var(--title-color);
+    }
+
+    .toolbar-actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .btn-action {
+        height: 38px;
+        border-radius: 8px;
+        font-weight: 400;
+        font-size: 14px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: all 0.2s;
+        padding: 0 16px;
+    }
+
+    .btn-create {
+        background-color: var(--primary-dark);
+        color: #fff;
+        border: 1px solid var(--primary-dark);
+    }
+    .btn-create:hover { background-color: #000; }
+
+    .btn-import {
+        background-color: #fff;
+        color: #374151;
+        border: 1px solid var(--border-color);
+    }
+    .btn-import:hover { background-color: #f9fafb; }
+
+    .btn-icon {
+        min-width: 38px;
+        padding: 0 10px;
+        background-color: #fff;
+        border: 1px solid var(--border-color);
+        color: #4b5563;
+        font-size: 18px;
+    }
+    .btn-icon i {
+        display: flex;
+        align-items: center;
+    }
+    .btn-icon:hover { background-color: #f9fafb; }
+
+    /* Communication Table */
+    .communication-table {
+        width: 100%;
+        border-collapse: separate;
+        border-spacing: 0;
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        overflow: hidden;
+    }
+
+    .communication-table thead {
+        background-color: #fff;
+    }
+
+    .communication-table th {
+        width: 50%;
+        padding: 18px 16px;
+        text-align: center;
+        font-size: 14px;
+        font-weight: 500;
+        color: var(--heading-color);
+        border-bottom: 1px solid var(--border-color);
+    }
+
+    .communication-table tbody tr {
+        background-color: #fff;
+    }
+
+    .communication-table tbody tr:not(:last-child) td {
+        border-bottom: 1px solid #f3f4f6;
+    }
+
+    .communication-table tbody tr:hover {
+        background-color: #f9fafb;
+    }
+
+    .communication-table td {
+        padding: 16px;
+        font-size: 13px;
+        color: var(--text-color);
+        text-align: center;
+        vertical-align: middle;
+    }
+
+    /* Toggle Switch */
+    .switch {
+        position: relative;
+        display: inline-block;
+        width: 42px;
+        height: 22px;
+        margin: 0;
+        vertical-align: middle;
+    }
+
+    .switch input {
+        opacity: 0;
+        width: 0;
+        height: 0;
+    }
+
+    .slider {
+        position: absolute;
+        cursor: pointer;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background-color: #e2e8f0;
+        transition: .3s;
+        border-radius: 22px;
+    }
+
+    .slider:before {
+        position: absolute;
+        content: "";
+        height: 16px;
+        width: 16px;
+        left: 3px;
+        bottom: 3px;
+        background-color: white;
+        transition: .3s;
+        border-radius: 50%;
+        box-shadow: 0 1px 2px rgba(0,0,0,0.15);
+    }
+
+    input:checked + .slider {
+        background-color: #222222;
+    }
+
+    input:checked + .slider:before {
+        transform: translateX(20px);
+        box-shadow: none;
+    }
+
+    /* Side Panel */
+    .side-panel-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0,0,0,0.4);
+        z-index: 1040;
+        display: none;
+    }
+
+    .side-panel {
+        position: fixed;
+        top: 0;
+        right: 0;
+        width: 600px;
+        height: 100vh;
+        background: #fff;
+        z-index: 1050;
+        transform: translateX(100%);
+        transition: transform 0.3s ease-out;
+        display: flex;
+        flex-direction: column;
+        box-shadow: -5px 0 25px rgba(0,0,0,0.1);
+    }
+
+    .side-panel.open {
+        transform: translateX(0);
+    }
+
+    .panel-header {
+        padding: 24px 40px;
+        border-bottom: 1px solid #f3f4f6;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .panel-title {
+        font-size: 18px;
+        font-weight: 600;
+        color: var(--title-color);
+        margin: 0;
+    }
+
+    .panel-close {
+        background: none;
+        border: none;
+        font-size: 20px;
+        color: #6b7280;
+        cursor: pointer;
+        padding: 0;
+        line-height: 1;
+    }
+
+    .panel-close:hover {
+        color: #111827;
+    }
+
+    .panel-body {
+        padding: 30px 40px;
+        overflow-y: auto;
+        flex: 1;
+    }
+
+    .communication-item {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        margin-bottom: 20px;
+    }
+
+    .communication-item-input {
+        flex: 1;
+        padding: 10px 16px;
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        font-size: 13px;
+        color: #374151;
+        outline: none;
+        transition: border-color 0.2s;
+    }
+
+    .communication-item-input:focus {
+        border-color: #9ca3af;
+    }
+
+    .communication-item-input:disabled {
+        background-color: #f9fafb;
+        color: #9ca3af;
+        cursor: not-allowed;
+    }
+
+    .add-item-btn {
+        width: 38px;
+        height: 38px;
+        background-color: var(--primary-dark);
+        color: #fff;
+        border: none;
+        border-radius: 8px;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 18px;
+        transition: background-color 0.2s;
+    }
+
+    .add-item-btn:hover {
+        background-color: #000;
+    }
+
+    .panel-footer {
+        padding: 20px 40px;
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        background: #fff;
+        border-top: 1px solid #f3f4f6;
+    }
+
+    .footer-left,
+    .footer-right {
+        display: flex;
+        gap: 12px;
+    }
+
+    .btn-panel-save {
+        background-color: var(--primary-dark);
+        color: #fff;
+        border: 1px solid var(--primary-dark);
+        padding: 8px 24px;
+        border-radius: 8px;
+        font-weight: 400;
+        font-size: 14px;
+        cursor: pointer;
+    }
+
+    .btn-panel-save:hover {
+        background-color: #000;
+    }
+
+    .btn-panel-cancel, .btn-panel-save-new {
+        background-color: #fff;
+        color: #374151;
+        border: 1px solid var(--border-color);
+        padding: 8px 24px;
+        border-radius: 8px;
+        font-weight: 400;
+        font-size: 14px;
+        cursor: pointer;
+    }
+
+    .btn-panel-cancel:hover, .btn-panel-save-new:hover {
+        background-color: #f9fafb;
+    }
+</style>
+
+<div class="page-container">
+    <!-- Header Toolbar -->
+    <div class="header-toolbar">
+        <h1 class="page-title">Communication list</h1>
+
+        <div class="toolbar-actions">
+            <button class="btn-action btn-create" id="btnCreate">Create</button>
+            <!-- <button class="btn-action btn-import">Import</button>
+            <button class="btn-action btn-icon" title="Filter"><i class="ph ph-faders"></i></button>
+            <button class="btn-action btn-icon" title="Print"><i class="ph ph-printer"></i></button>
+            <button class="btn-action btn-icon" title="Export PDF">
+                <i class="ph ph-file-pdf"></i>
+                <i class="ph ph-caret-down" style="font-size: 12px; margin-left: 6px;"></i>
+            </button>
+            <button class="btn-action btn-icon" title="Export Cloud">
+                <i class="ph ph-cloud-arrow-up"></i>
+                <i class="ph ph-caret-down" style="font-size: 12px; margin-left: 6px;"></i>
+            </button> -->
+        </div>
+    </div>
+
+    <!-- Communication Table -->
+    <table class="communication-table">
+        <thead>
+            <tr>
+                <th>Communication Name</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+        <tbody id="communicationTableBody">
+            <tr>
+                <td colspan="2" style="text-align: center; padding: 40px; color: #9ca3af;">
+                    No communications found. Click "Create" to add new communications.
+                </td>
+            </tr>
+        </tbody>
+    </table>
+</div>
+
+<!-- Side Panel -->
+<div class="side-panel-overlay" id="sidePanelOverlay"></div>
+<div class="side-panel" id="sidePanel">
+    <div class="panel-header">
+        <h2 class="panel-title">Create Communication</h2>
+        <button class="panel-close" id="btnClosePanel">
+            <i class="ph ph-x"></i>
+        </button>
+    </div>
+
+    <div class="panel-body">
+        <form id="communicationForm">
+            <input type="hidden" id="companyId" value="@(companyId?.ToString() ?? "")">
+            <div id="communicationItems">
+                <!-- Communication items will be added here dynamically -->
+            </div>
+            <button type="button" class="add-item-btn" id="btnAddItem" title="Add Communication">
+                <i class="ph ph-plus"></i>
+            </button>
+        </form>
+    </div>
+
+    <div class="panel-footer">
+        <div class="footer-left">
+            <button type="button" class="btn-panel-save" id="btnSave">Save</button>
+        </div>
+        <div class="footer-right">
+            <button type="button" class="btn-panel-cancel" id="btnCancel">Cancel</button>
+            <button type="button" class="btn-panel-save-new" id="btnSaveNew">Save & New</button>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <!-- jQuery -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <!-- SweetAlert2 -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    
+    <script>
+        var filterCompanyId = '@(companyId?.ToString() ?? "")';
+        var itemCounter = 0;
+
+        $(document).ready(function () {
+            loadCommunications();
+
+            // Panel Handling
+            $('#btnCreate').on('click', openCreatePanel);
+            $('#btnClosePanel, #btnCancel, #sidePanelOverlay').on('click', closePanel);
+
+            // Add Item
+            $('#btnAddItem').on('click', addCommunicationItem);
+
+            // Save Actions
+            $('#btnSave').on('click', function() { saveCommunications(false); });
+            $('#btnSaveNew').on('click', function() { saveCommunications(true); });
+
+            // Add initial item
+            addCommunicationItem();
+        });
+
+        function addCommunicationItem() {
+            itemCounter++;
+            var itemHtml = `
+                <div class="communication-item" data-item-id="${itemCounter}">
+                    <input type="text" 
+                           class="communication-item-input" 
+                           id="commName_${itemCounter}" 
+                           placeholder="Location" 
+                           data-item-id="${itemCounter}">
+                    <label class="switch">
+                        <input type="checkbox" 
+                               class="switch-input" 
+                               id="commActive_${itemCounter}" 
+                               checked 
+                               data-item-id="${itemCounter}">
+                        <span class="slider"></span>
+                    </label>
+                </div>
+            `;
+            $('#communicationItems').append(itemHtml);
+
+            // Add event listener for toggle
+            $(`#commActive_${itemCounter}`).on('change', function() {
+                var itemId = $(this).data('item-id');
+                var isChecked = $(this).is(':checked');
+                $(`#commName_${itemId}`).prop('disabled', !isChecked);
+            });
+        }
+
+        function loadCommunications() {
+            var url = '@Url.Action("GetAll", "Communication")';
+            if (filterCompanyId) {
+                url += '?companyId=' + filterCompanyId;
+            }
+
+            $.ajax({
+                url: url,
+                type: 'GET',
+                success: function (res) {
+                    if (res.success && res.data && res.data.length > 0) {
+                        renderCommunicationsTable(res.data);
+                    } else {
+                        $('#communicationTableBody').html(`
+                            <tr>
+                                <td colspan="2" style="text-align: center; padding: 40px; color: #999;">
+                                    No communications found. Click "Create" to add new communications.
+                                </td>
+                            </tr>
+                        `);
+                    }
+                },
+                error: function() {
+                    alert('Failed to load communications');
+                }
+            });
+        }
+
+        function renderCommunicationsTable(communications) {
+            var html = '';
+            communications.forEach(function(comm) {
+                var checked = comm.isActive ? 'checked' : '';
+                html += `
+                    <tr>
+                        <td>${comm.name}</td>
+                        <td>
+                            <div style="display: flex; gap: 12px; justify-content: center; align-items: center;">
+                                <label class="switch">
+                                    <input type="checkbox" 
+                                           class="switch-input toggle-communication" 
+                                           data-id="${comm.id}" 
+                                           ${checked}>
+                                    <span class="slider"></span>
+                                </label>
+                                <i class="bx bx-trash" 
+                                   style="font-size: 18px; color: #ef4444; cursor: pointer;" 
+                                   onclick="deleteCommunication('${comm.id}', '${comm.name}')" 
+                                   title="Delete"></i>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            });
+            $('#communicationTableBody').html(html);
+
+            // Add event listeners for toggles
+            $('.toggle-communication').on('change', function() {
+                var id = $(this).data('id');
+                var isActive = $(this).is(':checked');
+                updateCommunicationStatus(id, isActive);
+            });
+        }
+
+        function updateCommunicationStatus(id, isActive) {
+            // Find the communication in the loaded data
+            $.ajax({
+                url: '@Url.Action("GetById", "Communication")?id=' + id,
+                type: 'GET',
+                success: function(res) {
+                    if (res.success) {
+                        var comm = res.data;
+                        comm.isActive = isActive;
+
+                        $.ajax({
+                            url: '@Url.Action("Update", "Communication")',
+                            type: 'PUT',
+                            contentType: 'application/json',
+                            data: JSON.stringify(comm),
+                            success: function(updateRes) {
+                                if (!updateRes.success) {
+                                    alert('Failed to update communication status');
+                                    loadCommunications(); // Reload to reset toggle
+                                }
+                            },
+                            error: function() {
+                                alert('Failed to update communication status');
+                                loadCommunications(); // Reload to reset toggle
+                            }
+                        });
+                    }
+                }
+            });
+        }
+
+        function saveCommunications(saveAndNew) {
+            var companyIdValue = $('#companyId').val() || filterCompanyId;
+            if (!companyIdValue) {
+                alert('Company ID is required');
+                return;
+            }
+
+            var items = [];
+            $('.communication-item').each(function() {
+                var itemId = $(this).data('item-id');
+                var name = $(`#commName_${itemId}`).val();
+                var isActive = $(`#commActive_${itemId}`).is(':checked');
+
+                if (name && name.trim()) {
+                    items.push({
+                        name: name.trim(),
+                        isActive: isActive
+                    });
+                }
+            });
+
+            if (items.length === 0) {
+                alert('Please add at least one communication');
+                return;
+            }
+
+            var data = {
+                companyId: companyIdValue,
+                items: items
+            };
+
+            $.ajax({
+                url: '@Url.Action("CreateBulk", "Communication")',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify(data),
+                success: function (res) {
+                    if (res.success) {
+                        loadCommunications();
+                        if (saveAndNew) {
+                            resetForm();
+                        } else {
+                            closePanel();
+                        }
+                    } else {
+                        alert('Error: ' + (res.message || 'Failed to save communications'));
+                    }
+                },
+                error: function() {
+                    alert('Failed to save communications');
+                }
+            });
+        }
+
+        function openCreatePanel() {
+            resetForm();
+            $('#sidePanel').addClass('open');
+            $('#sidePanelOverlay').fadeIn(200);
+        }
+
+        function closePanel() {
+            $('#sidePanel').removeClass('open');
+            $('#sidePanelOverlay').fadeOut(200);
+        }
+
+        function resetForm() {
+            $('#communicationItems').empty();
+            itemCounter = 0;
+            addCommunicationItem();
+        }
+
+        function deleteCommunication(id, name) {
+            Swal.fire({
+                title: 'Delete Communication?',
+                text: `Are you sure you want to delete "${name}"? This action cannot be undone.`,
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#dc3545',
+                cancelButtonColor: '#6c757d',
+                confirmButtonText: 'Yes, delete it!',
+                cancelButtonText: 'Cancel'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    $.ajax({
+                        url: '@Url.Action("Delete", "Communication")?id=' + id,
+                        type: 'DELETE',
+                        success: function(res) {
+                            if (res.success) {
+                                Swal.fire({
+                                    title: 'Deleted!',
+                                    text: 'Communication has been deleted successfully.',
+                                    icon: 'success',
+                                    timer: 1500,
+                                    showConfirmButton: false
+                                });
+                                loadCommunications();
+                            } else {
+                                Swal.fire({
+                                    title: 'Error!',
+                                    text: res.message || 'Failed to delete communication.',
+                                    icon: 'error',
+                                    confirmButtonColor: '#222222'
+                                });
+                            }
+                        },
+                        error: function() {
+                            Swal.fire({
+                                title: 'Error!',
+                                text: 'An error occurred while deleting the communication.',
+                                icon: 'error',
+                                confirmButtonColor: '#222222'
+                            });
+                        }
+                    });
+                }
+            });
+        }
+    </script>
+}

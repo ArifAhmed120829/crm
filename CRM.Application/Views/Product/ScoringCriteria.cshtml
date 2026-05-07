@@ -1,0 +1,492 @@
+@{
+    ViewData["Title"] = "Lead Scoring Criteria";
+    var productId = ViewBag.ProductId;
+    var productName = ViewBag.ProductName;
+    var companyId = ViewBag.CompanyId;
+    var companyName = ViewBag.CompanyName;
+    var criteria = ViewBag.Criteria as List<CRM.Core.Models.ProductScoringCriteria> ?? new List<CRM.Core.Models.ProductScoringCriteria>();
+}
+
+<link rel="stylesheet" href="https://unpkg.com/@@phosphor-icons/web@@2.0.3/src/regular/style.css">
+<!-- Bootstrap Icons -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
+<!-- Toastr CSS -->
+<link href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.css" rel="stylesheet" />
+
+<style>
+    /* --- Global Theme (Black & White) --- */
+    .form-control:focus, .form-select:focus { 
+        box-shadow: none !important; 
+        border-color: #000 !important; 
+    }
+    .btn:focus, .btn:active { 
+        box-shadow: none !important; 
+        outline: none !important; 
+    }
+
+    .scoring-page {
+        font-family: 'Poppins', sans-serif;
+        padding: 20px;
+        max-width: 1200px;
+        margin: 0 auto;
+    }
+    
+    .scoring-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 20px;
+    }
+    
+    .back-btn {
+        background-color: #6c757d;
+        color: #fff;
+        border: none;
+        padding: 8px 16px;
+        border-radius: 6px;
+        font-size: 14px;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        text-decoration: none;
+    }
+    
+    .back-btn:hover {
+        background-color: #5a6268;
+        color: #fff;
+    }
+    
+    .scoring-title {
+        font-size: 16px;
+        font-weight: 600;
+        color: #40424C;
+        margin: 0;
+    }
+    
+    .thresholds-box {
+        background: #f8f9fa;
+        border: 1px solid #e0e0e0;
+        border-radius: 8px;
+        padding: 20px;
+        margin-bottom: 24px;
+    }
+    
+    .thresholds-title {
+        font-size: 14px;
+        font-weight: 600;
+        color: #40424C;
+        margin-bottom: 12px;
+    }
+    
+    .threshold-item {
+        font-size: 13px;
+        color: #6c757d;
+        margin-bottom: 6px;
+    }
+    
+    .criteria-table-container {
+        background: #fff;
+        border: 1px solid #e0e0e0;
+        border-radius: 8px;
+        overflow: hidden;
+        margin-bottom: 20px;
+    }
+    
+    .criteria-table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+    
+    .criteria-table thead {
+        background-color: #f8f9fa;
+    }
+    
+    .criteria-table th {
+        padding: 16px;
+        text-align: left;
+        font-size: 14px;
+        font-weight: 600;
+        color: #40424C;
+        border-bottom: 1px solid #e0e0e0;
+    }
+    
+    .criteria-table td {
+        padding: 16px;
+        font-size: 13px;
+        color: #40424C;
+        border-bottom: 1px solid #f0f0f0;
+    }
+    
+    .criteria-table tbody tr:hover {
+        background-color: #f8f9fa;
+    }
+    
+    .criteria-input {
+        width: 100%;
+        border: 1px solid #d9dee3;
+        border-radius: 6px;
+        padding: 8px 12px;
+        font-size: 13px;
+        color: #40424C;
+    }
+    
+    .criteria-input:focus {
+        outline: none;
+        border-color: #000;
+    }
+    
+    .score-input {
+        width: 100px;
+        text-align: center;
+    }
+    
+    .action-icons {
+        display: flex;
+        gap: 12px;
+        justify-content: center;
+    }
+    
+    .action-icons a {
+        color: #40424C;
+        font-size: 16px;
+        text-decoration: none;
+        cursor: pointer;
+    }
+    
+    .action-icons a:hover {
+        color: #000;
+    }
+    
+    .add-criteria-btn {
+        background-color: #262626;
+        color: #fff;
+        border: none;
+        width: 40px;
+        height: 40px;
+        border-radius: 6px;
+        font-size: 20px;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-bottom: 20px;
+    }
+    
+    .add-criteria-btn:hover {
+        background-color: #1a1a1a;
+    }
+    
+    .save-btn {
+        background-color: #262626;
+        color: #fff;
+        border: none;
+        padding: 10px 24px;
+        border-radius: 6px;
+        font-size: 14px;
+        cursor: pointer;
+        font-weight: 500;
+    }
+    
+    .save-btn:hover {
+        background-color: #1a1a1a;
+    }
+    
+    .total-row {
+        font-weight: 600;
+        background-color: #f8f9fa !important;
+    }
+    
+    .total-score {
+        font-size: 16px;
+        font-weight: 600;
+    }
+    
+    .total-score.valid {
+        color: #28a745;
+    }
+    
+    .total-score.invalid {
+        color: #dc3545;
+    }
+</style>
+
+<div class="scoring-page">
+    @Html.AntiForgeryToken()
+
+    <!-- Header -->
+    <div class="scoring-header">
+        <div style="display: flex; align-items: center; gap: 16px;">
+            <a asp-controller="Product" asp-action="Index" asp-route-companyId="@companyId" class="back-btn">
+                <i class="bx bx-arrow-back"></i> Back to Products
+            </a>
+            <h2 class="scoring-title">Lead Scoring Criteria - @productName</h2>
+        </div>
+    </div>
+
+    <!-- Thresholds -->
+    <div class="thresholds-box">
+        <div class="thresholds-title">Thresholds:</div>
+        <div class="threshold-item">60+ points = Hot Lead</div>
+        <div class="threshold-item">40-59 points = Warm Lead</div>
+        <div class="threshold-item">Below 40 = Cold / Nurture / Disqualify</div>
+    </div>
+
+    <!-- Criteria Table -->
+    <div class="criteria-table-container">
+        <table class="criteria-table">
+            <thead>
+                <tr>
+                    <th style="width: 50%;">Lead Criteria</th>
+                    <th style="width: 30%; text-align: center;">Score</th>
+                    <th style="width: 20%; text-align: center;">Action</th>
+                </tr>
+            </thead>
+            <tbody id="criteriaTableBody">
+                @if (criteria.Any())
+                {
+                    @foreach (var item in criteria)
+                    {
+                        <tr class="criteria-row">
+                            <td>
+                                <input type="text" class="criteria-input criteria-name" value="@item.CriteriaName" placeholder="Enter criteria name">
+                            </td>
+                            <td style="text-align: center;">
+                                <input type="number" class="criteria-input score-input criteria-score" value="@item.Score" placeholder="0">
+                            </td>
+                            <td>
+                                <div class="action-icons">
+                                    <a href="javascript:void(0);" onclick="deleteCriteria(this)" title="Delete">
+                                        <i class="bx bx-trash"></i>
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                }
+                else
+                {
+                    <tr class="criteria-row">
+                        <td>
+                            <input type="text" class="criteria-input criteria-name" placeholder="Enter criteria name">
+                        </td>
+                        <td style="text-align: center;">
+                            <input type="number" class="criteria-input score-input criteria-score" placeholder="0">
+                        </td>
+                        <td>
+                            <div class="action-icons">
+                                <a href="javascript:void(0);" onclick="deleteCriteria(this)" title="Delete">
+                                    <i class="bx bx-trash"></i>
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                }
+                <tr class="total-row">
+                    <td style="text-align: right; padding-right: 20px;">Total:</td>
+                    <td style="text-align: center;">
+                        <span class="total-score" id="totalScore">0</span>
+                    </td>
+                    <td></td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Add Button -->
+    <button class="add-criteria-btn" onclick="addCriteria()" title="Add Criteria">
+        +
+    </button>
+
+    <!-- Save Button -->
+    <div style="text-align: right;">
+        <button class="save-btn" onclick="saveCriteria()">Save</button>
+    </div>
+</div>
+
+@section Scripts {
+    <!-- jQuery -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <!-- Toastr JS -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.js"></script>
+    <!-- SweetAlert2 -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    
+    <script>
+        toastr.options = {
+            "closeButton": true,
+            "progressBar": true,
+            "positionClass": "toast-bottom-right",
+            "timeOut": "3000"
+        };
+        
+        @if (TempData["Success"] != null)
+        {
+            <text>toastr.success('@TempData["Success"]');</text>
+        }
+        
+        @if (TempData["Error"] != null)
+        {
+            <text>toastr.error('@TempData["Error"]');</text>
+        }
+        
+        const productId = '@productId';
+        
+        // Calculate total score
+        function calculateTotal() {
+            let total = 0;
+            document.querySelectorAll('.criteria-score').forEach(input => {
+                const value = parseInt(input.value) || 0;
+                total += value;
+            });
+            
+            const totalElement = document.getElementById('totalScore');
+            totalElement.textContent = total;
+            
+            // Update styling based on validity
+            totalElement.classList.remove('valid', 'invalid');
+            if (total === 100) {
+                totalElement.classList.add('valid');
+            } else {
+                totalElement.classList.add('invalid');
+            }
+            
+            return total;
+        }
+        
+        // Add event listeners to all score inputs
+        function attachScoreListeners() {
+            document.querySelectorAll('.criteria-score').forEach(input => {
+                input.removeEventListener('input', calculateTotal);
+                input.addEventListener('input', calculateTotal);
+            });
+        }
+        
+        // Add new criteria row
+        function addCriteria() {
+            const tbody = document.getElementById('criteriaTableBody');
+            const totalRow = tbody.querySelector('.total-row');
+            
+            const newRow = document.createElement('tr');
+            newRow.className = 'criteria-row';
+            newRow.innerHTML = `
+                <td>
+                    <input type="text" class="criteria-input criteria-name" placeholder="Enter criteria name">
+                </td>
+                <td style="text-align: center;">
+                    <input type="number" class="criteria-input score-input criteria-score" placeholder="0">
+                </td>
+                <td>
+                    <div class="action-icons">
+                        <a href="javascript:void(0);" onclick="deleteCriteria(this)" title="Delete">
+                            <i class="bx bx-trash"></i>
+                        </a>
+                    </div>
+                </td>
+            `;
+            
+            tbody.insertBefore(newRow, totalRow);
+            attachScoreListeners();
+            calculateTotal();
+        }
+        
+        // Delete criteria row
+        function deleteCriteria(button) {
+            const row = button.closest('tr');
+            const criteriaRows = document.querySelectorAll('.criteria-row');
+            
+            if (criteriaRows.length <= 1) {
+                toastr.warning('At least one criteria is required');
+                return;
+            }
+            
+            Swal.fire({
+                title: 'Delete Criteria?',
+                text: 'Are you sure you want to delete this criteria? This action cannot be undone.',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#dc3545',
+                cancelButtonColor: '#6c757d',
+                confirmButtonText: 'Yes, delete it!',
+                cancelButtonText: 'Cancel'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    row.remove();
+                    calculateTotal();
+                    toastr.success('Criteria deleted successfully');
+                }
+            });
+        }
+        
+        // Save criteria
+        function saveCriteria() {
+            const criteria = [];
+            let hasEmptyName = false;
+            
+            document.querySelectorAll('.criteria-row').forEach(row => {
+                const name = row.querySelector('.criteria-name').value.trim();
+                const score = parseInt(row.querySelector('.criteria-score').value) || 0;
+                
+                if (name === '') {
+                    hasEmptyName = true;
+                    return;
+                }
+                
+                criteria.push({
+                    criteriaName: name,
+                    score: score
+                });
+            });
+            
+            if (hasEmptyName) {
+                toastr.error('Please fill in all criteria names');
+                return;
+            }
+            
+            if (criteria.length === 0) {
+                toastr.error('Please add at least one criteria');
+                return;
+            }
+            
+            const total = calculateTotal();
+            if (total !== 100) {
+                toastr.error(`Total score must equal 100. Current total: ${total}`);
+                return;
+            }
+            
+            $.ajax({
+                url: '@Url.Action("SaveScoringCriteria", "Product")',
+                type: 'POST',
+                contentType: 'application/json',
+                headers: {
+                    'RequestVerificationToken': $('input[name="__RequestVerificationToken"]').val()
+                },
+                data: JSON.stringify({
+                    productId: productId,
+                    criteria: criteria
+                }),
+                success: function(response) {
+                    if (response.success) {
+                        toastr.success(response.message);
+                    } else {
+                        toastr.error(response.message);
+                    }
+                },
+                error: function(xhr, status, error) {
+                    console.error('Error saving criteria:', error);
+                    toastr.error('Failed to save criteria');
+                }
+            });
+        }
+        
+        // Initialize
+        $(document).ready(function() {
+            attachScoreListeners();
+            calculateTotal();
+        });
+        
+        window.addCriteria = addCriteria;
+        window.deleteCriteria = deleteCriteria;
+        window.saveCriteria = saveCriteria;
+    </script>
+}

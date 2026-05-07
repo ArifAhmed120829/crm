@@ -1,0 +1,103 @@
+@model CRM.Core.Models.Tag
+
+<style>
+    .form-label {
+        font-family: 'Poppins', sans-serif;
+        font-size: 14px;
+        font-weight: 500;
+        color: #374151;
+        margin-bottom: 8px;
+    }
+    .form-control {
+        font-family: 'Poppins', sans-serif;
+        font-size: 13px;
+        color: #111827;
+        border: 1px solid #d1d5db;
+        border-radius: 6px;
+        padding: 10px 12px;
+        transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .form-control:focus {
+        border-color: #6366f1;
+        box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+        outline: none;
+    }
+    .btn-create {
+        background-color: #111827;
+        color: #ffffff;
+        border: none;
+        padding: 10px 24px;
+        border-radius: 6px;
+        font-size: 14px;
+        font-weight: 500;
+        cursor: pointer;
+        width: 100%;
+        transition: background-color 0.2s;
+    }
+    .btn-create:hover {
+        background-color: #000000;
+        color: #ffffff;
+    }
+</style>
+
+<form id="tagForm" asp-action="@(Model.Id == Guid.Empty ? "Create" : "Edit")">
+    @Html.AntiForgeryToken()
+    <input type="hidden" asp-for="Id" />
+    <input type="hidden" asp-for="CompanyId" />
+
+    <div class="mb-4">
+        <label asp-for="Name" class="form-label">Tag Name <span class="text-danger">*</span></label>
+        <input asp-for="Name" class="form-control" placeholder="Enter tag name" required />
+        <span asp-validation-for="Name" class="text-danger" style="font-size: 12px;"></span>
+    </div>
+
+    <div id="formAlert" class="alert alert-danger d-none" style="font-size: 13px; padding: 10px; margin-bottom: 20px;"></div>
+
+    <div class="mt-4">
+        <button type="submit" class="btn-create" id="btnSave">
+            @(Model.Id == Guid.Empty ? "Create Tag" : "Save Changes")
+        </button>
+    </div>
+</form>
+
+<script>
+    $('#tagForm').on('submit', function (e) {
+        e.preventDefault();
+        
+        // Remove white spaces for empty check
+        if(!$.trim($('#Name').val())) {
+             $('#formAlert').removeClass('d-none').text('Tag Name is required.');
+             return;
+        }
+        
+        var form = $(this);
+        var url = form.attr('action');
+        var method = form.attr('method');
+
+        var btn = $('#btnSave');
+        var originalText = btn.text();
+        btn.prop('disabled', true).html('<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Saving...');
+        
+        $.ajax({
+            url: url,
+            type: method,
+            data: form.serialize(),
+            success: function(response) {
+                if(response.success) {
+                    $('#tagOffcanvas').offcanvas('hide');
+                    toastr.success('Tag saved successfully.');
+                    if(typeof table !== 'undefined') {
+                        table.replaceData(); // Reload Tabulator data
+                    }
+                } else {
+                    $('#formAlert').removeClass('d-none').text(response.message || 'Error occurred while saving.');
+                    btn.prop('disabled', false).text(originalText);
+                }
+            },
+            error: function() {
+                $('#formAlert').removeClass('d-none').text('Server error occurred.');
+                btn.prop('disabled', false).text(originalText);
+            }
+        });
+    });
+</script>

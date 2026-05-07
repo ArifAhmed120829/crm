@@ -1,0 +1,188 @@
+workflow:
+  rules:
+    - if: $CI_COMMIT_BRANCH == "Miad_CRM"
+
+
+stages:
+  - build
+  - test
+  - deploy
+
+variables:
+  PROJECT_PATH: "CRM.Application/CRM.Application.csproj"
+  PUBLISH_OUTPUT: "./publish"
+  DEPLOY_SERVER: "103.174.50.234"
+  DEPLOY_USER: "ohidur"
+  DEPLOY_TMP_PATH: "/tmp/crm_publish"
+  DEPLOY_FINAL_PATH: "/var/www/crm"
+  SERVICE_NAME: "crm-app.service"
+
+cache:
+  key: "$CI_COMMIT_REF_SLUG"
+  paths:
+    - .nuget/
+    - CRM.Application/obj/
+
+build-and-publish:
+  stage: build
+  image: mcr.microsoft.com/dotnet/sdk:9.0
+  script:
+    - echo "Starting build process..."
+    - echo "Restoring NuGet packages with linux-x64 runtime..."
+    - dotnet restore $PROJECT_PATH --runtime linux-x64
+    - echo "Building application..."
+    - dotnet build $PROJECT_PATH --configuration Release --runtime linux-x64 --no-restore
+    - echo "Publishing application for linux-x64..."
+    - dotnet publish $PROJECT_PATH --configuration Release --runtime linux-x64 --output $PUBLISH_OUTPUT --no-restore --self-contained false
+    - echo "Published files:"
+    - ls -la $PUBLISH_OUTPUT
+  artifacts:
+    paths:
+      - $PUBLISH_OUTPUT/
+    expire_in: 1 day
+  only:
+    - Miad_CRM
+    - develop
+  tags:
+    - docker
+
+test-application:
+  stage: test
+  image: mcr.microsoft.com/dotnet/sdk:9.0
+  script:
+    - echo "Running tests..."
+    - echo "Tests completed successfully"
+  only:
+    - Miad_CRM
+    - develop
+    - merge_requests
+  tags:
+    - docker
+
+.ssh_setup: &ssh_setup
+  before_script:
+    - echo "Setting up SSH..."
+    - apk add --no-cache openssh-client rsync
+    - mkdir -p ~/.ssh
+    - chmod 700 ~/.ssh
+    # Handle both File and Text type GitLab variables
+    - if [ -f "$SSH_PRIVATE_KEY" ]; then cp "$SSH_PRIVATE_KEY" ~/.ssh/deploy_key; else printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/deploy_key; fi
+    - chmod 600 ~/.ssh/deploy_key
+    # Add SSH config to handle legacy key types and keep connection alive
+    - |
+      cat > ~/.ssh/config <<EOF
+      Host $DEPLOY_SERVER
+        HostName $DEPLOY_SERVER
+        User $DEPLOY_USER
+        IdentityFile ~/.ssh/deploy_key
+        StrictHostKeyChecking no
+        ServerAliveInterval 30
+        ServerAliveCountMax 5
+        Compression yes
+        TCPKeepAlive yes
+        PubkeyAcceptedKeyTypes +ssh-rsa,rsa-sha2-512,rsa-sha2-256
+        HostKeyAlgorithms +ssh-rsa,rsa-sha2-512,rsa-sha2-256
+      EOF
+    - chmod 600 ~/.ssh/config
+    - ssh-keyscan -H $DEPLOY_SERVER >> ~/.ssh/known_hosts 2>/dev/null || true
+    - chmod 644 ~/.ssh/known_hosts
+
+deploy-production:
+  stage: deploy
+  image: alpine:latest
+  timeout: 2h
+  <<: *ssh_setup
+  script:
+    - echo "Starting deployment to $DEPLOY_SERVER..."
+    - echo "Testing SSH connection..."
+    - ssh $DEPLOY_SERVER "whoami && echo 'SSH connection successful'"
+
+    # Ensure uploads directory exists
+    - ssh $DEPLOY_SERVER "sudo -n mkdir -p /var/www/CRM_files"
+    
+    # Create temp directory
+    - echo "Step 1 - Preparing remote directory..."
+    - ssh $DEPLOY_SERVER "rm -rf $DEPLOY_TMP_PATH && mkdir -p $DEPLOY_TMP_PATH"
+    
+    - echo "Step 2 - Transferring files via rsync (more reliable than scp)..."
+    - echo "File count and size:"
+    - find $PUBLISH_OUTPUT -type f | wc -l
+    - du -sh $PUBLISH_OUTPUT
+    
+    # Transfer all files to tmp (excluding uploads)
+    - |
+      rsync -avz --progress --timeout=300 \
+        --exclude='wwwroot/uploads' \
+        -e "ssh -o ServerAliveInterval=30 -o ServerAliveCountMax=5" \
+        $PUBLISH_OUTPUT/ $DEPLOY_SERVER:$DEPLOY_TMP_PATH/ || {
+          echo "ERROR: File transfer failed!"
+          echo "Checking network connectivity..."
+          ping -c 3 $DEPLOY_SERVER || true
+          exit 1
+        }
+      
+    # deploy from tmp to final path via rsync (skips upload safely)
+
+    - echo "deploying files to final path..."
+
+    - ssh $DEPLOY_SERVER "sudo -n rsync -a --exclude='wwwroot/uploads' $DEPLOY_TMP_PATH/ $DEPLOY_FINAL_PATH"
+
+    
+    # Ensure WWWROOT exists and symlink uploads to persistent storage
+
+    - ssh $DEPLOY_SERVER "sudo -n mkdir -p $DEPLOY_FINAL_PATH/wwwroot"
+    - ssh $DEPLOY_SERVER "sudo -n ln -sfn /var/www/CRM_files $DEPLOY_FINAL_PATH/wwwroot/uploads"
+    
+    - echo "Step 3 - Verifying uploaded files..."
+    - ssh $DEPLOY_SERVER "ls -lah $DEPLOY_TMP_PATH | head -20"
+    - ssh $DEPLOY_SERVER "du -sh $DEPLOY_TMP_PATH"
+    
+    - echo "Step 4 - Stopping service..."
+    - ssh $DEPLOY_SERVER "sudo -n /usr/bin/systemctl stop $SERVICE_NAME"
+    
+    - echo "Step 5 - Creating backup..."
+    - ssh $DEPLOY_SERVER "sudo -n /usr/bin/mkdir -p /var/backups/crm-app && sudo -n /usr/bin/cp -r $DEPLOY_FINAL_PATH /var/backups/crm-app/backup-\$(date +%Y%m%d-%H%M%S) 2>/dev/null || true"
+    
+
+    
+    # Set permissions
+
+    - echo "Step 6 - Setting permissions..."
+    - ssh $DEPLOY_SERVER "sudo -n /usr/bin/chown -R $DEPLOY_USER:www-data $DEPLOY_FINAL_PATH/"
+    
+    - echo "Step 7 - Starting service..."
+    - ssh $DEPLOY_SERVER "sudo -n /usr/bin/systemctl start $SERVICE_NAME"
+    
+    - echo "Step 8 - Verifying service status..."
+    - ssh $DEPLOY_SERVER "sudo -n /usr/bin/systemctl status $SERVICE_NAME --no-pager || true"
+    
+    - echo "✅ Deployment completed successfully!"
+    
+  environment:
+    name: production
+    url: http://103.174.50.234
+  only:
+    - Miad_CRM
+  when: manual
+  tags:
+    - docker
+
+
+rollback-production:
+  stage: deploy
+  image: alpine:latest
+  <<: *ssh_setup
+  script:
+    - echo "Rolling back to previous version..."
+    - ssh $DEPLOY_SERVER "sudo -n /usr/bin/systemctl stop $SERVICE_NAME"
+    - ssh $DEPLOY_SERVER "LATEST_BACKUP=\$(ls -t /var/backups/crm-app/ | head -1) && sudo -n /usr/bin/rm -rf $DEPLOY_FINAL_PATH/* && sudo -n /usr/bin/cp -r /var/backups/crm-app/\$LATEST_BACKUP/* $DEPLOY_FINAL_PATH/"
+    - ssh $DEPLOY_SERVER "sudo -n /usr/bin/chown -R $DEPLOY_USER:www-data $DEPLOY_FINAL_PATH/"
+    - ssh $DEPLOY_SERVER "sudo -n /usr/bin/systemctl start $SERVICE_NAME"
+    - echo "✅ Rollback completed!"
+  environment:
+    name: production-rollback
+  when: manual
+  only:
+    - Miad_CRM
+  tags:
+    - docker

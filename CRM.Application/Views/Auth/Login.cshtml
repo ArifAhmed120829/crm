@@ -1,0 +1,809 @@
+@model CRM.Application.DTOs.LoginDto
+@{
+    ViewData["Title"] = "Sign In";
+    Layout = null;
+}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - CRM</title>
+    <!-- SweetAlert2 -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
+    <style>
+        /* CSS Reset & Global Styles */
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            background-color: #ffffff;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            box-sizing: border-box;
+        }
+
+        *, *:before, *:after {
+            box-sizing: inherit;
+        }
+
+        /* Main Full-Page Container */
+        .page-container {
+            width: 90%;
+            max-width: 1100px;
+            height: 85vh;
+            min-height: 600px;
+            max-height: 800px;
+            border: 1px solid #eaeaea;
+            border-radius: 20px;
+            display: flex;
+            background-color: #ffffff;
+        }
+
+        /* Left Column Formatting */
+        .left-column {
+            flex: 1;
+            padding: 60px 80px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .brand-logo {
+            display: flex;
+            align-items: center;
+            font-weight: 700;
+            font-size: 22px;
+            letter-spacing: 0.5px;
+            color: #111;
+            margin-bottom: 40px;
+        }
+
+        .brand-icon {
+            background-color: #4A65E8;
+            color: white;
+            width: 34px;
+            height: 34px;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            margin-right: 10px;
+        }
+
+        .left-heading {
+            font-size: 36px;
+            font-weight: 500;
+            color: #000;
+            margin: 0 0 16px 0;
+            letter-spacing: -0.5px;
+        }
+
+        .left-text {
+            font-size: 12px;
+            color: #333;
+            line-height: 1.5;
+            max-width: 360px;
+            margin: 0;
+        }
+
+        /* Right Column & Form Card Formatting */
+        .right-column {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 40px;
+            position: relative;
+        }
+
+        .login-card {
+            width: 100%;
+            max-width: 420px;
+            border: 1px solid #eaeaea;
+            border-radius: 8px;
+            padding: 60px 45px;
+            background: #fff;
+        }
+
+        .card-heading {
+            text-align: center;
+            font-size: 32px;
+            font-weight: 800;
+            color: #222;
+            margin: 0 0 8px 0;
+            letter-spacing: -0.5px;
+        }
+
+        .card-subtext {
+            text-align: center;
+            font-size: 13px;
+            color: #666;
+            margin: 0 0 50px 0;
+            line-height: 1.4;
+        }
+
+        /* Form Controls */
+        .input-group {
+            margin-bottom: 24px;
+        }
+
+        .input-label {
+            display: block;
+            font-size: 11px;
+            font-weight: 500;
+            color: #444;
+            margin-bottom: 8px;
+        }
+
+        .input-field-wrapper {
+            display: flex;
+            align-items: center;
+            border: 1px solid #d4d4d4;
+            border-radius: 6px;
+            padding: 0 14px;
+            height: 44px;
+            background-color: #fff;
+            transition: border-color 0.2s;
+        }
+        
+        .input-field-wrapper:focus-within {
+            border-color: #4A65E8;
+        }
+
+        .input-icon {
+            width: 14px;
+            height: 14px;
+            fill: none;
+            stroke: #888;
+            stroke-width: 2;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            margin-right: 12px;
+        }
+
+        .form-control {
+            border: none;
+            outline: none;
+            flex: 1;
+            font-size: 13px;
+            color: #333;
+            background: transparent;
+            width: 100%;
+        }
+
+        .form-control::placeholder {
+            color: #a0a0a0;
+        }
+
+        .toggle-password {
+            font-size: 12px;
+            color: #666;
+            cursor: pointer;
+            user-select: none;
+            margin-left: 10px;
+        }
+
+        .btn-primary {
+            width: 100%;
+            background-color: #4A65E8;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            height: 48px;
+            font-size: 15px;
+            font-weight: 500;
+            cursor: pointer;
+            margin-top: 10px;
+            margin-bottom: 25px;
+            transition: background-color 0.2s;
+        }
+
+        .btn-primary:hover {
+            background-color: #3a53d1;
+        }
+
+        .btn-primary:disabled {
+            background-color: #9ca3af;
+            cursor: not-allowed;
+        }
+
+        .action-link {
+            display: block;
+            text-align: center;
+            font-size: 14px;
+            font-weight: 600;
+            color: #111;
+            text-decoration: none;
+            cursor: pointer;
+        }
+
+        .action-link:hover {
+            color: #4A65E8;
+        }
+
+        .error-message {
+            color: #dc2626;
+            font-size: 12px;
+            margin-top: 5px;
+        }
+
+        /* Responsive adjustment for smaller screens */
+        @@media (max-width: 900px) {
+            .page-container {
+                flex-direction: column;
+                height: auto;
+                min-height: auto;
+                border: none;
+            }
+            .left-column {
+                padding: 40px 20px 20px 20px;
+                align-items: center;
+                text-align: center;
+            }
+            .right-column {
+                padding: 20px;
+            }
+            .login-card {
+                padding: 40px 30px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="page-container">
+        <!-- Left Side Information -->
+        <div class="left-column">
+            <div class="brand-logo">
+                <div class="brand-icon">C</div>
+                <span>RM</span>
+            </div>
+            <h1 class="left-heading">Log In</h1>
+            <p class="left-text">
+                with your CRM Account to continue. This account will be available to manage your business operations.
+            </p>
+        </div>
+
+        <!-- Right Side Form Area -->
+        <div class="right-column">
+            
+            <!-- SECTION: LOGIN -->
+            <div class="login-card" id="loginSection">
+                <h2 class="card-heading">Welcome back</h2>
+                <p class="card-subtext">Sign in to your account</p>
+
+                <form id="loginForm" onsubmit="handleLogin(event)">
+                    <div class="input-group">
+                        <label class="input-label" for="Email">Email or Phone</label>
+                        <div class="input-field-wrapper">
+                            <!-- Envelope Icon -->
+                            <svg class="input-icon" viewBox="0 0 24 24">
+                                <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+                                <polyline points="22,6 12,13 2,6"></polyline>
+                            </svg>
+                            <input id="Email" name="Email" class="form-control" placeholder="name@company.com" type="email" required />
+                        </div>
+                    </div>
+
+                    <div class="input-group">
+                        <label class="input-label" for="Password">Password</label>
+                        <div class="input-field-wrapper">
+                            <!-- Lock Icon -->
+                            <svg class="input-icon" viewBox="0 0 24 24">
+                                <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                                <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                            </svg>
+                            <input id="Password" name="Password" class="form-control" placeholder="Enter your password" type="password" required />
+                            <span class="toggle-password" onclick="togglePassword('Password', this)">Show</span>
+                        </div>
+                    </div>
+
+                    <div class="input-group" style="display: flex; align-items: center; gap: 8px; margin-bottom: 10px;">
+                        <input type="checkbox" id="RememberMe" name="RememberMe" style="width: auto; margin: 0;" />
+                        <label for="RememberMe" style="margin: 0; font-size: 13px; cursor: pointer; color: #666;">Remember me</label>
+                    </div>
+
+                    <button type="submit" class="btn-primary" id="loginBtn">Sign in</button>
+
+                    <a asp-controller="Auth" asp-action="Index" class="action-link">Create Account</a>
+                    
+                    <a href="#" class="action-link" style="font-size: 13px; margin-top: 10px; color: #666;" onclick="showForgotPassword(); return false;">Forgot Password?</a>
+                </form>
+            </div>
+
+            <!-- SECTION: REQUEST FORGOT PASSWORD -->
+            <div class="login-card" id="forgotPasswordSection" style="display: none;">
+                <h2 class="card-heading">Reset Password</h2>
+                <p class="card-subtext">Enter your email address and we'll send you a verification code.</p>
+
+                <form id="forgotPasswordForm" onsubmit="handleSendCode(event)">
+                    <div class="input-group">
+                        <label class="input-label" for="ResetEmail">Email Address</label>
+                        <div class="input-field-wrapper">
+                            <!-- Envelope Icon -->
+                            <svg class="input-icon" viewBox="0 0 24 24">
+                                <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+                                <polyline points="22,6 12,13 2,6"></polyline>
+                            </svg>
+                            <input id="ResetEmail" name="ResetEmail" class="form-control" placeholder="name@company.com" type="email" required />
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn-primary" id="sendCodeBtn">Send Code</button>
+                    <a href="#" class="action-link" style="font-size: 13px; margin-top: 10px; color: #666;" onclick="showLogin(); return false;">Back to Login</a>
+                </form>
+            </div>
+
+            <!-- SECTION: VERIFY RESET CODE -->
+            <div class="login-card" id="verifyCodeSection" style="display: none;">
+                <h2 class="card-heading">Verification</h2>
+                <p class="card-subtext" id="verifyCodeSubtext">We sent a 7-digit code to your email.</p>
+
+                <form id="verifyCodeForm" onsubmit="handleVerifyCode(event)">
+                    <div class="input-group">
+                        <label class="input-label" for="ResetCode">7-Digit Code</label>
+                        <div class="input-field-wrapper">
+                            <!-- Shield Icon -->
+                            <svg class="input-icon" viewBox="0 0 24 24">
+                                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                            </svg>
+                            <input id="ResetCode" name="ResetCode" class="form-control" placeholder="Enter 7-digit code" type="text" required pattern=".{7,7}" title="Please enter exactly 7 digits" />
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn-primary" id="verifyCodeBtn">Verify Code</button>
+                    <a href="#" class="action-link" style="font-size: 13px; margin-top: 10px; color: #666;" onclick="showLogin(); return false;">Back to Login</a>
+                </form>
+            </div>
+
+            <!-- SECTION: RESET PASSWORD -->
+            <div class="login-card" id="resetPasswordSection" style="display: none;">
+                <h2 class="card-heading">Create New Password</h2>
+                <p class="card-subtext">Please enter your new password below.</p>
+
+                <form id="resetPasswordForm" onsubmit="handleResetPasswordSubmit(event)">
+                    <div class="input-group">
+                        <label class="input-label" for="NewPassword">New Password</label>
+                        <div class="input-field-wrapper">
+                            <!-- Lock Icon -->
+                            <svg class="input-icon" viewBox="0 0 24 24">
+                                <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                                <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                            </svg>
+                            <input id="NewPassword" name="NewPassword" class="form-control" placeholder="Enter new password" type="password" required />
+                            <span class="toggle-password" onclick="togglePassword('NewPassword', this)">Show</span>
+                        </div>
+                    </div>
+
+                    <div class="input-group">
+                        <label class="input-label" for="ConfirmPassword">Confirm Password</label>
+                        <div class="input-field-wrapper">
+                            <!-- Lock Icon -->
+                            <svg class="input-icon" viewBox="0 0 24 24">
+                                <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                                <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                            </svg>
+                            <input id="ConfirmPassword" name="ConfirmPassword" class="form-control" placeholder="Confirm new password" type="password" required />
+                            <span class="toggle-password" onclick="togglePassword('ConfirmPassword', this)">Show</span>
+                        </div>
+                        <div style="font-size: 11px; color: #666; margin-top: 10px;">
+                            <p style="margin: 5px 0;">Password must contain:</p>
+                            <ul style="margin: 5px 0; padding-left: 20px;">
+                                <li>At least 8 characters</li>
+                                <li>One lowercase letter</li>
+                                <li>One uppercase letter</li>
+                                <li>One number or symbol</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn-primary" id="resetSubmitBtn">Reset Password</button>
+                    <a href="#" class="action-link" style="font-size: 13px; margin-top: 10px; color: #666;" onclick="showLogin(); return false;">Back to Login</a>
+                </form>
+            </div>
+
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script>
+        // State Management for Reset Flow
+        let currentResetEmail = '';
+        let currentResetOtp = '';
+
+        // UI Section Toggling
+        function hideAllSections() {
+            document.getElementById('loginSection').style.display = 'none';
+            document.getElementById('forgotPasswordSection').style.display = 'none';
+            document.getElementById('verifyCodeSection').style.display = 'none';
+            document.getElementById('resetPasswordSection').style.display = 'none';
+        }
+
+        function showLogin() {
+            hideAllSections();
+            document.getElementById('loginSection').style.display = 'block';
+            
+            // Clear forms on exit
+            document.getElementById('forgotPasswordForm').reset();
+            document.getElementById('verifyCodeForm').reset();
+            document.getElementById('resetPasswordForm').reset();
+        }
+
+        function showForgotPassword() {
+            hideAllSections();
+            document.getElementById('forgotPasswordSection').style.display = 'block';
+        }
+
+        // 1. Send Reset Code
+        async function handleSendCode(event) {
+            event.preventDefault();
+            const email = document.getElementById('ResetEmail').value;
+            if (!email) return;
+
+            // Validate Email Structure
+            if (!/^[^\s@@]+@@[^\s@@]+\.[^\s@@]+$/.test(email)) {
+                Swal.fire({ 
+                    icon: 'warning', 
+                    title: 'Invalid Email Format', 
+                    text: 'Please enter a valid email address.',
+                    confirmButtonColor: '#4A65E8'
+                });
+                return;
+            }
+
+            currentResetEmail = email;
+            await sendPasswordResetCode(email);
+        }
+
+        async function sendPasswordResetCode(email) {
+            const btn = document.getElementById('sendCodeBtn');
+            btn.disabled = true;
+            btn.textContent = 'Sending...';
+
+            Swal.fire({
+                title: 'Sending code...',
+                text: 'Please wait',
+                allowOutsideClick: false,
+                didOpen: () => {
+                    Swal.showLoading();
+                }
+            });
+
+            try {
+                const response = await fetch('@Url.Action("SendPasswordResetCode", "Auth")', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email: email })
+                });
+
+                const result = await response.json();
+                btn.disabled = false;
+                btn.textContent = 'Send Code';
+
+                if (result.success) {
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Verification Code Sent',
+                        text: 'A 7-digit verification code has been sent to your email address. Please check your inbox.',
+                        timer: 2500,
+                        showConfirmButton: false
+                    }).then(() => {
+                        document.getElementById('verifyCodeSubtext').innerHTML = `We sent a 7-digit code to <br><strong>${email}</strong>`;
+                        hideAllSections();
+                        document.getElementById('verifyCodeSection').style.display = 'block';
+                    });
+                } else {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Unable to Send Code',
+                        text: result.message || 'We were unable to send the verification code. Please try again.',
+                        confirmButtonColor: '#4A65E8'
+                    });
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                btn.disabled = false;
+                btn.textContent = 'Send Code';
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Error',
+                    text: 'An error occurred. Please try again.'
+                });
+            }
+        }
+
+        // 2. Verify Code
+        async function handleVerifyCode(event) {
+            event.preventDefault();
+            const otp = document.getElementById('ResetCode').value;
+            
+            if (!otp || otp.length !== 7) {
+                Swal.fire({ 
+                    icon: 'warning', 
+                    title: 'Invalid Verification Code', 
+                    text: 'Please enter the complete 7-digit verification code.',
+                    confirmButtonColor: '#4A65E8'
+                });
+                return;
+            }
+
+            currentResetOtp = otp;
+            await verifyResetCode(currentResetEmail, otp);
+        }
+
+        async function verifyResetCode(email, otp) {
+            const btn = document.getElementById('verifyCodeBtn');
+            btn.disabled = true;
+            btn.textContent = 'Verifying...';
+
+            Swal.fire({
+                title: 'Verifying...',
+                text: 'Please wait',
+                allowOutsideClick: false,
+                didOpen: () => {
+                    Swal.showLoading();
+                }
+            });
+
+            try {
+                const response = await fetch('@Url.Action("VerifyPasswordResetCode", "Auth")', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email: email, otp: otp })
+                });
+
+                const result = await response.json();
+                btn.disabled = false;
+                btn.textContent = 'Verify Code';
+
+                if (result.success) {
+                    Swal.close();
+                    hideAllSections();
+                    document.getElementById('resetPasswordSection').style.display = 'block';
+                } else {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Verification Failed',
+                        text: result.message || 'The verification code you entered is incorrect. Please try again.',
+                        confirmButtonColor: '#4A65E8'
+                    });
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                btn.disabled = false;
+                btn.textContent = 'Verify Code';
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Connection Error',
+                    text: 'Unable to verify the code. Please check your connection and try again.',
+                    confirmButtonColor: '#4A65E8'
+                });
+            }
+        }
+
+        // 3. Reset Password
+        async function handleResetPasswordSubmit(event) {
+            event.preventDefault();
+            const newPassword = document.getElementById('NewPassword').value;
+            const confirmPassword = document.getElementById('ConfirmPassword').value;
+
+            // Password Validations
+            if (newPassword !== confirmPassword) {
+                Swal.fire({ 
+                    icon: 'warning', 
+                    title: 'Password Mismatch', 
+                    text: 'The passwords you entered do not match. Please try again.',
+                    confirmButtonColor: '#4A65E8'
+                });
+                return;
+            }
+            if (newPassword.length < 8) {
+                Swal.fire({ 
+                    icon: 'warning', 
+                    title: 'Password Too Short', 
+                    text: 'Your password must be at least 8 characters long.',
+                    confirmButtonColor: '#4A65E8'
+                });
+                return;
+            }
+            if (!/[a-z]/.test(newPassword)) {
+                Swal.fire({ 
+                    icon: 'warning', 
+                    title: 'Password Requirements', 
+                    text: 'Your password must contain at least one lowercase letter.',
+                    confirmButtonColor: '#4A65E8'
+                });
+                return;
+            }
+            if (!/[A-Z]/.test(newPassword)) {
+                Swal.fire({ 
+                    icon: 'warning', 
+                    title: 'Password Requirements', 
+                    text: 'Your password must contain at least one uppercase letter.',
+                    confirmButtonColor: '#4A65E8'
+                });
+                return;
+            }
+            if (!/[\W\d]/.test(newPassword)) {
+                Swal.fire({ 
+                    icon: 'warning', 
+                    title: 'Password Requirements', 
+                    text: 'Your password must contain at least one number or special character.',
+                    confirmButtonColor: '#4A65E8'
+                });
+                return;
+            }
+
+            await resetPassword(currentResetEmail, currentResetOtp, newPassword);
+        }
+
+        async function resetPassword(email, otp, newPassword) {
+            const btn = document.getElementById('resetSubmitBtn');
+            btn.disabled = true;
+            btn.textContent = 'Resetting...';
+
+            Swal.fire({
+                title: 'Resetting password...',
+                text: 'Please wait',
+                allowOutsideClick: false,
+                didOpen: () => {
+                    Swal.showLoading();
+                }
+            });
+
+            try {
+                const response = await fetch('@Url.Action("ResetPassword", "Auth")', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ 
+                        email: email, 
+                        otp: otp,
+                        newPassword: newPassword 
+                    })
+                });
+
+                const result = await response.json();
+                btn.disabled = false;
+                btn.textContent = 'Reset Password';
+
+                if (result.success) {
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Password Reset Successful',
+                        text: 'Your password has been successfully reset. You can now sign in with your new password.',
+                        confirmButtonColor: '#4A65E8'
+                    }).then(() => {
+                        showLogin();
+                    });
+                } else {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Reset Failed',
+                        text: result.message || 'We were unable to reset your password. Please try again.',
+                        confirmButtonColor: '#4A65E8'
+                    });
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                btn.disabled = false;
+                btn.textContent = 'Reset Password';
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Connection Error',
+                    text: 'Unable to reset your password. Please check your connection and try again.',
+                    confirmButtonColor: '#4A65E8'
+                });
+            }
+        }
+    </script>
+    <script>
+        // Universal toggle password function handling multiple inputs
+        function togglePassword(inputId, toggleTextElement) {
+            const passwordInput = document.getElementById(inputId);
+            
+            if (passwordInput.type === 'password') {
+                passwordInput.type = 'text';
+                toggleTextElement.textContent = 'Hide';
+            } else {
+                passwordInput.type = 'password';
+                toggleTextElement.textContent = 'Show';
+            }
+        }
+
+        async function handleLogin(event) {
+            event.preventDefault();
+            
+            const form = document.getElementById('loginForm');
+            const loginBtn = document.getElementById('loginBtn');
+            const formData = new FormData(form);
+            
+            const data = {
+                email: formData.get('Email'),
+                password: formData.get('Password'),
+                rememberMe: formData.get('RememberMe') === 'on'
+            };
+
+            // Validate
+            if (!data.email || !data.password) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Required Fields Missing',
+                    text: 'Please enter both your email address and password to continue.',
+                    confirmButtonColor: '#4A65E8'
+                });
+                return;
+            }
+
+            // Show loading
+            loginBtn.disabled = true;
+            loginBtn.textContent = 'Signing in...';
+
+            try {
+                var loginUrl = '@Url.Action("Login", "Auth")';
+                const response = await fetch(loginUrl, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(data)
+                });
+
+                const result = await response.json();
+
+                console.log('Login result:', result);
+
+                if (result.success) {
+                    if (!result.companyId) {
+                        console.error('No companyId in login response:', result);
+                    }
+
+                    // Store user information in localStorage for client-side access
+                    if (result.userId) {
+                        localStorage.setItem('user_id', result.userId);
+                    }
+                    if (result.companyId) {
+                        localStorage.setItem('company_id', result.companyId);
+                    }
+                    if (result.userName) {
+                        localStorage.setItem('user_name', result.userName);
+                    }
+                    if (result.userEmail) {
+                        localStorage.setItem('user_email', result.userEmail);
+                    }
+
+                    // Redirect immediately without showing success popup
+                    const redirectUrl = result.redirectUrl || '/Company/Details/' + result.companyId;
+                    console.log('Redirecting to:', redirectUrl);
+                    window.location.href = redirectUrl;
+                } else {
+                    loginBtn.disabled = false;
+                    loginBtn.textContent = 'Sign in';
+                    
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Authentication Failed',
+                        text: result.message || 'The email or password you entered is incorrect. Please try again.',
+                        confirmButtonColor: '#4A65E8'
+                    });
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                loginBtn.disabled = false;
+                loginBtn.textContent = 'Sign in';
+                
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Connection Error',
+                    text: 'Unable to connect to the server. Please check your internet connection and try again.',
+                    confirmButtonColor: '#4A65E8'
+                });
+            }
+        }
+    </script>
+</body>
+</html>

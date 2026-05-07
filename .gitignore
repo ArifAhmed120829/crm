@@ -1,0 +1,18 @@
+# .NET build output
+**/bin/
+**/obj/
+
+# Visual Studio
+.vs/
+**/.vs/
+*.user
+*.suo
+
+# Rider
+.idea/
+/.vscode
+CAMPAIGN_SHARING_CHAIN_EXAMPLE.md
+
+# Build artifacts with backslashes (Windows paths on Linux)
+bin\Debug/
+bin\Release/

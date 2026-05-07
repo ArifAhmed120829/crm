@@ -1,0 +1,1724 @@
+@{
+    ViewData["Title"] = "Campaign";
+    ViewData["ContainerClass"] = "container-fluid";
+}
+
+<!-- 1. External Styles -->
+<link href="https://unpkg.com/tabulator-tables/dist/css/tabulator_bootstrap5.min.css" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+<!-- Boxicons -->
+<link href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet">
+<!-- Select2 CSS -->
+<link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+<!-- Toastr CSS -->
+<link href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.css" rel="stylesheet" />
+<!-- SweetAlert2 CSS -->
+<link href="https://cdn.jsdelivr.net/npm/sweetalert2@11.10.5/dist/sweetalert2.min.css" rel="stylesheet">
+
+<!-- 2. CSS Overrides -->
+<style>
+    /* --- Global Theme (Black & White) --- */
+    .form-control:focus, .form-select:focus { 
+        box-shadow: none !important; 
+        border-color: #000 !important; 
+    }
+    .btn:focus, .btn:active { 
+        box-shadow: none !important; 
+        outline: none !important; 
+    }
+
+    .form-check-input:checked {
+        background-color: #000 !important;
+        border-color: #000 !important;
+        box-shadow: none !important;
+    }
+    /* Optional: Fix the checkmark color to white inside the black box */
+    .form-check-input:checked[type="checkbox"] {
+        background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3e%3cpath fill='none' stroke='%23fff' stroke-linecap='round' stroke-linejoin='round' stroke-width='3' d='M6 10l3 3l6-6'/%3e%3c/svg%3e");
+    }
+        .form-check-input:focus {
+        box-shadow: none !important;
+        border-color: #ced4da !important;
+    }
+
+    /* --- Card & Toolbar --- */
+    .crm-card { background: #fff; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); padding: 20px; }
+    .search-box { position: relative; }
+    .search-box i { position: absolute; left: 15px; top: 50%; transform: translateY(-50%); color: #aaa; }
+    .search-box input { padding-left: 40px; border-radius: 6px; }
+
+    /* --- Button Hover States --- */
+    .btn.text-white:hover {
+        background-color: #1a1a1a !important;
+        opacity: 0.9;
+    }
+    .btn-outline-secondary:hover {
+        background-color: #f8f9fa !important;
+        border-color: #6c757d !important;
+        color: #40424C !important;
+    }
+    .btn-outline-light:hover {
+        background-color: #f8f9fa !important;
+        border-color: #dee2e6 !important;
+        color: #40424C !important;
+    }
+
+    /* --- Tabulator --- */
+    .tabulator-header { background-color: #fff !important; border-bottom: 2px solid #eee !important; font-weight: 600; color: #40424C !important; }
+    .tabulator-cell { color: #40424C !important; }
+    .tabulator-row { color: #40424C !important; }
+    .tabulator-footer {
+        background-color: #fff !important; border-top: 1px solid #e0e0e0 !important;
+        display: flex !important; align-items: center !important; justify-content: flex-end !important;
+        padding: 10px 15px !important;
+    }
+    .tabulator-footer .tabulator-page {
+        color: #000 !important; background-color: #fff !important; border: 1px solid #000 !important;
+        border-radius: 0px !important; font-size: 12px !important; padding: 6px 12px !important; margin: 0 4px !important;
+        display: inline-flex !important; align-items: center !important; justify-content: center !important; height: 30px !important;
+    }
+    .tabulator-footer .tabulator-page.active { background-color: #000 !important; color: #fff !important; }
+    .tabulator-footer .tabulator-page-size {
+        border: 1px solid #ccc !important; border-radius: 4px !important; height: 30px !important; font-size: 12px !important; margin-right: 15px !important;
+        color: #40424C !important;
+    }
+
+    /* --- Flatpickr --- */
+    .flatpickr-calendar { border: 1px solid #000; box-shadow: none; }
+    
+    .flatpickr-day.selected,
+    .flatpickr-day.startRange,
+    .flatpickr-day.endRange,
+    .flatpickr-day.selected.inRange,
+    .flatpickr-day.startRange.inRange,
+    .flatpickr-day.endRange.inRange,
+    .flatpickr-day.selected:focus,
+    .flatpickr-day.startRange:focus,
+    .flatpickr-day.endRange:focus,
+    .flatpickr-day.selected:hover,
+    .flatpickr-day.startRange:hover,
+    .flatpickr-day.endRange:hover,
+    .flatpickr-day.selected.prevMonthDay,
+    .flatpickr-day.startRange.prevMonthDay,
+    .flatpickr-day.endRange.prevMonthDay,
+    .flatpickr-day.selected.nextMonthDay,
+    .flatpickr-day.startRange.nextMonthDay,
+    .flatpickr-day.endRange.nextMonthDay {
+        background-color: #171717 !important;
+        box-shadow: 0 0.125rem 0.25rem 0 rgba(23, 23, 23, 0.4) !important;
+        color: white !important;
+        border-color: #171717 !important;
+    }
+
+    .flatpickr-day.inRange,
+    .flatpickr-day.prevMonthDay.inRange,
+    .flatpickr-day.nextMonthDay.inRange,
+    .flatpickr-day.today.inRange,
+    .flatpickr-day.prevMonthDay.today.inRange,
+    .flatpickr-day.nextMonthDay.today.inRange {
+        background-color: rgba(23, 23, 23, 0.1) !important;
+        color: #40424C !important;
+        border-color: transparent !important;
+    }
+
+    .flatpickr-day.inRange:not(.startRange, .endRange) {
+        border-radius: 0 !important;
+    }
+
+    .flatpickr-day.selected.startRange,
+    .flatpickr-day.startRange.startRange,
+    .flatpickr-day.endRange.startRange {
+        border-end-end-radius: 0 !important;
+        border-start-end-radius: 0 !important;
+    }
+
+    .flatpickr-day.selected.endRange,
+    .flatpickr-day.startRange.endRange,
+    .flatpickr-day.endRange.endRange {
+        border-end-start-radius: 0 !important;
+        border-start-start-radius: 0 !important;
+    }
+
+    /* --- Modal --- */
+    .modal-content { border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.15); border: none; }
+    .icon-base { display: inline-block; vertical-align: middle; }
+    .cursor-pointer { cursor: pointer; }
+    .modal-body .form-label { font-size: 0.85rem; font-weight:500; color: #6c757d; }
+
+    /* --- FIX: Select2 Styling (Borders & Hover) --- */
+    /* The Main Input Box */
+    .select2-container .select2-selection--single {
+        height: 38px !important; /* Match Bootstrap Input Height */
+        border: 1px solid #ced4da !important; /* Visible Border */
+        border-radius: 6px !important;
+        background-color: #fff !important;
+    }
+    /* Text inside the box */
+    .select2-container--default .select2-selection--single .select2-selection__rendered {
+        line-height: 36px !important; /* Vertical Align */
+        padding-left: 10px !important;
+        color: #212529 !important;
+    }
+    /* The Arrow Icon */
+    .select2-container--default .select2-selection--single .select2-selection__arrow {
+        height: 36px !important;
+    }
+    /* Focus State (Black Border) */
+    .select2-container--default.select2-container--focus .select2-selection--single {
+        border: 1px solid #000 !important;
+    }
+
+    /* The Dropdown Options List */
+    .select2-container--default .select2-results__option {
+        padding: 8px 12px !important;
+    }
+    /* HOVER EFFECT (Gray Background) */
+    .select2-container--default .select2-results__option--highlighted {
+        background-color: #e2e6ea !important; /* Light Gray */
+        color: #000 !important;
+    }
+    /* Selected Option Style */
+    .select2-container--default .select2-results__option[aria-selected="true"] {
+        background-color: #f8f9fa !important;
+        color: #000 !important;
+    }
+
+    /* --- NEW: Header Filter Inputs (Black & White Theme) --- */
+    /* Target the input inside the column header */
+    .tabulator .tabulator-header .tabulator-col .tabulator-header-filter input {
+        border: 1px solid #ced4da !important;
+        border-radius: 4px !important;
+        padding: 4px 6px !important;
+        box-sizing: border-box !important;
+        font-size: 0.85rem !important;
+        background-color: #fff !important;
+        width: 100% !important;
+        margin-top: 4px !important; /* Space between title and input */
+    }
+
+    /* Remove Blue Glow on Focus */
+    .tabulator .tabulator-header .tabulator-col .tabulator-header-filter input:focus {
+        box-shadow: none !important;
+        border-color: #000 !important;
+        outline: none !important;
+    }
+    
+    .select2-dropdown {
+        border: 1px solid #ced4da !important;
+        border-radius: 6px !important;
+    }
+
+    /* --- Modal Template Dropdown Styling --- */
+    .btn-outline-secondary.dropdown-toggle {
+        display: flex !important;
+        align-items: center !important;
+        justify-content: space-between !important;
+    }
+
+    .btn-outline-secondary.dropdown-toggle:hover,
+    .btn-outline-secondary.dropdown-toggle:focus,
+    .btn-outline-secondary.dropdown-toggle:active,
+    .btn-outline-secondary.dropdown-toggle.show {
+        background-color: white !important;
+        border-color: #171717 !important;
+        color: #40424C !important;
+        box-shadow: 0 0 0 0.2rem rgba(23, 23, 23, 0.1) !important;
+    }
+
+    .btn-outline-secondary.dropdown-toggle::after {
+        margin-left: auto !important;
+    }
+
+    .dropdown-menu .dropdown-item:hover,
+    .dropdown-menu .dropdown-item:focus {
+        background-color: rgba(23, 23, 23, 0.1) !important;
+        color: #40424C !important;
+    }
+
+    .dropdown-menu .dropdown-item:active {
+        background-color: #171717 !important;
+        color: white !important;
+    }
+
+    /* --- Offcanvas (Sidebar) --- */
+    .offcanvas {
+        box-shadow: -5px 0 15px rgba(0,0,0,0.08);
+    }
+    .offcanvas-header {
+        border-bottom: 0 !important;
+        padding-bottom: 0;
+    }
+    .offcanvas-body .form-label {
+        font-size: 12px;
+        font-weight: 400;
+        color: #40424C;
+    }
+    /* --- Full Width Container Breakout --- */
+    .full-width-breakout {
+        margin-left: calc(-50vw + 50%);
+        margin-right: calc(-50vw + 50%);
+        padding-left: 1.5rem;
+        padding-right: 1.5rem;
+    }
+
+    /* --- Data Table Font Sizes to Match Lead --- */
+    .tabulator { font-size: 13px; }
+    .tabulator-header { font-size: 13px; }
+    .form-control, .form-select, .btn { font-size: 13px; }
+    
+    /* --- Tabulator Selection Styles --- */
+    .tabulator-row.tabulator-selected {
+        background-color: #f0f0f0 !important;
+    }
+    .tabulator-row.tabulator-selected .tabulator-cell {
+        font-weight: 600 !important;
+    }
+    
+    /* --- Bulk Action Buttons (Hidden by Default) --- */
+    #bulkDeleteBtn, #bulkShareBtn {
+        display: none;
+    }
+</style>
+
+<div class="full-width-breakout py-4">
+    <div class="mb-3"><h4 class="" style="margin-left: 20px;">Campaign</h4></div>
+
+    <div class="crm-card">
+        <!-- Toolbar -->
+        <div class="row g-3 mb-4 align-items-center">
+            <div class="col-md-3">
+                <div class="search-box">
+                    <i class="bi bi-search"></i>
+                    <input type="text" id="campaignSearch" class="form-control" placeholder="Searching" tabindex="1">
+                </div>
+            </div>
+            <div class="col-md-3">
+                <input type="text" id="dateRange" class="form-control" placeholder="Select Date Range" tabindex="2">
+            </div>
+            <div class="col-md-6 d-flex justify-content-end gap-2">
+                    <button class="btn btn-outline-danger" id="bulkDeleteBtn" style="width: 140px; display: none;" onclick="bulkDeleteCampaigns()">
+                        <i class="bi bi-trash"></i> Delete <span id="deleteCount">(0)</span>
+                    </button>
+                    <button class="btn btn-outline-info" id="bulkAssignBtn" style="width: 140px; display: none;" onclick="bulkAssignCampaigns()">
+                        <i class="bi bi-person-plus"></i> Assign <span id="assignCount">(0)</span>
+                    </button>
+                    <button class="btn btn-outline-success" id="bulkShareBtn" style="width: 140px; display: none;" onclick="bulkShareCampaigns()">
+                        <i class="bi bi-share"></i> Share <span id="shareCount">(0)</span>
+                    </button>
+                    <button class="btn" id="compareBtn" style="width: 140px; background-color: #f8f9fa; color: #aaa; border: 1px solid #dee2e6;" onclick="compareSelected()">Compare <span id="compareCount">(0)</span></button>
+                    <button class="btn text-white" style="width: 110px; background-color: #262626;" tabindex="3" onclick="createCampaign()">Create</button>
+                   <button class="btn btn-outline-secondary" style="width: 110px;" tabindex="4" onclick="openImportModal()">Import</button>
+                <div class="dropdown">
+                    <button class="btn btn-outline-secondary dropdown-toggle d-flex align-items-center gap-2" type="button" id="columnFilterDropdown" data-bs-toggle="dropdown" aria-expanded="false" data-bs-auto-close="outside" style="border-radius: 8px; font-weight: 500; padding: 8px 16px; box-shadow: 0 1px 2px rgba(0,0,0,0.02); background-color: #fff; border-color: #e5e7eb; color: #374151;">
+                        <i class="bi bi-sliders"></i> Columns
+                    </button>
+                    <ul class="dropdown-menu p-3 shadow" aria-labelledby="columnFilterDropdown" id="column-toggles-container" style="min-width: 250px; max-height: 400px; overflow-y: auto; border-radius: 12px; border: 1px solid #e5e7eb;">
+                        <li><h6 class="dropdown-header px-0 text-dark fw-bold mb-2">Show/Hide Columns</h6></li>
+                        <!-- Column toggles will be dynamically generated by column manager -->
+                    </ul>
+                </div>
+                <button type="button" class="btn btn-outline-light text-dark border" id="export-csv"><i class="bi bi-file-earmark-spreadsheet"></i></button>
+                <button type="button" class="btn btn-outline-light text-dark border" id="print-table"><i class="bi bi-printer"></i></button>
+            </div>
+        </div>
+
+        <!-- Tabulator Root -->
+        <div id="tabulator-root"></div>
+    </div>
+</div>
+
+<!-- ========================================== -->
+<!-- CREATE CAMPAIGN MODAL -->
+<!-- ========================================== -->
+<div class="modal fade" id="campaignScreeningModal" tabindex="-1" aria-labelledby="campaignModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-centered">
+        <div class="modal-content" style="border-radius: 12px;">
+            <!-- Header -->
+            <div class="modal-header" style="border-bottom: 1px solid #e5e7eb; padding: 1rem 1.5rem;">
+                <h5 class="modal-title" id="campaignModalLabel" style="font-weight: 600;">Campaign</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+
+            <!-- Body -->
+            <div class="modal-body" style="padding: 30px 32px;">
+                <form id="campaignForm">
+                    <div class="row g-3">
+                        <!-- Row 1 -->
+                        <div class="col-md-6">
+                            <label class="form-label" for="CampaignId" style="font-size: 12px; color: #40424C; margin-bottom: 6px; font-weight: 400;">Campaign Id</label>
+                            <input type="text" name="CampaignId" id="CampaignId" class="form-control" placeholder="#454656" style="font-size: 13px; padding: 8px 12px; height: 38px; border: 1px solid #e5e5e5;">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="CampaignName" style="font-size: 12px; color: #40424C; margin-bottom: 6px; font-weight: 400;">Campaign Name</label>
+                            <input type="text" name="CampaignName" id="CampaignName" class="form-control" placeholder="New year 2026" style="font-size: 13px; padding: 8px 12px; height: 38px; border: 1px solid #e5e5e5;">
+                        </div>
+                        <!-- Row 2 -->
+                        <div class="col-md-6">
+                            <label class="form-label" for="PlatformName" style="font-size: 12px; color: #40424C; margin-bottom: 6px; font-weight: 400;">Platform Name</label>
+                            <input type="text" name="PlatformName" id="PlatformName" class="form-control" placeholder="Facebook" style="font-size: 13px; padding: 8px 12px; height: 38px; border: 1px solid #e5e5e5;">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="Date" style="font-size: 12px; color: #40424C; margin-bottom: 6px; font-weight: 400;">Date</label>
+                            <input type="text" id="Date" name="Date" class="form-control" placeholder="DD-MM-YYYY" style="font-size: 13px; padding: 8px 12px; height: 38px; border: 1px solid #e5e5e5;">
+                        </div>
+                        <!-- Row 3 -->
+                        <div class="col-md-6">
+                            <label class="form-label" for="TotalLeads" style="font-size: 12px; color: #40424C; margin-bottom: 6px; font-weight: 400;">Total Leads</label>
+                            <input type="number" name="TotalLeads" id="TotalLeads" class="form-control" placeholder="0" style="font-size: 13px; padding: 8px 12px; height: 38px; border: 1px solid #e5e5e5;">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="TotalCost" style="font-size: 12px; color: #40424C; margin-bottom: 6px; font-weight: 400;">Total Cost</label>
+                            <input type="number" name="TotalCost" id="TotalCost" class="form-control" placeholder="$0.00" style="font-size: 13px; padding: 8px 12px; height: 38px; border: 1px solid #e5e5e5;">
+                        </div>
+                        <!-- Row 4 -->
+                        <div class="col-md-6">
+                            <label class="form-label" for="CostPerLead" style="font-size: 12px; color: #40424C; margin-bottom: 6px; font-weight: 400;">Cost Per Lead</label>
+                            <input type="number" name="CostPerLead" id="CostPerLead" class="form-control" placeholder="$0.00" style="font-size: 13px; padding: 8px 12px; height: 38px; border: 1px solid #e5e5e5;">
+                        </div>
+                        <div class="col-md-6">
+                             <!-- Empty Col for grid spacing -->
+                        </div>
+                        <!-- Row 5 -->
+                        <div class="col-md-6">
+                            <label class="form-label" for="ProductId" style="font-size: 12px; color: #40424C; margin-bottom: 6px; font-weight: 400;">Product</label>
+                            <select name="ProductId" id="ProductId" class="form-control select2-custom" required>
+                                <option value="">Select Product</option>
+                            </select>
+                        </div>
+                        <input type="hidden" name="Id" id="CampaignIdHidden" />
+                    </div>
+                </form>
+
+                <!-- Footer Buttons -->
+                <div style="padding: 16px 0; border-top: 1px solid #e5e5e5; margin-top: 20px;">
+                    <div class="d-flex gap-3 w-100 justify-content-end">
+                        <button type="button" class="btn" data-bs-dismiss="modal" style="background-color: #262626; color: white; padding: 8px 24px; font-size: 13px; border-radius: 4px;">Cancel</button>
+                        <button type="button" class="btn" onclick="saveCampaign('new')" style="background-color: white; color: #40424C; border: 1px solid #e5e5e5; padding: 8px 20px; font-size: 13px; border-radius: 4px;">Save & New</button>
+                        <button type="button" class="btn" onclick="saveCampaign('close')" style="background-color: white; color: #40424C; border: 1px solid #e5e5e5; padding: 8px 24px; font-size: 13px; border-radius: 4px;">Save</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ========================================== -->
+<!-- SHARE CAMPAIGN MODAL -->
+<!-- ========================================== -->
+<div class="modal fade" id="shareCampaignModal" tabindex="-1" aria-labelledby="shareCampaignModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header border-bottom-0">
+                <h5 class="modal-title" id="shareCampaignModalLabel">Share Campaign</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form id="shareCampaignForm">
+                    <input type="hidden" name="CampaignId" id="shareCampaignId" />
+                    <div class="mb-3">
+                        <label class="form-label" for="shareAssignTo">Assign to (Select multiple users)</label>
+                        <select name="AssignedToUserIds" id="shareAssignTo" class="form-control select2-share" multiple required>
+                            <option value="">Select Employees</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="shareDateRange">Date Range</label>
+                        <input type="text" name="DateRange" id="shareDateRange" class="form-control" placeholder="Select Date Range" />
+                    </div>
+                    <!-- <div class="mb-3">
+                        <label class="form-label" for="shareDepartment">Department</label>
+                        <select name="Department" id="shareDepartment" class="form-control select2-share">
+                            <option value="">Select Department</option>
+                        </select>
+                    </div> -->
+                </form>
+            </div>
+            <div class="modal-footer border-top-0">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-dark" onclick="submitShareCampaign()">Share</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ========================================== -->
+<!-- ASSIGN CAMPAIGN MODAL -->
+<!-- ========================================== -->
+<div class="modal fade" id="assignCampaignModal" tabindex="-1" aria-labelledby="assignCampaignModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header border-bottom-0">
+                <h5 class="modal-title" id="assignCampaignModalLabel">Assign Campaign</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form id="assignCampaignForm">
+                    <input type="hidden" name="CampaignId" id="assignCampaignId" />
+                    <div class="mb-3">
+                        <label class="form-label" for="assignToUser">Assign to (Select one user)</label>
+                        <select name="AssignedToUserId" id="assignToUser" class="form-control select2-assign" required>
+                            <option value="">Select Employee</option>
+                        </select>
+                    </div>
+                    <div class="alert alert-info">
+                        <i class="bi bi-info-circle"></i> Assigning will make this user the owner/responsible person for this campaign.
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer border-top-0">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-dark" onclick="submitAssignCampaign()">Assign</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <!-- Standard Dependencies -->
+    <script type="text/javascript" src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script type="text/javascript" src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script type="text/javascript" src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.23/jspdf.plugin.autotable.min.js"></script>
+
+    <!-- jQuery -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+
+    <!-- Tabulator & Flatpickr -->
+    <script type="text/javascript" src="https://unpkg.com/tabulator-tables/dist/js/tabulator.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+    <!-- Column Manager -->
+    <script src="~/js/column-manager.js"></script>
+
+    <!-- Select2 JS -->
+    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+    <!-- Toastr JS -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.js"></script>
+    <!-- SweetAlert2 JS -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.10.5/dist/sweetalert2.all.min.js"></script>
+
+    <script>
+        var table;
+        let selectedCampaignIds = [];
+
+        // --- 1. OFFCANVAS & TABULATOR LOGIC ---
+
+        function createCampaign() {
+            const form = document.getElementById('campaignForm');
+            form.reset();
+            $('#CampaignIdHidden').val('');
+            $('#ProductId').val('').trigger('change');
+            var modal = new bootstrap.Modal(document.getElementById('campaignScreeningModal'));
+            modal.show();
+        }
+
+        $(document).on('click', '#btnMinimizeModal', function () {
+            $('#modalContentArea').slideToggle(200);
+        });
+
+        function deleteRow(id) {
+            Swal.fire({
+                title: 'Delete Campaign?',
+                text: 'This action cannot be undone.',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#dc3545',
+                cancelButtonColor: '#6c757d',
+                confirmButtonText: 'Yes, delete it',
+                cancelButtonText: 'Cancel'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    $.post('@Url.Action("Delete", "Campaign")/' + id, function(response) {
+                        if (response.success) {
+                            table.deleteRow(id);
+                            Swal.fire({
+                                title: 'Deleted!',
+                                text: 'Campaign deleted successfully.',
+                                icon: 'success',
+                                confirmButtonColor: '#000'
+                            });
+                        } else {
+                            Swal.fire({
+                                title: 'Error!',
+                                text: 'Failed to delete campaign.',
+                                icon: 'error',
+                                confirmButtonColor: '#000'
+                            });
+                        }
+                    }).fail(function() {
+                        Swal.fire({
+                            title: 'Error!',
+                            text: 'Failed to delete campaign.',
+                            icon: 'error',
+                            confirmButtonColor: '#000'
+                        });
+                    });
+                }
+            });
+        }
+        function openImportModal() {
+            Swal.fire({
+                title: 'Import Campaigns',
+                html: `
+                    <div style="text-align: left;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+                            <p style="font-size: 13px; color: #666; margin: 0;">Upload an Excel (.xlsx, .xls) or CSV file with campaign leads data.</p>
+                            <button type="button" onclick="downloadSampleTemplate()" style="display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; font-size: 12px; color: #fff; background-color: #217346; border: none; border-radius: 4px; cursor: pointer; transition: background-color 0.2s; font-weight: 500;" onmouseover="this.style.backgroundColor='#1a5c37'" onmouseout="this.style.backgroundColor='#217346'">
+                                <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" style="flex-shrink: 0;">
+                                    <path d="M.5 9.9a.5.5 0 0 1 .5.5v2.5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-2.5a.5.5 0 0 1 1 0v2.5a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2v-2.5a.5.5 0 0 1 .5-.5z"/>
+                                    <path d="M7.646 11.854a.5.5 0 0 0 .708 0l3-3a.5.5 0 0 0-.708-.708L8.5 10.293V1.5a.5.5 0 0 0-1 0v8.793L5.354 8.146a.5.5 0 1 0-.708.708l3 3z"/>
+                                </svg>
+                                Download Sample
+                            </button>
+                        </div>
+                        <p style="font-size: 12px; color: #666; margin-bottom: 8px; font-weight: 500;">Required columns mapping:</p>
+                        <ul style="font-size: 12px; color: #666; margin-bottom: 16px; padding-left: 20px;">
+                            <li><strong>Company Name:</strong> company_name, organization, company</li>
+                            <li><strong>Contact Person:</strong> full_name, contact_person, name, username</li>
+                            <li><strong>Designation:</strong> job_title, designation</li>
+                            <li><strong>Mobile No:</strong> phone_number, phone, mobile_no, mobile</li>
+                            <li><strong>Mail ID:</strong> email, mail_id</li>
+                            <li><strong>Zone:</strong> zone, city</li>
+                            <li><strong>Area:</strong> area</li>
+                            <li><strong>Rating:</strong> rating (stored in remarks)</li>
+                            <li><strong>Query:</strong> query</li>
+                            <li><strong>Next Step:</strong> next_step, next step (stored in remarks)</li>
+                            <li><strong>Lead Source:</strong> platform, source, medium</li>
+                        </ul>
+                        <p style="font-size: 11px; color: #999; margin-bottom: 16px; font-style: italic;">Note: Campaign Name defaults to the uploaded file name. Product defaults to the first active product if not specified.</p>
+                        <input type="file" id="importFile" accept=".csv,.xlsx,.xls" class="form-control" style="font-size: 13px;">
+                        <div id="importPreview" style="margin-top: 16px; display: none;">
+                            <p style="font-size: 12px; color: #40424C; margin-bottom: 8px; font-weight: 500;">Preview:</p>
+                            <div id="importPreviewContent" style="max-height: 300px; overflow: auto; border: 1px solid #e5e5e5; border-radius: 6px; background: #fff;"></div>
+                        </div>
+                    </div>
+                `,
+                showCancelButton: true,
+                confirmButtonText: 'Import',
+                cancelButtonText: 'Cancel',
+                confirmButtonColor: '#000',
+                cancelButtonColor: '#6c757d',
+                width: '800px',
+                didOpen: () => {
+                    const fileInput = document.getElementById('importFile');
+                    fileInput.addEventListener('change', handleFilePreview);
+                },
+                preConfirm: () => {
+                    const fileInput = document.getElementById('importFile');
+                    if (!fileInput.files || fileInput.files.length === 0) {
+                        Swal.showValidationMessage('Please select a file to import');
+                        return false;
+                    }
+                    return fileInput.files[0];
+                }
+            }).then((result) => {
+                if (result.isConfirmed && result.value) {
+                    uploadImportFile(result.value);
+                }
+            });
+        }
+
+        function handleFilePreview(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            const extension = file.name.split('.').pop().toLowerCase();
+
+            reader.onload = function(e) {
+                const preview = document.getElementById('importPreview');
+                const previewContent = document.getElementById('importPreviewContent');
+                
+                if (extension === 'csv') {
+                    const text = e.target.result;
+                    const lines = text.split('\n').filter(line => line.trim() !== '').slice(0, 6); // Show first 5 rows + header
+                    
+                    if (lines.length === 0) {
+                        previewContent.innerHTML = '<p style="color: #999; font-size: 12px; text-align: center; padding: 20px;">Empty file</p>';
+                        preview.style.display = 'block';
+                        return;
+                    }
+                    
+                    // Parse CSV properly handling quotes
+                    const parseCsvLine = (line) => {
+                        const values = [];
+                        let currentValue = '';
+                        let inQuotes = false;
+                        
+                        for (let i = 0; i < line.length; i++) {
+                            const char = line[i];
+                            if (char === '"') {
+                                inQuotes = !inQuotes;
+                            } else if (char === ',' && !inQuotes) {
+                                values.push(currentValue.trim());
+                                currentValue = '';
+                            } else {
+                                currentValue += char;
+                            }
+                        }
+                        values.push(currentValue.trim());
+                        return values;
+                    };
+                    
+                    const headers = parseCsvLine(lines[0]);
+                    const rows = lines.slice(1).map(line => parseCsvLine(line));
+                    
+                    // Build professional table
+                    let tableHtml = `
+                        <div style="background: #fff; border-radius: 6px; overflow: hidden;">
+                            <table style="width: 100%; border-collapse: collapse; font-size: 12px;">
+                                <thead>
+                                    <tr style="background-color: #f8f9fa; border-bottom: 2px solid #dee2e6;">
+                    `;
+                    
+                    headers.forEach(header => {
+                        tableHtml += `<th style="padding: 10px 12px; text-align: left; font-weight: 600; color: #40424C; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 120px;" title="${header}">${header}</th>`;
+                    });
+                    
+                    tableHtml += `
+                                    </tr>
+                                </thead>
+                                <tbody>
+                    `;
+                    
+                    rows.forEach((row, rowIndex) => {
+                        tableHtml += `<tr style="border-bottom: 1px solid #e5e5e5; ${rowIndex % 2 === 0 ? 'background-color: #fafafa;' : ''}">`;
+                        row.forEach(cell => {
+                            tableHtml += `<td style="padding: 8px 12px; color: #666; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 120px;" title="${cell}">${cell || '-'}</td>`;
+                        });
+                        tableHtml += `</tr>`;
+                    });
+                    
+                    tableHtml += `
+                                </tbody>
+                            </table>
+                        </div>
+                    `;
+                    
+                    if (lines.length > 6) {
+                        tableHtml += `<p style="font-size: 11px; color: #999; margin-top: 8px; text-align: center;">Showing first 5 rows of ${lines.length - 1} total rows</p>`;
+                    }
+                    
+                    previewContent.innerHTML = tableHtml;
+                    preview.style.display = 'block';
+                } else if (extension === 'xlsx' || extension === 'xls') {
+                    const data = new Uint8Array(e.target.result);
+                    try {
+                        const workbook = XLSX.read(data, { type: 'array' });
+                        const firstSheetName = workbook.SheetNames[0];
+                        const worksheet = workbook.Sheets[firstSheetName];
+                        
+                        // Convert to array of arrays
+                        const rows = XLSX.utils.sheet_to_json(worksheet, { header: 1, defval: '' });
+                        
+                        // Filter out completely empty rows
+                        const validRows = rows.filter(row => row.some(cell => cell !== '' && cell !== null && cell !== undefined));
+                        
+                        if (validRows.length === 0) {
+                            previewContent.innerHTML = '<p style="color: #999; font-size: 12px; text-align: center; padding: 20px;">Empty file</p>';
+                            preview.style.display = 'block';
+                            return;
+                        }
+
+                        const headers = validRows[0];
+                        const dataRows = validRows.slice(1, 6); // Show up to 5 data rows
+                        
+                        // Build professional table
+                        let tableHtml = `
+                            <div style="background: #fff; border-radius: 6px; overflow: hidden;">
+                                <table style="width: 100%; border-collapse: collapse; font-size: 12px;">
+                                    <thead>
+                                        <tr style="background-color: #f8f9fa; border-bottom: 2px solid #dee2e6;">
+                        `;
+                        
+                        headers.forEach(header => {
+                            tableHtml += `<th style="padding: 10px 12px; text-align: left; font-weight: 600; color: #40424C; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 120px;" title="${header}">${header || '-'}</th>`;
+                        });
+                        
+                        tableHtml += `
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                        `;
+                        
+                        dataRows.forEach((row, rowIndex) => {
+                            tableHtml += `<tr style="border-bottom: 1px solid #e5e5e5; ${rowIndex % 2 === 0 ? 'background-color: #fafafa;' : ''}">`;
+                            for (let i = 0; i < headers.length; i++) {
+                                const cell = row[i];
+                                tableHtml += `<td style="padding: 8px 12px; color: #666; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 120px;" title="${cell}">${cell || '-'}</td>`;
+                            }
+                            tableHtml += `</tr>`;
+                        });
+                        
+                        tableHtml += `
+                                    </tbody>
+                                </table>
+                            </div>
+                        `;
+                        
+                        if (validRows.length > 6) {
+                            tableHtml += `<p style="font-size: 11px; color: #999; margin-top: 8px; text-align: center;">Showing first 5 rows of ${validRows.length - 1} total rows</p>`;
+                        }
+                        
+                        previewContent.innerHTML = tableHtml;
+                        preview.style.display = 'block';
+                    } catch (error) {
+                        console.error("Error parsing Excel file:", error);
+                        previewContent.innerHTML = `
+                            <div style="text-align: center; padding: 30px; background: #f8f9fa; border-radius: 6px;">
+                                <i class="bi bi-file-earmark-excel" style="font-size: 48px; color: #d9534f; margin-bottom: 12px;"></i>
+                                <p style="color: #40424C; font-size: 13px; font-weight: 500; margin-bottom: 4px;">${file.name}</p>
+                                <p style="color: #d9534f; font-size: 12px; margin: 0;">Error reading Excel file</p>
+                            </div>
+                        `;
+                        preview.style.display = 'block';
+                    }
+                }
+            };
+
+            if (extension === 'csv') {
+                reader.readAsText(file);
+            } else {
+                reader.readAsArrayBuffer(file);
+            }
+        }
+
+        function downloadSampleTemplate() {
+            // Create sample data with proper headers matching your Excel format
+            const headers = [
+                'Company Name',
+                'Contact Person',
+                'Designation',
+                'Mobile No',
+                'Mail ID',
+                'Zone',
+                'Area',
+                'Rating',
+                'Query',
+                'Next Step'
+            ];
+            
+            const sampleRows = [
+                [
+                    'Acme Corporation',
+                    'John Doe',
+                    'CTO',
+                    '+1234567890',
+                    'john.doe@acme.com',
+                    'North Zone',
+                    'Downtown',
+                    'Hot',
+                    'Interested in enterprise plan',
+                    'Schedule demo next week'
+                ],
+                [
+                    'Tech Solutions',
+                    'Jane Smith',
+                    'CEO',
+                    '+1987654321',
+                    'jane.smith@tech.com',
+                    'South Zone',
+                    'Business District',
+                    'Warm',
+                    'Needs pricing information',
+                    'Send proposal'
+                ]
+            ];
+            
+            // Create CSV content
+            let csvContent = headers.join(',') + '\n';
+            sampleRows.forEach(row => {
+                csvContent += row.map(cell => `"${cell}"`).join(',') + '\n';
+            });
+            
+            // Create and download file
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            const url = URL.createObjectURL(blob);
+            link.setAttribute('href', url);
+            link.setAttribute('download', 'campaign_leads_import_sample.csv');
+            link.style.visibility = 'hidden';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        function uploadImportFile(file) {
+            var formData = new FormData();
+            formData.append("file", file);
+            
+            Swal.fire({
+                title: 'Importing...',
+                html: 'Please wait while we process the file and create the campaign.',
+                allowOutsideClick: false,
+                allowEscapeKey: false,
+                didOpen: () => {
+                    Swal.showLoading();
+                }
+            });
+            
+            $.ajax({
+                url: '@Url.Action("Upload", "Campaign")',
+                type: 'POST',
+                data: formData,
+                processData: false,
+                contentType: false,
+                success: function(response) {
+                    if (response.success) {
+                        Swal.fire({
+                            title: 'Success!',
+                            text: `Created Campaign: ${response.name} with ${response.count} leads.`,
+                            icon: 'success',
+                            confirmButtonColor: '#000'
+                        }).then(() => {
+                            table.setData("@Url.Action("GetList", "Campaign")"); // Refresh the grid
+                        });
+                    } else {
+                        // Show detailed error message
+                        let errorMsg = response.message || 'Upload failed.';
+                        if (response.debug) {
+                            errorMsg += `<br><br><b>Debug Info:</b><br>Total Products: ${response.debug.totalProductsFromRepo}<br>Active Products: ${response.debug.activeProductsCount}`;
+                        }
+                        Swal.fire({
+                            title: 'Upload Failed',
+                            html: errorMsg,
+                            icon: 'error',
+                            confirmButtonColor: '#000'
+                        });
+                        console.error('Upload error details:', response);
+                    }
+                },
+                error: function(xhr) {
+                    let errorMsg = 'Error: ';
+                    try {
+                        const response = JSON.parse(xhr.responseText);
+                        errorMsg += response.message || xhr.responseText;
+                        if (response.debug) {
+                            console.log('Debug info:', response.debug);
+                        }
+                        if (response.stackTrace) {
+                            console.error('Stack trace:', response.stackTrace);
+                        }
+                    } catch (e) {
+                        errorMsg += xhr.responseText;
+                    }
+                    Swal.fire({
+                        title: 'Upload Error',
+                        text: errorMsg,
+                        icon: 'error',
+                        confirmButtonColor: '#000'
+                    });
+                }
+            });
+        }
+
+        function editRow(id) {
+            $.get('@Url.Action("GetById", "Campaign")/' + id, function(data) {
+                const form = document.getElementById('campaignForm');
+                form.reset();
+                
+                $('#CampaignIdHidden').val(data.id);
+                $('#CampaignId').val(data.campaignId);
+                $('#CampaignName').val(data.campaignName);
+                $('#PlatformName').val(data.platformName);
+                $('#Date').val(data.date);
+                $('#TotalLeads').val(data.totalLeads);
+                $('#TotalCost').val(data.totalCost);
+                $('#CostPerLead').val(data.costPerLead);
+                //$('#Remarks').val(data.remarks);
+                
+                // Set Select2 value
+                $('#ProductId').val(data.productId).trigger('change');
+
+                var modal = new bootstrap.Modal(document.getElementById('campaignScreeningModal'));
+                modal.show();
+            });
+        }
+
+        // ------------------------------------
+
+            let tblconfig = {
+        minHeight: "500px",
+        layout: "fitDataStretch",
+        // Prevent continuous expansion when dragging/resizing columns
+        resizableColumns: true,
+    ajaxURL: '@Url.Action("GetList", "Campaign")',
+    ajaxResponse: function(url, params, response) {
+        console.log('Campaign AJAX Response:', response);
+        console.log('Response type:', typeof response);
+        console.log('Is Array:', Array.isArray(response));
+        console.log('Response length:', response ? response.length : 'null');
+        
+        if (!response || response.length === 0) {
+            console.warn('No campaigns returned from server');
+        }
+        
+        return response;
+    },
+    ajaxError: function(xhr, textStatus, errorThrown) {
+        console.error('Campaign AJAX Error:', textStatus, errorThrown);
+        console.error('Response:', xhr.responseText);
+        return [];
+    },
+    index: "id", // Use lowercase 'id' as default for .NET Core camelCase JSON
+    selectable: true, // Allow multi-select
+    pagination: "local",
+    paginationSize: true,
+    paginationSizeSelector: [10, 20, 50, 100, true],
+    headerFilterPlaceholder: "",
+    headerFilterLiveFilter: true,
+
+    rowSelectionChanged: function(data, rows) {
+        selectedCampaignIds = data.map(d => d.id || d.Id);
+        const btn = $('#compareBtn');
+        const countSpan = $('#compareCount');
+        const bulkDeleteBtn = $('#bulkDeleteBtn');
+        const bulkShareBtn = $('#bulkShareBtn');
+        const deleteCountSpan = $('#deleteCount');
+        const shareCountSpan = $('#shareCount');
+        
+        console.log('Campaign - Row selection changed:', selectedCampaignIds.length, 'rows selected');
+        console.log('Delete button element:', bulkDeleteBtn.length);
+        console.log('Share button element:', bulkShareBtn.length);
+        
+        countSpan.text(`(${selectedCampaignIds.length})`);
+        deleteCountSpan.text(`(${selectedCampaignIds.length})`);
+        shareCountSpan.text(`(${selectedCampaignIds.length})`);
+        
+        if (selectedCampaignIds.length >= 1) {
+            btn.css({
+                'background-color': '#262626',
+                'color': '#fff',
+                'border': 'none'
+            });
+            bulkDeleteBtn.css('display', 'block');
+            bulkShareBtn.css('display', 'block');
+            console.log('Showing bulk buttons');
+        } else {
+            btn.css({
+                'background-color': '#f8f9fa',
+                'color': '#aaa',
+                'border': '1px solid #dee2e6'
+            });
+            bulkDeleteBtn.css('display', 'none');
+            bulkShareBtn.css('display', 'none');
+            console.log('Hiding bulk buttons');
+        }
+        console.log("Selected Campaign IDs:", selectedCampaignIds);
+    },
+
+    rowClick: function(e, row) {
+        // Toggle selection on row click if not handled by selectable: 1
+        // Usually selectable: 1 handles this.
+       
+        // Ignore if clicking a selection checkbox or an action icon
+        const isActionOrCheckbox = e.target.closest('.tabulator-cell[field="rowSelection"]') || 
+                                 e.target.closest('.icon-base') || 
+                                 e.target.tagName === "I";
+
+        if (isActionOrCheckbox) {
+            return;
+        }
+
+        // Just log for debugging, don't navigate automatically
+        console.log("Row clicked, selection should be handled by Tabulator.");
+    },
+
+    columns: [
+        { formatter: "rowSelection", titleFormatter: "rowSelection", hozAlign: "center", headerSort: false, width: 50},
+        { title: "NO.", field: "no", width: 70, hozAlign: "center", headerFilter: "input" },
+        { title: "Campaign Id", field: "campaignId", width: 120, hozAlign: "center", headerFilter: "input" },
+        { title: "Campaign Name", field: "campaignName", widthGrow: 2, headerFilter: "input" },
+        { title: "Platform Name", field: "platformName", headerFilter: "input" },
+        { title: "Product", field: "productName", headerFilter: "input", width: 150 },
+        { title: "Total Leads", field: "totalLeads", width: 120, hozAlign: "center", headerFilter: "input", formatter: function(cell) {
+    var val = cell.getValue() || "0";
+    var id = cell.getRow().getData().id || cell.getRow().getData().Id;
+    return `<a href="@Url.Action("Index", "PreScanLead")?campaignId=${id}" style="color:#007bff; text-decoration:none; font-weight:600;">${val}</a>`;
+}},
+        { title: "Total Cost", field: "totalCost", width: 110, hozAlign: "right", headerFilter: "input" },
+        { title: "Cost Per Lead", field: "costPerLead", width: 110, hozAlign: "right", headerFilter: "input" },
+        { title: "Date", field: "date", width: 120, hozAlign: "center", headerFilter: "input" },
+        //{ title: "Remarks", field: "remarks", widthGrow: 2, headerFilter: "input" },
+        { 
+            title: "Action",
+            field: "action",
+            width: 180,
+            minWidth: 180,
+            hozAlign: "left",
+            headerSort: false,
+            download: false,
+            resizable: false,
+            formatter: function(cell, formatterParams, onRendered) {
+                const data = cell.getRow().getData();
+                const id = data.id || data.Id;
+                const isAssigned = data.assignedToUserId;
+                const assignIcon = isAssigned 
+                    ? `<i class="bx bx-user-check cursor-pointer text-dark" style="font-size: 20px;" title="Reassign (Currently: ${data.assignedToUserName || 'Assigned'})" onclick="event.stopPropagation(); openAssignModal('${id}')"></i>`
+                    : `<i class="bx bx-user-plus cursor-pointer text-dark" style="font-size: 20px;" title="Assign Campaign" onclick="event.stopPropagation(); openAssignModal('${id}')"></i>`;
+                
+                return `
+                    <div style="display: flex; gap: 8px; align-items: center;">
+                        <i class="bx bx-pencil cursor-pointer text-dark" style="font-size: 20px;" title="Edit" 
+                        onclick="event.stopPropagation(); editRow('${id}')"></i>
+                        
+                        <i class="bx bx-trash cursor-pointer text-dark" style="font-size: 20px;" title="Delete" 
+                        onclick="event.stopPropagation(); deleteRow('${id}')"></i>
+                        
+                        <i class="bx bx-show cursor-pointer text-dark" style="font-size: 20px;" title="Detailed View" 
+                        onclick="event.stopPropagation(); window.location.href='@Url.Action("Detailed", "Campaign")?campaignId=${id}'"></i>
+
+                        <i class="bx bx-info-circle cursor-pointer text-dark" style="font-size: 20px;" title="Overview" 
+                        onclick="event.stopPropagation();window.location.href='@Url.Action("Overview", "Campaign")/${id}'"></i>
+
+                        <i class="bx bxs-share-alt cursor-pointer text-dark" style="font-size: 20px;" title="Share Campaign" 
+                        onclick="event.stopPropagation(); openShareModal('${id}')"></i>
+
+                        ${assignIcon}
+                    </div>`;
+            } 
+        }
+    ],
+};
+
+        // Initialize Tabulator directly (UserTableFilter not implemented yet)
+        if (typeof initTabulator === 'function') {
+            table = initTabulator('#tabulator-root', null, tblconfig);
+        } else {
+            table = new Tabulator('#tabulator-root', tblconfig);
+        }
+        
+        // Add explicit row selection event listener
+        table.on("rowSelectionChanged", function(data, rows){
+            selectedCampaignIds = data.map(d => d.id || d.Id);
+            const bulkDeleteBtn = document.getElementById('bulkDeleteBtn');
+            const bulkAssignBtn = document.getElementById('bulkAssignBtn');
+            const bulkShareBtn = document.getElementById('bulkShareBtn');
+            const compareBtn = document.getElementById('compareBtn');
+            const deleteCountSpan = document.getElementById('deleteCount');
+            const assignCountSpan = document.getElementById('assignCount');
+            const shareCountSpan = document.getElementById('shareCount');
+            const compareCountSpan = document.getElementById('compareCount');
+            
+            console.log('Campaign - Row selection changed (event listener):', selectedCampaignIds.length, 'rows selected');
+            
+            if (deleteCountSpan) deleteCountSpan.textContent = `(${selectedCampaignIds.length})`;
+            if (assignCountSpan) assignCountSpan.textContent = `(${selectedCampaignIds.length})`;
+            if (shareCountSpan) shareCountSpan.textContent = `(${selectedCampaignIds.length})`;
+            if (compareCountSpan) compareCountSpan.textContent = `(${selectedCampaignIds.length})`;
+            
+            if (selectedCampaignIds.length >= 1) {
+                if (bulkDeleteBtn) bulkDeleteBtn.style.display = 'inline-block';
+                if (bulkAssignBtn) bulkAssignBtn.style.display = 'inline-block';
+                if (bulkShareBtn) bulkShareBtn.style.display = 'inline-block';
+                if (compareBtn) {
+                    compareBtn.style.backgroundColor = '#262626';
+                    compareBtn.style.color = '#fff';
+                    compareBtn.style.border = 'none';
+                }
+                console.log('Showing bulk buttons');
+            } else {
+                if (bulkDeleteBtn) bulkDeleteBtn.style.display = 'none';
+                if (bulkAssignBtn) bulkAssignBtn.style.display = 'none';
+                if (bulkShareBtn) bulkShareBtn.style.display = 'none';
+                if (compareBtn) {
+                    compareBtn.style.backgroundColor = '#f8f9fa';
+                    compareBtn.style.color = '#aaa';
+                    compareBtn.style.border = '1px solid #dee2e6';
+                }
+                console.log('Hiding bulk buttons');
+            }
+        });
+        
+        // Initialize column manager after table is ready
+        table.on("tableBuilt", function(){
+            initializeColumnManager(table, 'campaign', {
+                get:    '@Url.Action("GetFilterSettings", "UserTableFilter", new { tableIdentifier = "campaign" })',
+                save:   '@Url.Action("SaveFilterSettings", "UserTableFilter")',
+                delete: '@Url.Action("DeleteFilterSettings", "UserTableFilter", new { tableIdentifier = "campaign" })'
+            });
+        });
+        
+        $(document).ready(function () {
+            initializeDatePickers();
+            setupEventHandlers();
+
+            // Initialize Select2
+            $('.select2-custom').select2({
+                dropdownParent: $('#campaignScreeningModal'),
+                width: '100%'
+            });
+
+            // Configure Toastr
+            toastr.options = {
+                "closeButton": true,
+                "progressBar": true,
+                "positionClass": "toast-bottom-right",
+                "timeOut": "3000"
+            };
+        });
+
+        function initializeDatePickers() {
+            // 1. Toolbar Range Picker
+            flatpickr("#dateRange", {
+                mode: "range",
+                dateFormat: "Y-m-d",
+                onChange: function (selectedDates) {
+                    if (selectedDates.length === 2) {
+                        var startDate = selectedDates[0];
+                        var endDate = selectedDates[1];
+                        startDate.setHours(0, 0, 0, 0);
+                        endDate.setHours(23, 59, 59, 999);
+                        
+                        // Filter by 'date' field
+                        table.setFilter(function (row) {
+                            var rowDateStr = row.getData().date;
+                            if (!rowDateStr) return false;
+                            
+                            // Parse date string (format: "2024-01-15" or "2024-01-15 to 2024-01-20")
+                            var datePart = rowDateStr.split(' to ')[0].trim();
+                            var rowDate = new Date(datePart);
+                            rowDate.setHours(0, 0, 0, 0);
+                            
+                            return rowDate >= startDate && rowDate <= endDate;
+                        });
+                    }
+                },
+                onClose: function (selectedDates) {
+                    if (selectedDates.length === 0) table.clearFilter();
+                }
+            });
+
+            // 2. Single Date Picker inside Form
+            flatpickr("#Date", {
+                mode: "range",
+                dateFormat: "Y-m-d"
+            });
+
+             // 3. Share Campaign Modal Date Picker
+            flatpickr("#shareDateRange", {
+                mode: "range",
+                dateFormat: "Y-m-d"
+            });
+        }
+
+        function setupEventHandlers() {
+            // Load Products
+    
+
+        $.get('@Url.Action("GetProducts","Campaign")',function (data){
+                const $select = $('#ProductId');
+                if (Array.isArray(data)) {
+                    data.forEach(p => {
+                        $select.append(new Option(p.name, p.id));
+                    });
+                } else {
+                    console.error('GetProducts returned invalid data:', data);
+                }
+            }).fail(function(xhr, status, error) {
+                console.error('Failed to load products:', error);
+            });
+
+            // Enhanced search filter
+            $("#campaignSearch").on("keyup", function () {
+                var value = $(this).val();
+                if (value) {
+                    table.setFilter([
+                        [
+                            { field: "campaignId", type: "like", value: value },
+                            { field: "campaignName", type: "like", value: value }, 
+                            { field: "platformName", type: "like", value: value },
+                            { field: "productName", type: "like", value: value },
+                            { field: "totalLeads", type: "like", value: value },
+                            { field: "totalCost", type: "like", value: value },
+                            { field: "costPerLead", type: "like", value: value }
+                        ]
+                    ]);
+                } else {
+                    table.clearFilter();
+                }
+            });
+            
+            $("#export-csv").click(function () { table.download("csv", "campaigns.csv"); });
+            $("#print-table").click(function () { table.print(false, true); });
+        }
+
+        function compareSelected() {
+            // Always get fresh data from the table instance
+            const selectedData = table.getSelectedData();
+            const ids = selectedData.map(d => d.id || d.Id);
+            
+            if (ids.length < 2) {
+                toastr.warning('Please select at least 2 campaigns using the checkboxes');
+                console.log("Selected data count:", ids.length);
+                return;
+            }
+            
+            const idsParam = ids.join(',');
+             window.location.href = '@Url.Action("Compare", "Campaign")?ids=' + idsParam;
+        }
+
+        async function bulkDeleteCampaigns() {
+            const selectedData = table.getSelectedData();
+            const ids = selectedData.map(d => d.id || d.Id);
+            
+            if (ids.length === 0) {
+                toastr.warning('Please select campaigns to delete');
+                return;
+            }
+            
+            Swal.fire({
+                title: 'Delete Selected Campaigns?',
+                text: `You are about to delete ${ids.length} campaign(s). This action cannot be undone.`,
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#dc3545',
+                cancelButtonColor: '#6c757d',
+                confirmButtonText: 'Yes, delete them',
+                cancelButtonText: 'Cancel'
+            }).then(async (result) => {
+                if (result.isConfirmed) {
+                    try {
+                        const response = await fetch('@Url.Action("BulkDelete", "Campaign")', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json'
+                            },
+                            body: JSON.stringify(ids)
+                        });
+                        
+                        const data = await response.json();
+                        
+                        if (data.success) {
+                            Swal.fire({
+                                title: 'Deleted!',
+                                text: data.message,
+                                icon: 'success',
+                                confirmButtonColor: '#000'
+                            });
+                            table.setData("@Url.Action("GetList", "Campaign")");
+                        } else {
+                            Swal.fire({
+                                title: 'Error!',
+                                text: data.message,
+                                icon: 'error',
+                                confirmButtonColor: '#000'
+                            });
+                        }
+                    } catch (err) {
+                        console.error('Bulk delete error:', err);
+                        Swal.fire({
+                            title: 'Error!',
+                            text: 'Failed to delete campaigns',
+                            icon: 'error',
+                            confirmButtonColor: '#000'
+                        });
+                    }
+                }
+            });
+        }
+
+        function bulkAssignCampaigns() {
+            const selectedData = table.getSelectedData();
+            const ids = selectedData.map(d => d.id || d.Id);
+            
+            if (ids.length === 0) {
+                toastr.warning('Please select campaigns to assign');
+                return;
+            }
+            
+            window.bulkAssignCampaignIds = ids;
+
+            // Reuse assign modal
+            $.get('@Url.Action("GetShareFormData", "Campaign")', function(data) {
+                const $assignTo = $('#assignToUser');
+                $assignTo.empty();
+                $assignTo.append('<option value="">Select Employee</option>');
+                if (data && Array.isArray(data.employees)) {
+                    data.employees.forEach(e => {
+                        $assignTo.append(new Option(e.name, e.id));
+                    });
+                }
+                $('#assignCampaignId').val(''); // Clear single ID
+                $('#assignCampaignModalLabel').text(`Bulk Assign Campaigns (${ids.length})`);
+                
+                // Update button onclick temporarily for bulk
+                const submitBtn = $('#assignCampaignModal .btn-dark');
+                submitBtn.attr('onclick', 'submitBulkAssignCampaign()');
+                
+                const modal = new bootstrap.Modal(document.getElementById('assignCampaignModal'));
+                modal.show();
+            });
+        }
+
+        function submitBulkAssignCampaign() {
+            const assignedToUserId = $('#assignToUser').val();
+            const assignedToUserName = $('#assignToUser option:selected').text();
+            
+            if (!assignedToUserId) {
+                toastr.error('Please select a user');
+                return;
+            }
+
+            const bulkData = {
+                LeadIds: window.bulkAssignCampaignIds,
+                AssignedToUserId: assignedToUserId,
+                AssignedToUserName: assignedToUserName
+            };
+
+            $.ajax({
+                url: '@Url.Action("BulkAssign", "Campaign")',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify(bulkData),
+                success: function(response) {
+                    if (response.success) {
+                        toastr.success(`Successfully assigned ${response.count} campaigns`);
+                        bootstrap.Modal.getInstance(document.getElementById('assignCampaignModal')).hide();
+                        table.setData(); // Refresh table
+                        window.bulkAssignCampaignIds = null;
+                        
+                        // Restore original onclick
+                        $('#assignCampaignModal .btn-dark').attr('onclick', 'submitAssignCampaign()');
+                        $('#assignCampaignModalLabel').text('Assign Campaign');
+                    } else {
+                        toastr.error(response.message || 'Error assigning campaigns');
+                    }
+                },
+                error: function() {
+                    toastr.error('Error assigning campaigns');
+                }
+            });
+        }
+
+        function bulkShareCampaigns() {
+    const selectedData = table.getSelectedData();
+    const ids = selectedData.map(d => d.id || d.Id);
+    
+    if (ids.length === 0) {
+        toastr.warning('Please select campaigns to share');
+        return;
+    }
+    
+    // Store selected IDs for bulk sharing
+    window.bulkShareCampaignIds = ids;
+    
+    // Open share modal
+    // Note: Used @@Url.Action here to prevent the .forEach error!
+    $.get('@Url.Action("GetShareFormData", "Campaign")', function(data) {
+        const $assignTo = $('#shareAssignTo');
+        $assignTo.empty();
+        
+        if (data && Array.isArray(data.employees)) {
+            data.employees.forEach(e => {
+                $assignTo.append(new Option(e.name, e.id));
+            });
+        } else {
+            console.error('GetShareFormData returned invalid data:', data);
+        } // <-- Fixed: properly closed the else block
+        
+        // Fixed: Added the missing select2 initialization wrapper
+        $('.select2-share').select2({
+            dropdownParent: $('#shareCampaignModal'),
+            width: '100%',
+            placeholder: 'Select employees',
+            allowClear: true
+        });
+
+        flatpickr("#shareDateRange", {
+            mode: "range",
+            dateFormat: "Y-m-d",
+            allowInput: true
+        });
+
+        // Update modal title
+        $('#shareCampaignModalLabel').text(`Share ${ids.length} Campaign(s)`);
+        
+        const modal = new bootstrap.Modal(document.getElementById('shareCampaignModal'));
+        modal.show();
+    });
+}
+
+        function saveCampaign(action) {
+    const form = document.getElementById('campaignForm');
+    const formData = new FormData(form);
+    const data = {};
+
+    formData.forEach((value, key) => {
+        // Fix: If a GUID field is empty, set it to null so C# can bind it
+        if ((key === 'Id' || key === 'ProductId') && value === "") {
+            data[key] = null;
+        } else {
+            data[key] = value;
+        }
+    });
+
+    // Check if ProductId is actually selected
+    if (!data.ProductId) {
+        toastr.error("Please select a product");
+        return;
+    }
+
+        $.ajax({
+            url: '@Url.Action("Save", "Campaign")',
+            type: 'POST',
+            contentType: 'application/json', // This tells the server JSON is coming
+            data: JSON.stringify(data),
+            success: function(response) {
+                if (response.success) {
+                    table.setData("@Url.Action("GetList", "Campaign")");
+                    if (action === 'new') {
+                        form.reset();
+                        $('#CampaignIdHidden').val('');
+                        $('#ProductId').val('').trigger('change');
+                        toastr.success('Saved!');
+                    } else {
+                        bootstrap.Modal.getInstance(document.getElementById('campaignScreeningModal')).hide();
+                        toastr.success('Saved and Closed.');
+                    }
+                }
+            },
+            error: function(xhr) {
+                // This will help you see EXACTLY why it failed 400
+                console.error(xhr.responseText); 
+                toastr.error('Error: ' + xhr.responseText);
+            }
+        });
+    }
+
+function openShareModal(id) {
+    $('#shareCampaignId').val(id);
+    $('#shareCampaignForm')[0].reset();
+    
+    // Fetch Employees
+    $.get('@Url.Action("GetShareFormData", "Campaign")', function(data) {
+        const $assignTo = $('#shareAssignTo');
+        
+        $assignTo.empty();
+        
+        data.employees.forEach(e => {
+            $assignTo.append(new Option(e.name, e.id));
+        });
+        
+        // Initialize/Refresh Select2 with multiple selection
+        $('.select2-share').select2({
+            dropdownParent: $('#shareCampaignModal'),
+            width: '100%',
+            placeholder: 'Select employees',
+            allowClear: true
+        });
+
+        const modal = new bootstrap.Modal(document.getElementById('shareCampaignModal'));
+        modal.show();
+    });
+}
+
+function submitShareCampaign() {
+    const selectedUserIds = $('#shareAssignTo').val();
+    
+    if (!selectedUserIds || selectedUserIds.length === 0) {
+        toastr.error("Please select at least one employee to assign.");
+        return;
+    }
+
+    // Check if this is bulk sharing or single sharing
+    const campaignIds = window.bulkShareCampaignIds || [$('#shareCampaignId').val()];
+    
+    const data = {
+        CampaignId: campaignIds[0], // For single share compatibility
+        AssignedToUserIds: selectedUserIds,
+        DateRange: $('#shareDateRange').val(),
+        Department: $('#shareDepartment').val()
+    };
+
+    // If bulk sharing, share each campaign
+    if (campaignIds.length > 1) {
+        const sharePromises = campaignIds.map(campaignId => {
+            const bulkData = { ...data, CampaignId: campaignId };
+            return $.ajax({
+                url: '@Url.Action("ShareCampaign", "Campaign")',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify(bulkData)
+            });
+        });
+        
+        Promise.all(sharePromises).then(results => {
+            const successCount = results.filter(r => r.success).length;
+            bootstrap.Modal.getInstance(document.getElementById('shareCampaignModal')).hide();
+            toastr.success(`Successfully shared ${successCount} campaign(s) with ${selectedUserIds.length} user(s)!`);
+            window.bulkShareCampaignIds = null; // Clear bulk IDs
+        }).catch(err => {
+            toastr.error('Error sharing campaigns');
+        });
+    } else {
+        // Single share
+        $.ajax({
+            url: '@Url.Action("ShareCampaign", "Campaign")',
+            type: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify(data),
+            success: function(response) {
+                if (response.success) {
+                    bootstrap.Modal.getInstance(document.getElementById('shareCampaignModal')).hide();
+                    const userCount = response.count || selectedUserIds.length;
+                    toastr.success(`Campaign shared successfully with ${userCount} user(s)!`);
+                } else {
+                    toastr.error('Failed to share campaign.');
+                }
+            },
+            error: function(xhr) {
+                toastr.error('Error sharing campaign: ' + xhr.responseText);
+            }
+        });
+    }
+}
+
+// ========================================
+// ASSIGN CAMPAIGN FUNCTIONS
+// ========================================
+
+function openAssignModal(id) {
+    $('#assignCampaignId').val(id);
+    $('#assignCampaignForm')[0].reset();
+    
+    // Fetch Employees
+    $.get('@Url.Action("GetShareFormData", "Campaign")', function(data) {
+        const $assignTo = $('#assignToUser');
+        
+        $assignTo.empty();
+        $assignTo.append(new Option('Select Employee', '', false, false));
+        
+        // Check if data and employees exist before forEach
+        if (data && data.employees && Array.isArray(data.employees)) {
+            data.employees.forEach(e => {
+                $assignTo.append(new Option(e.name, e.id));
+            });
+        } else {
+            console.error('No employees data received');
+            toastr.error('Failed to load employees');
+        }
+        
+        // Initialize Select2 with single selection
+        $('.select2-assign').select2({
+            dropdownParent: $('#assignCampaignModal'),
+            width: '100%',
+            placeholder: 'Select employee',
+            allowClear: true
+        });
+
+        const modal = new bootstrap.Modal(document.getElementById('assignCampaignModal'));
+        modal.show();
+    }).fail(function(xhr, status, error) {
+        console.error('Failed to load employees:', error);
+        toastr.error('Failed to load employees. Please try again.');
+    });
+}
+
+function submitAssignCampaign() {
+    const selectedUserId = $('#assignToUser').val();
+    
+    if (!selectedUserId) {
+        toastr.error("Please select an employee to assign.");
+        return;
+    }
+
+    const data = {
+        CampaignId: $('#assignCampaignId').val(),
+        AssignedToUserId: selectedUserId
+    };
+
+    $.ajax({
+        url: '@Url.Action("AssignCampaign", "Campaign")',
+        type: 'POST',
+        contentType: 'application/json',
+        data: JSON.stringify(data),
+        success: function(response) {
+            if (response.success) {
+                bootstrap.Modal.getInstance(document.getElementById('assignCampaignModal')).hide();
+                const preScanCount = response.preScanLeadsCount || 0;
+                toastr.success(`Campaign assigned to ${response.assignedTo}! ${preScanCount} PreScan Lead(s) also assigned automatically.`);
+                table.setData("@Url.Action("GetList", "Campaign")"); // Refresh table
+            } else if (response.alreadyAssigned) {
+                toastr.error(response.message);
+            } else {
+                toastr.error('Failed to assign campaign: ' + (response.message || 'Unknown error'));
+            }
+        },
+        error: function(xhr) {
+            let errorMsg = 'Error assigning campaign';
+            try {
+                const response = JSON.parse(xhr.responseText);
+                if (response.message) {
+                    errorMsg = response.message;
+                }
+            } catch (e) {
+                errorMsg = xhr.responseText || errorMsg;
+            }
+            toastr.error(errorMsg);
+        }
+    });
+}
+
+function unassignCampaign(id) {
+    Swal.fire({
+        title: 'Unassign Campaign?',
+        text: 'This will remove the current assignment.',
+        icon: 'question',
+        showCancelButton: true,
+        confirmButtonColor: '#000',
+        cancelButtonColor: '#6c757d',
+        confirmButtonText: 'Yes, unassign',
+        cancelButtonText: 'Cancel'
+    }).then((result) => {
+        if (result.isConfirmed) {
+            $.ajax({
+                url: '@Url.Action("UnassignCampaign", "Campaign")',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify(id),
+                success: function(response) {
+                    if (response.success) {
+                        toastr.success('Campaign unassigned successfully!');
+                        table.setData("@Url.Action("GetList", "Campaign")"); // Refresh table
+                    } else {
+                        toastr.error('Failed to unassign campaign.');
+                    }
+                },
+                error: function(xhr) {
+                    toastr.error('Error unassigning campaign: ' + xhr.responseText);
+                }
+            });
+        }
+    });
+}
+
+        // ─── Keyboard Shortcuts ──────────────────────────────────────────
+        document.addEventListener('keydown', function(e) {
+            // Ignore shortcuts when typing in an input, textarea or select
+            const tag = document.activeElement.tagName;
+            if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || document.activeElement.isContentEditable) return;
+            // Ignore if any modal/offcanvas is open
+            if (document.querySelector('.modal.show') || document.querySelector('.offcanvas.show')) return;
+
+            if (e.ctrlKey && !e.shiftKey && !e.altKey) {
+                if (e.key === 'i' || e.key === 'I') {
+                    e.preventDefault();
+                    openImportModal();
+                }
+                if (e.key === 'n' || e.key === 'N') {
+                    e.preventDefault();
+                    createCampaign();
+                }
+            }
+        });
+
+        // Show shortcut hint once on load
+        setTimeout(function() {
+            toastr.info(
+                '<span style="font-size:12px;"><b>Shortcuts:</b> &nbsp;<kbd>Ctrl+N</kbd> Create &nbsp;&nbsp;<kbd>Ctrl+I</kbd> Import</span>',
+                '',
+                { timeOut: 4000, escapeHtml: false, positionClass: 'toast-bottom-right' }
+            );
+        }, 1200);
+    </script>
+}

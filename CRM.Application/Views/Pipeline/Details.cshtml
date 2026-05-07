@@ -1,0 +1,299 @@
+@model CRM.Core.Models.Pipeline
+
+@{
+    ViewData["Title"] = "Pipeline Details";
+    var stages = !string.IsNullOrEmpty(Model.Stage) 
+        ? Model.Stage.Split(',', StringSplitOptions.RemoveEmptyEntries).Select(s => s.Trim()).ToList()
+        : new List<string>();
+}
+
+<!-- Google Fonts -->
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<!-- Phosphor Icons -->
+<link rel="stylesheet" href="https://unpkg.com/@@phosphor-icons/web@@2.0.3/src/regular/style.css">
+
+<style>
+    * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+    }
+
+    body {
+        font-family: 'Poppins', sans-serif;
+        background-color: #f5f5f5;
+    }
+
+    .details-page {
+        padding: 40px;
+        max-width: 1200px;
+        margin: 0 auto;
+    }
+
+    .details-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 40px;
+    }
+
+    .pipeline-name {
+        font-size: 32px;
+        font-weight: 700;
+        color: #414042;
+        margin: 0;
+    }
+
+    .header-actions {
+        display: flex;
+        gap: 12px;
+    }
+
+    .action-btn {
+        width: 48px;
+        height: 48px;
+        border-radius: 8px;
+        border: 1px solid #e0e0e0;
+        background: #ffffff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: all 0.2s;
+        color: #414042;
+        text-decoration: none;
+        font-size: 20px;
+    }
+
+    .action-btn:hover {
+        background: #f8f9fa;
+        border-color: #414042;
+        color: #414042;
+    }
+
+    .action-btn.delete:hover {
+        background: #fee;
+        border-color: #f14445;
+        color: #f14445;
+    }
+
+    .stages-visual {
+        background: #ffffff;
+        border-radius: 16px;
+        padding: 60px 40px;
+        box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+    }
+
+    .stage-row {
+        display: flex;
+        gap: 16px;
+        margin-bottom: 24px;
+        flex-wrap: wrap;
+    }
+
+    .stage-box {
+        flex: 1;
+        min-width: 200px;
+        padding: 20px 24px;
+        border-radius: 8px;
+        background-color: #e8e8e8;
+        color: #414042;
+        font-size: 14px;
+        font-weight: 500;
+        text-align: center;
+        position: relative;
+        clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 50%, calc(100% - 16px) 100%, 0 100%);
+        transition: all 0.2s;
+    }
+
+    .stage-box:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    }
+
+    .stage-box:first-child {
+        background-color: #414042;
+        color: #ffffff;
+    }
+
+    .stage-box:not(:first-child) {
+        margin-left: -8px;
+        padding-left: 32px;
+    }
+
+    .stage-box:last-child {
+        clip-path: none;
+        border-radius: 8px;
+    }
+
+    .back-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        color: #414042;
+        text-decoration: none;
+        font-size: 14px;
+        margin-bottom: 24px;
+        font-weight: 500;
+    }
+
+    .back-link:hover {
+        color: #2d2d2e;
+    }
+
+    .pipeline-info {
+        background: #ffffff;
+        border-radius: 12px;
+        padding: 24px;
+        margin-bottom: 24px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    }
+
+    .info-row {
+        display: flex;
+        padding: 12px 0;
+        border-bottom: 1px solid #f0f0f0;
+    }
+
+    .info-row:last-child {
+        border-bottom: none;
+    }
+
+    .info-label {
+        font-weight: 600;
+        color: #414042;
+        width: 200px;
+        font-size: 14px;
+    }
+
+    .info-value {
+        color: #6c757d;
+        font-size: 14px;
+    }
+</style>
+
+<div class="details-page">
+    <a asp-controller="Pipeline" asp-action="Index" asp-route-productId="@Model.ProductId" class="back-link">
+        <i class="ph ph-arrow-left"></i> Back to Pipelines
+    </a>
+
+    <div class="details-header">
+        <h1 class="pipeline-name">@Model.Name</h1>
+        <div class="header-actions">
+            <a href="javascript:void(0);" onclick="loadEditForm('@Model.Id')" class="action-btn" title="Edit">
+                <i class="ph ph-pencil-simple"></i>
+            </a>
+            <a href="javascript:void(0);" onclick="confirmDelete('@Model.Id', '@Model.Name')" class="action-btn delete" title="Delete">
+                <i class="ph ph-trash"></i>
+            </a>
+        </div>
+    </div>
+
+    <div class="pipeline-info">
+        <div class="info-row">
+            <div class="info-label">Product</div>
+            <div class="info-value">@Model.Product?.ProductName</div>
+        </div>
+        <div class="info-row">
+            <div class="info-label">Total Stages</div>
+            <div class="info-value">@stages.Count</div>
+        </div>
+        <div class="info-row">
+            <div class="info-label">Created</div>
+            <div class="info-value">@Model.DateAdded?.ToString("MMM dd, yyyy")</div>
+        </div>
+        @if (Model.DateUpdated.HasValue)
+        {
+            <div class="info-row">
+                <div class="info-label">Last Updated</div>
+                <div class="info-value">@Model.DateUpdated?.ToString("MMM dd, yyyy")</div>
+            </div>
+        }
+    </div>
+
+    <div class="stages-visual">
+        @if (stages.Any())
+        {
+            var rowSize = 3;
+            for (int i = 0; i < stages.Count; i += rowSize)
+            {
+                var rowStages = stages.Skip(i).Take(rowSize).ToList();
+                <div class="stage-row">
+                    @foreach (var stage in rowStages)
+                    {
+                        <div class="stage-box">@stage</div>
+                    }
+                </div>
+            }
+        }
+        else
+        {
+            <div style="text-align: center; color: #6c757d; padding: 40px;">
+                No stages defined for this pipeline
+            </div>
+        }
+    </div>
+</div>
+
+<!-- Delete Confirmation Modal -->
+<div class="modal fade" id="deleteModal" tabindex="-1" aria-labelledby="deleteModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" style="max-width: 500px;">
+        <div class="modal-content" style="border-radius: 20px; border: none; box-shadow: 0 4px 20px rgba(0,0,0,0.15); padding: 40px 30px;">
+            <div class="modal-body text-center" style="padding: 0;">
+                <div style="width: 80px; height: 80px; border-radius: 50%; background-color: #f7d5d2; display: flex; align-items: center; justify-content: center; margin: 0 auto 24px;">
+                    <i class="bx bx-info-circle" style="font-size: 40px; color: #f14445;"></i>
+                </div>
+                
+                <h5 style="font-family: 'Poppins', sans-serif; font-size: 24px; font-weight: 600; color: #414042; margin-bottom: 16px;">Delete <span id="deletePipelineName"></span></h5>
+                
+                <p style="font-family: 'Poppins', sans-serif; font-size: 16px; color: #9ca3af; margin-bottom: 8px;">Are you sure you want to delete this pipeline?</p>
+                <p style="font-family: 'Poppins', sans-serif; font-size: 16px; color: #9ca3af; margin-bottom: 32px;">This action cannot be undone</p>
+                
+                <div style="display: flex; gap: 16px; justify-content: center;">
+                    <button type="button" class="btn" data-bs-dismiss="modal" style="font-family: 'Poppins', sans-serif; font-size: 18px; font-weight: 500; padding: 12px 48px; border-radius: 8px; background-color: #f1f1f1; color: #414042; border: none; min-width: 150px;">Cancel</button>
+                    <button type="button" class="btn" id="confirmDeleteBtn" style="font-family: 'Poppins', sans-serif; font-size: 18px; font-weight: 500; padding: 12px 48px; border-radius: 8px; background-color: #f14445; color: #fff; border: none; min-width: 150px;">Delete</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        var deleteModal = new bootstrap.Modal(document.getElementById('deleteModal'));
+        var deletePipelineId = null;
+        
+        function confirmDelete(pipelineId, pipelineName) {
+            deletePipelineId = pipelineId;
+            document.getElementById('deletePipelineName').textContent = pipelineName;
+            deleteModal.show();
+        }
+        
+        document.getElementById('confirmDeleteBtn').addEventListener('click', function() {
+            if (deletePipelineId) {
+                var form = document.createElement('form');
+                form.method = 'POST';
+                form.action = '@Url.Action("DeleteConfirmed", "Pipeline")';
+                
+                var idInput = document.createElement('input');
+                idInput.type = 'hidden';
+                idInput.name = 'id';
+                idInput.value = deletePipelineId;
+                form.appendChild(idInput);
+                
+                var token = document.createElement('input');
+                token.type = 'hidden';
+                token.name = '__RequestVerificationToken';
+                token.value = '@Html.AntiForgeryToken()';
+                form.appendChild(token);
+                
+                document.body.appendChild(form);
+                form.submit();
+            }
+        });
+        
+        function loadEditForm(id) {
+            window.location.href = '@Url.Action("Index", "Pipeline")' + '?productId=@Model.ProductId';
+        }
+    </script>
+}

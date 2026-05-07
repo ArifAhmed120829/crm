@@ -1,0 +1,87 @@
+{
+  "zones": [
+    {
+      "name": "Dhaka",
+      "code": "DHA",
+      "areas": [
+        "Dhanmondi", "Gulshan", "Banani", "Uttara", "Mirpur", "Mohammadpur", 
+        "Motijheel", "Tejgaon", "Badda", "Rampura", "Khilgaon", "Malibagh",
+        "Shyamoli", "Adabor", "Mohakhali", "Bashundhara", "Baridhara", "Niketan",
+        "Lalmatia", "Jigatola", "Hazaribagh", "Kamrangirchar", "Lalbagh", "Sutrapur"
+      ]
+    },
+    {
+      "name": "Narayanganj",
+      "code": "NAR",
+      "areas": [
+        "Narayanganj Sadar", "Bandar", "Rupganj", "Sonargaon", "Araihazar",
+        "Siddhirganj", "Fatullah", "Kanchpur", "Pagla", "Madanganj"
+      ]
+    },
+    {
+      "name": "Gazipur",
+      "code": "GAZ",
+      "areas": [
+        "Gazipur Sadar", "Kaliakair", "Kapasia", "Sreepur", "Kaliganj",
+        "Tongi", "Joydebpur", "Bhawal", "Rajendrapur", "Pubail"
+      ]
+    },
+    {
+      "name": "Chittagong",
+      "code": "CTG",
+      "areas": [
+        "Agrabad", "Panchlaish", "Khulshi", "Halishahar", "Pahartali",
+        "Bayazid", "Chandgaon", "Bakalia", "Kotwali", "Chawkbazar",
+        "Patenga", "Sadarghat", "Nasirabad", "GEC Circle", "Muradpur"
+      ]
+    },
+    {
+      "name": "Sylhet",
+      "code": "SYL",
+      "areas": [
+        "Sylhet Sadar", "Zindabazar", "Ambarkhana", "Uposhohor", "Moglabazar",
+        "Bandar Bazar", "Chowhatta", "Shahjalal Upashahar", "Kumarpara", "Tilagarh"
+      ]
+    },
+    {
+      "name": "Rajshahi",
+      "code": "RAJ",
+      "areas": [
+        "Rajshahi Sadar", "Boalia", "Motihar", "Rajpara", "Shaheb Bazar",
+        "Binodpur", "Katakhali", "Sapura", "Upashahar", "Kazla"
+      ]
+    },
+    {
+      "name": "Khulna",
+      "code": "KHL",
+      "areas": [
+        "Khulna Sadar", "Sonadanga", "Khalishpur", "Daulatpur", "Khan Jahan Ali",
+        "Boyra", "Rupsha", "Phultala", "Batiaghata", "Dighalia"
+      ]
+    },
+    {
+      "name": "Barishal",
+      "code": "BAR",
+      "areas": [
+        "Barishal Sadar", "Kotwali", "Kawnia", "Rupatali", "Nathullabad",
+        "Bogra", "Chandramohan", "Gaurnadi", "Bakerganj", "Babuganj"
+      ]
+    },
+    {
+      "name": "Rangpur",
+      "code": "RAN",
+      "areas": [
+        "Rangpur Sadar", "Gangachara", "Kaunia", "Badarganj", "Mithapukur",
+        "Pirganj", "Pirgachha", "Taraganj", "Mahiganj", "Haragachh"
+      ]
+    },
+    {
+      "name": "Mymensingh",
+      "code": "MYM",
+      "areas": [
+        "Mymensingh Sadar", "Muktagachha", "Bhaluka", "Trishal", "Gafargaon",
+        "Ishwarganj", "Nandail", "Phulpur", "Haluaghat", "Gauripur"
+      ]
+    }
+  ]
+}

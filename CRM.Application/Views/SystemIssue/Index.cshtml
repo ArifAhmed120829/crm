@@ -1,0 +1,379 @@
+@model IEnumerable<CRM.Core.Models.SystemIssue>
+@{
+    ViewData["Title"] = "System Issues Tracker";
+    ViewData["ContainerClass"] = "container-fluid";
+    bool isAdmin = ViewBag.IsAdmin ?? false;
+    string currentUserId = ViewBag.CurrentUserId;
+
+    DateTime? ConvertToBST(DateTime? utcDate)
+    {
+        if (!utcDate.HasValue) return null;
+        return utcDate.Value.AddHours(6); // Bangladesh Standard Time is UTC +6
+    }
+}
+
+<style>
+    /* Global Theme (Black & White) */
+    .form-control:focus, .form-select:focus { 
+        box-shadow: none !important; 
+        border-color: #000 !important; 
+    }
+    .btn:focus, .btn:active { 
+        box-shadow: none !important; 
+        outline: none !important; 
+    }
+
+    .crm-card { 
+        background: #fff; 
+        border-radius: 8px; 
+        box-shadow: 0 2px 5px rgba(0,0,0,0.05); 
+        padding: 0; 
+        overflow: hidden;
+    }
+
+    /* Button Hover States */
+    .btn.text-white:hover {
+        background-color: #1a1a1a !important;
+        opacity: 0.9;
+    }
+    
+    .table-header {
+        background-color: #f8f9fa;
+        font-weight: 600;
+        color: #40424C;
+        border-bottom: 2px solid #eee;
+        padding: 12px 16px !important;
+    }
+    
+    .issue-row {
+        color: #40424C;
+        font-size: 13px;
+    }
+    
+    .issue-row td {
+        padding: 16px !important;
+        vertical-align: top;
+    }
+
+    .description-cell {
+        word-wrap: break-word; 
+        word-break: break-all; 
+        white-space: normal;
+        max-width: 350px;
+        font-weight: 500; 
+        color: #262626;
+    }
+    
+    .custom-label {
+        font-size: 12px; 
+        color: #40424C; 
+        margin-bottom: 6px; 
+        display: block; 
+        font-weight: 500;
+    }
+    
+    .custom-input {
+        font-size: 13px; 
+        padding: 8px 12px; 
+        border: 1px solid #e5e5e5;
+        border-radius: 4px;
+        width: 100%;
+    }
+
+    /* Mobile Responsive Table */
+    @@media (max-width: 768px) {
+        .table-responsive table, .table-responsive tbody, .table-responsive tr, .table-responsive td {
+            display: block;
+            width: 100%;
+        }
+        .table-responsive thead {
+            display: none; /* Hide headers on mobile */
+        }
+        .table-responsive tr {
+            margin-bottom: 16px;
+            border: 1px solid #e5e5e5;
+            border-radius: 8px;
+            background-color: #fff;
+        }
+        .table-responsive td {
+            display: block;
+            position: relative;
+            padding: 12px 16px 12px 45% !important;
+            border-bottom: 1px solid #f8f9fa;
+            text-align: right;
+            min-height: 48px;
+        }
+        .table-responsive td:last-child {
+            border-bottom: none;
+        }
+        .table-responsive td::before {
+            content: attr(data-label);
+            position: absolute;
+            left: 16px;
+            top: 12px;
+            font-weight: 600;
+            color: #40424C;
+            text-align: left;
+            font-size: 12px;
+            width: 40%;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .description-cell {
+            padding-left: 16px !important;
+            text-align: left !important;
+        }
+        .description-cell::before {
+            position: static;
+            display: block;
+            margin-bottom: 8px;
+            width: 100%;
+            white-space: normal;
+        }
+        
+        .crm-card {
+            background-color: transparent;
+            box-shadow: none;
+            padding: 0;
+        }
+    }
+</style>
+
+<div class="py-4 px-3">
+    <div class="mb-4 d-flex flex-column flex-sm-row justify-content-between align-items-start align-items-sm-center gap-3">
+        <h4 style="margin-bottom: 0;">System / Issues Tracker</h4>
+        <button class="btn text-white shadow-sm" style="background-color: #dc3545; font-size: 13px; padding: 8px 16px; border-radius: 4px; font-weight: 500;" data-bs-toggle="modal" data-bs-target="#reportIssueModal">
+            <i class="bx bx-bug me-1"></i> Report New Issue
+        </button>
+    </div>
+
+    <div class="crm-card">
+        @if (TempData["SuccessMessage"] != null)
+        {
+            <div class="alert alert-success alert-dismissible m-3" role="alert" style="font-size: 13px; padding: 12px 16px; border-radius: 6px;">
+                @TempData["SuccessMessage"]
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        }
+        @if (TempData["ErrorMessage"] != null)
+        {
+            <div class="alert alert-danger alert-dismissible m-3" role="alert" style="font-size: 13px; padding: 12px 16px; border-radius: 6px;">
+                @TempData["ErrorMessage"]
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        }
+
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th class="table-header" style="font-size: 13px; width: 10%;">Issue ID</th>
+                        <th class="table-header" style="font-size: 13px; width: 45%;">Description</th>
+                        <th class="table-header" style="font-size: 13px;">Submitted By</th>
+                        <th class="table-header" style="font-size: 13px;">Screenshot</th>
+                        <th class="table-header" style="font-size: 13px;">Status</th>
+                        @if (isAdmin)
+                        {
+                            <th class="table-header" style="font-size: 13px; text-align: right;">Action</th>
+                        }
+                    </tr>
+                </thead>
+                <tbody class="table-border-bottom-0">
+                    @{ int issueCounter = Model.Count(); }
+                    @foreach (var issue in Model)
+                    {
+                        var currentCounter = issueCounter;
+                        issueCounter--;
+                        <tr class="issue-row">
+                            <td data-label="Issue ID">
+                                <span style="font-weight: 600; color: #1a1a1a;">#@(currentCounter.ToString("D3"))</span>
+                            </td>
+                            <td class="description-cell" data-label="Description">
+                                @issue.Description
+                            </td>
+                            <td data-label="Submitted By">
+                                <div style="margin-bottom: 6px;">
+                                    <span><i class="bx bx-user me-1 text-muted"></i>@(issue.Submitter?.FullName ?? "Unknown")</span>
+                                </div>
+                                <div style="font-size: 12px;">
+                                    <span><i class="bx bx-calendar me-1 text-muted"></i>@(ConvertToBST(issue.DateAdded)?.ToString("MMM dd, yyyy") ?? "N/A")</span>
+                                    <span class="text-muted ms-1">@(ConvertToBST(issue.DateAdded)?.ToString("HH:mm") ?? "")</span>
+                                </div>
+                            </td>
+                            <td data-label="Screenshot">
+                                @if (!string.IsNullOrEmpty(issue.ScreenshotPath))
+                                {
+                                    <button type="button" class="btn shadow-sm" style="background-color: white; color: #40424C; border: 1px solid #e5e5e5; padding: 4px 12px; font-size: 12px; border-radius: 4px; display: inline-flex; align-items: center;" onclick="viewScreenshot('@Url.Content("~" + issue.ScreenshotPath)')">
+                                        <i class="bx bx-image me-1"></i> View
+                                    </button>
+                                }
+                                else
+                                {
+                                    <span style="color: #999; font-style: italic; font-size: 12px;">None</span>
+                                }
+                            </td>
+                            <td data-label="Status">
+                                @if (issue.IsFixed)
+                                {
+                                    <span style="background-color: #e6f4ea; color: #1e7e34; padding: 4px 10px; border-radius: 4px; font-weight: 500; font-size: 12px; display: inline-block; margin-bottom: 4px;">Fixed</span><br/>
+                                    <small class="text-muted" style="font-size: 11px;">By @(issue.FixedByUser?.FullName ?? "Admin")</small><br/>
+                                    <small class="text-muted" style="font-size: 11px;">@(ConvertToBST(issue.FixedAt)?.ToString("MMM dd, HH:mm") ?? "N/A")</small>
+                                }
+                                else
+                                {
+                                    <span style="background-color: #fff3cd; color: #856404; padding: 4px 10px; border-radius: 4px; font-weight: 500; font-size: 12px;">Pending</span>
+                                }
+                            </td>
+                            @if (isAdmin)
+                            {
+                                <td class="action-cell" data-label="Action" style="text-align: right;">
+                                    @if (!issue.IsFixed)
+                                    {
+                                        <form id="fixForm_@issue.Id" asp-action="MarkAsFixed" asp-route-id="@issue.Id" method="post" style="display: none;"></form>
+                                        <button type="button" class="btn text-white shadow-sm" style="background-color: #28a745; padding: 4px 12px; font-size: 12px; border-radius: 4px;" onclick="confirmFix('@issue.Id')">
+                                            <i class="bx bx-check me-1"></i> Fixed
+                                        </button>
+                                    }
+                                </td>
+                            }
+                        </tr>
+                    }
+                    @if (!Model.Any())
+                    {
+                        <tr>
+                            <td colspan="@(isAdmin ? 5 : 4)" class="text-center py-4 text-muted" style="font-size: 14px;">
+                                No issues reported yet.
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Report Issue Modal -->
+<div class="modal fade" id="reportIssueModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" style="max-width: 600px;">
+        <div class="modal-content" style="border-radius: 8px; border: none; box-shadow: 0 10px 30px rgba(0,0,0,0.1);">
+            <div class="modal-header" style="border-bottom: 1px solid #e5e7eb; padding: 1.25rem 1.5rem;">
+                <h5 class="modal-title" style="font-weight: 600; color: #262626;">Report System Issue</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            
+            <form asp-action="Create" asp-controller="SystemIssue" method="post" enctype="multipart/form-data">
+                <div class="modal-body" style="padding: 24px;">
+                    <div class="mb-4">
+                        <label for="description" class="custom-label">Issue Description <span style="color:#dc3545;">*</span></label>
+                        <textarea id="description" name="description" class="form-control custom-input" rows="5" placeholder="Please describe what happened in detail..." required style="resize: none;"></textarea>
+                    </div>
+                    <div class="mb-2">
+                        <label for="screenshot" class="custom-label">Attach Evidence (Screenshot)</label>
+                        <input type="file" id="screenshot" name="screenshot" class="form-control custom-input" accept="image/*">
+                        <small style="font-size: 11px; color: #999; display: block; margin-top: 6px;">Optional. A visual representation helps our team fix the issue faster.</small>
+                    </div>
+                </div>
+                
+                <div class="modal-footer" style="padding: 16px 24px; border-top: 1px solid #e5e5e5;">
+                    <div class="d-flex gap-2 w-100 justify-content-end">
+                        <button type="button" class="btn" data-bs-dismiss="modal" style="background-color: white; color: #40424C; border: 1px solid #e5e5e5; padding: 8px 24px; font-size: 13px; border-radius: 4px; font-weight: 500;">Cancel</button>
+                        <button type="submit" class="btn text-white" style="background-color: #dc3545; padding: 8px 24px; font-size: 13px; border-radius: 4px; font-weight: 500;">Submit Issue</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Screenshot View Modal with Zoom -->
+<div class="modal fade" id="screenshotModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-centered">
+        <div class="modal-content" style="background: transparent; border: none; box-shadow: none;">
+            <div class="modal-header border-0 d-flex justify-content-between p-0 mb-2">
+                <div class="bg-dark rounded-pill px-2 py-1 d-flex align-items-center gap-1 shadow" style="opacity: 0.9;">
+                    <button type="button" class="btn btn-sm text-white" onclick="zoomImage(0.25)" title="Zoom In"><i class="bx bx-zoom-in" style="font-size: 1.2rem;"></i></button>
+                    <button type="button" class="btn btn-sm text-white" onclick="zoomImage(-0.25)" title="Zoom Out"><i class="bx bx-zoom-out" style="font-size: 1.2rem;"></i></button>
+                    <button type="button" class="btn btn-sm text-white" onclick="resetZoom()" title="Reset"><i class="bx bx-reset" style="font-size: 1.2rem;"></i></button>
+                </div>
+                <button type="button" class="btn-close bg-white rounded-circle p-2 shadow" data-bs-dismiss="modal" aria-label="Close" style="opacity: 1;"></button>
+            </div>
+            <div class="modal-body p-0 text-center" style="overflow: auto; max-height: 85vh; background-color: rgba(0,0,0,0.5); border-radius: 8px;">
+                <img id="screenshotImage" src="" alt="Screenshot" style="max-width: 100%; border-radius: 8px; box-shadow: 0 10px 40px rgba(0,0,0,0.5); transition: transform 0.2s ease-out; transform-origin: top center;">
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        let currentZoom = 1;
+
+        function viewScreenshot(url) {
+            document.getElementById('screenshotImage').src = url;
+            resetZoom();
+            var screenshotModal = new bootstrap.Modal(document.getElementById('screenshotModal'));
+            screenshotModal.show();
+        }
+
+        function zoomImage(amount) {
+            currentZoom += amount;
+            if (currentZoom < 0.5) currentZoom = 0.5; // Min zoom limit
+            if (currentZoom > 4) currentZoom = 4;     // Max zoom limit
+            document.getElementById('screenshotImage').style.transform = `scale(${currentZoom})`;
+        }
+
+        function resetZoom() {
+            currentZoom = 1;
+            document.getElementById('screenshotImage').style.transform = `scale(${currentZoom})`;
+        }
+
+        function confirmFix(issueId) {
+            Swal.fire({
+                title: 'Mark as Fixed?',
+                text: "This will mark the issue as fixed and notify the submitter.",
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonColor: '#262626',
+                cancelButtonColor: '#fff',
+                confirmButtonText: 'Yes, fixed',
+                cancelButtonText: 'Cancel',
+                customClass: {
+                    confirmButton: 'btn text-white',
+                    cancelButton: 'btn border text-dark'
+                },
+                buttonsStyling: false
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    document.getElementById('fixForm_' + issueId).submit();
+                }
+            });
+            
+            // Apply precise custom styles to Swal buttons to match CRM
+            setTimeout(() => {
+                const confirmBtn = document.querySelector('.swal2-confirm');
+                const cancelBtn = document.querySelector('.swal2-cancel');
+                
+                if (confirmBtn) {
+                    confirmBtn.style.backgroundColor = '#262626';
+                    confirmBtn.style.padding = '8px 24px';
+                    confirmBtn.style.fontSize = '13px';
+                    confirmBtn.style.borderRadius = '4px';
+                    confirmBtn.style.fontWeight = '500';
+                    confirmBtn.style.border = 'none';
+                    confirmBtn.style.marginRight = '12px';
+                }
+                
+                if (cancelBtn) {
+                    cancelBtn.style.backgroundColor = 'white';
+                    cancelBtn.style.color = '#40424C';
+                    cancelBtn.style.border = '1px solid #e5e5e5';
+                    cancelBtn.style.padding = '8px 24px';
+                    cancelBtn.style.fontSize = '13px';
+                    cancelBtn.style.borderRadius = '4px';
+                    cancelBtn.style.fontWeight = '500';
+                }
+            }, 10);
+        }
+    </script>
+}

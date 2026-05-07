@@ -1,0 +1,1035 @@
+@{
+    ViewData["Title"] = "Authentication";
+    Layout = null; // Assuming a standalone full-page layout
+}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Authentication - CRM</title>
+    
+    <!-- Bootstrap & Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
+    <!-- SweetAlert2 -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
+    
+    <style>
+        @@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #ffffff;
+            color: #111827;
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden;
+        }
+
+        /* Form Overrides */
+        .form-control, .form-select {
+            border-color: #d1d5db;
+            padding: 0.6rem 0.75rem;
+            font-size: 0.875rem;
+            border-radius: 0.375rem;
+        }
+        .form-control:focus, .form-select:focus {
+            box-shadow: none;
+            border-color: #4f46e5;
+        }
+        .form-label {
+            font-size: 0.75rem;
+            font-weight: 500;
+            color: #374151;
+            margin-bottom: 0.25rem;
+        }
+
+        /* Buttons */
+        .btn-primary {
+            background-color: #556ee6;
+            border-color: #556ee6;
+            font-size: 0.875rem;
+            padding: 0.5rem 1rem;
+            font-weight: 500;
+        }
+        .btn-primary:hover, .btn-primary:focus {
+            background-color: #4458b8;
+            border-color: #4458b8;
+            box-shadow: none;
+        }
+        .btn-outline-secondary {
+            border-color: #e5e7eb;
+            color: #374151;
+            font-size: 0.875rem;
+            font-weight: 500;
+        }
+        .btn-outline-secondary:hover {
+            background-color: #f9fafb;
+            color: #111827;
+        }
+
+        /* Step Architecture */
+        .auth-step {
+            display: none;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+        .auth-step.active {
+            display: flex;
+        }
+        
+        .main-content {
+            flex-grow: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem;
+        }
+
+        /* Specific Step Widths */
+        .form-container-sm { width: 100%; max-width: 440px; }
+        .form-container-md { width: 100%; max-width: 500px; }
+        
+        /* OTP Inputs */
+        .otp-inputs { display: flex; gap: 8px; }
+        .otp-inputs input {
+            width: 40px;
+            height: 40px;
+            text-align: center;
+            font-weight: 600;
+            border-radius: 6px;
+            border: 1px solid #d1d5db;
+        }
+        .otp-inputs input:focus { border-color: #4f46e5; outline: none; }
+
+        /* Login Split Card */
+        .login-wrapper {
+            background-color: #f9fafb;
+            border: 1px solid #f3f4f6;
+            border-radius: 12px;
+            overflow: hidden;
+            width: 100%;
+            max-width: 850px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.05);
+            display: flex;
+        }
+        .login-left {
+            padding: 3rem;
+            width: 50%;
+            background-color: #fafafa;
+        }
+        .login-right {
+            width: 50%;
+            padding: 2rem;
+            background-color: #fafafa;
+            display: flex;
+            align-items: center;
+        }
+        .login-right-card {
+            background: white;
+            border-radius: 12px;
+            padding: 2.5rem 2rem;
+            width: 100%;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+            border: 1px solid #f3f4f6;
+        }
+
+        /* Checkmarks for validation */
+        .val-list { list-style: none; padding-left: 0; margin-top: 15px; font-size: 0.75rem; color: #6b7280; }
+        .val-list li { margin-bottom: 6px; display: flex; align-items: center; gap: 8px; }
+        .val-list i { font-size: 14px; }
+        .text-success-custom { color: #10b981; }
+        .text-danger-custom { color: #ef4444; }
+
+        /* Header Logo */
+        .crm-logo {
+            background-color: #556ee6;
+            color: white;
+            font-weight: bold;
+            width: 24px;
+            height: 24px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+
+        /* Separator OR */
+        .separator {
+            display: flex;
+            align-items: center;
+            text-align: center;
+            color: #9ca3af;
+            font-size: 0.75rem;
+            margin: 1.5rem 0;
+        }
+        .separator::before, .separator::after {
+            content: '';
+            flex: 1;
+            border-bottom: 1px solid #e5e7eb;
+        }
+        .separator:not(:empty)::before { margin-right: .5em; }
+        .separator:not(:empty)::after { margin-left: .5em; }
+
+        /* Footer line */
+        .wizard-footer {
+            border-top: 1px solid #f3f4f6;
+            padding: 1.5rem 3rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        /* Avatar Radio Table */
+        .account-table { width: 100%; font-size: 0.875rem; }
+        .account-table td { padding: 1rem 0; border-bottom: 1px solid #f3f4f6; }
+        
+        .header-top {
+            position: absolute; width: 100%; top: 0; padding: 1.5rem 2rem;
+            display: flex; justify-content: space-between; z-index: 10;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ============================================== -->
+    <!-- STEP 1: Create Free Account (Email input)      -->
+    <!-- ============================================== -->
+    <div id="step-create-email" class="auth-step active">
+        <div class="header-top">
+            <div class="d-flex align-items-center gap-2">
+                <span class="crm-logo">C</span>
+                <span class="fw-bold fs-6">RM</span>
+            </div>
+            <a asp-controller="Auth" asp-action="Login" class="btn btn-link text-muted text-decoration-none p-0 fs-5"><i class="bi bi-x-lg"></i></a>
+        </div>
+        <div class="main-content flex-column text-center">
+            <div class="form-container-sm">
+                <h3 class="fw-bold mb-1">Create your free account</h3>
+                <p class="text-muted small mb-4">100% free. No credit card needd</p>
+
+                <button class="btn btn-outline-secondary w-100 mb-2 py-2 d-flex justify-content-center align-items-center gap-2">
+                    <img src="https://upload.wikimedia.org/wikipedia/commons/c/c1/Google_%22G%22_logo.svg" alt="Google" width="16">
+                    <span style="font-size: 0.8rem; font-weight: 500;">Continue with Google</span>
+                </button>
+                <button class="btn btn-outline-secondary w-100 py-2 d-flex justify-content-center align-items-center gap-2">
+                    <img src="https://upload.wikimedia.org/wikipedia/commons/4/44/Microsoft_logo.svg" alt="Microsoft" width="16">
+                    <span style="font-size: 0.8rem; font-weight: 500;">Sign up with Microsoft</span>
+                </button>
+
+                <div class="separator">OR</div>
+
+                <div class="text-start">
+                    <label class="form-label text-muted">Email Address</label>
+                    <div class="d-flex gap-2">
+                        <input type="email" class="form-control" placeholder="Name@company.com" id="emailInput">
+                        <button class="btn btn-primary px-3" onclick="verifyEmail()" style="white-space: nowrap; font-size: 0.75rem;">Verify email</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================== -->
+    <!-- STEP 2: Verify Email (OTP Code)                -->
+    <!-- ============================================== -->
+    <div id="step-verify-email" class="auth-step">
+        <div class="header-top">
+            <div class="d-flex align-items-center gap-2">
+                <span class="crm-logo">C</span>
+                <span class="fw-bold fs-6">RM</span>
+            </div>
+            <a asp-controller="Auth" asp-action="Login" 
+            class="btn btn-link text-muted text-decoration-none p-0 fs-5">
+                <i class="bi bi-x-lg"></i>
+            </a>
+        </div>
+        
+        <div class="main-content">
+            <div class="form-container-sm text-center">
+                <h4 class="fw-bold mb-1 text-start">Create your email</h4>
+                <p class="text-muted small mb-4 text-start">we've sent your verification code to <strong>google@gmail.com</strong></p>
+
+                <div class="text-start mb-3">
+                    <label class="form-label">verification code *</label>
+                    <div class="otp-inputs" id="otp-container">
+                        <!-- 7 OTP input boxes -->
+                        <input type="text" maxlength="1" value="">
+                        <input type="text" maxlength="1" value="">
+                        <input type="text" maxlength="1" value="">
+                        <input type="text" maxlength="1" value="">
+                        <input type="text" maxlength="1" value="">
+                        <input type="text" maxlength="1" value="">
+                        <input type="text" maxlength="1" value="">
+                    </div>
+                </div>
+                
+                <p class="text-start text-muted" style="font-size: 0.7rem;">
+                    Didn't get the email? <a href="#" class="text-dark fw-bold text-decoration-none" onclick="resendOtp(); return false;">Resend or edit email address</a>
+                </p>
+            </div>
+        </div>
+        
+        <div class="wizard-footer">
+            <div></div> <!-- spacer -->
+            <button class="btn btn-outline-secondary px-4 py-1 bg-white" style="font-size: 0.8rem;" onclick="verifyOtp()">Next</button>
+        </div>
+    </div>
+
+    <!-- ============================================== -->
+    <!-- STEP 3: Create Password                        -->
+    <!-- ============================================== -->
+    <div id="step-create-password" class="auth-step">
+        <div class="header-top">
+            <div class="d-flex align-items-center gap-2">
+                <span class="crm-logo">C</span>
+                <span class="fw-bold fs-6">RM</span>
+            </div>
+            <a asp-controller="Auth" asp-action="Login" class="btn btn-link text-muted text-decoration-none p-0 fs-5"><i class="bi bi-x-lg"></i></a>
+        </div>
+        
+        <div class="main-content">
+            <div class="form-container-sm">
+                <h4 class="fw-bold mb-1">Create your Password</h4>
+                <p class="text-muted small mb-4">we've sent your verification code to <strong>google@gmail.com</strong></p>
+
+                <label class="form-label">Password</label>
+                <div class="d-flex gap-2">
+                    <input type="password" class="form-control" id="pwdInput" placeholder="Enter your password" value="" onkeyup="validateMockPassword()">
+                    <button type="button" class="btn btn-outline-secondary px-3" onclick="togglePasswordVisibility()"><i class="bi bi-eye" id="pwdToggleIcon"></i></button>
+                </div>
+
+                <ul class="val-list" id="pwdValidation">
+                    <li><i class="bi bi-x-circle-fill text-danger-custom"></i> At Least 8 characters</li>
+                    <li><i class="bi bi-x-circle-fill text-danger-custom"></i> One Lowercase Character</li>
+                    <li><i class="bi bi-x-circle-fill text-danger-custom"></i> One Uppercase Character</li>
+                    <li><i class="bi bi-x-circle-fill text-danger-custom"></i> One Number, symbol or whitespace Character</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="wizard-footer">
+            <div></div> <!-- spacer -->
+            <button class="btn btn-outline-secondary px-4 py-1 bg-white" style="font-size: 0.8rem;" onclick="validateAndProceed()">Next</button>
+        </div>
+    </div>
+
+    <!-- ============================================== -->
+    <!-- STEP 4: Welcome / Name                         -->
+    <!-- ============================================== -->
+    <div id="step-name" class="auth-step">
+        <div class="header-top">
+            <div class="d-flex align-items-center gap-2">
+                <span class="crm-logo">C</span>
+                <span class="fw-bold fs-6">RM</span>
+            </div>
+            <a asp-controller="Auth" asp-action="Login" class="btn btn-link text-muted text-decoration-none p-0 fs-5"><i class="bi bi-x-lg"></i></a>
+        </div>
+        
+        <div class="main-content">
+            <div class="form-container-sm">
+                <h4 class="fw-bold mb-4 text-center">Welcome, what's your name?</h4>
+
+                <div class="mb-3">
+                    <label class="form-label">First name*</label>
+                    <input type="text" class="form-control" placeholder="Sorif" value="" id="firstNameInput">
+                </div>
+                <div>
+                    <label class="form-label">Last name*</label>
+                    <input type="text" class="form-control" placeholder="Ahmed" value="" id="lastNameInput">
+                </div>
+            </div>
+        </div>
+
+        <div class="wizard-footer">
+            <button class="btn btn-link text-dark text-decoration-none p-0" style="font-size: 0.875rem;" onclick="goToStep('step-create-password')"><i class="bi bi-chevron-left small"></i> Back</button>
+            <button class="btn btn-primary px-4 py-1" style="font-size: 0.8rem;" onclick="saveNameAndProceed()">Next</button>
+        </div>
+    </div>
+
+    <!-- ============================================== -->
+    <!-- STEP 5: Company Website                        -->
+    <!-- ============================================== -->
+    <div id="step-company-website" class="auth-step">
+        <div class="header-top">
+            <div class="d-flex align-items-center gap-2">
+                <span class="crm-logo">C</span>
+                <span class="fw-bold fs-6">RM</span>
+            </div>
+            <a asp-controller="Auth" asp-action="Login" class="btn btn-link text-muted text-decoration-none p-0 fs-5"><i class="bi bi-x-lg"></i></a>
+        </div>
+        
+        <div class="main-content flex-column">
+            <div class="form-container-sm text-center">
+                <h4 class="fw-bold mb-1">what is your company's website?</h4>
+                <p class="text-muted small mb-4">This was our best guess based on your email address.</p>
+
+                <div class="text-start">
+                    <label class="form-label">Manual Company website</label>
+                    <input type="text" class="form-control text-muted" placeholder="www.companywebsite.com" value="" id="websiteInput">
+                </div>
+                
+                <div class="separator">OR</div>
+
+                <div class="text-start">
+                    <a href="#" class="text-decoration-none" style="color: #6366f1; font-size: 0.8rem;" onclick="skipToCompanyDetails(); return false;">I don't have a website - Enter company details manually</a>
+                </div>
+            </div>
+        </div>
+
+        <div class="wizard-footer">
+            <button class="btn btn-link text-dark text-decoration-none p-0" style="font-size: 0.875rem;" onclick="goToStep('step-name')"><i class="bi bi-chevron-left small"></i> Back</button>
+            <button class="btn btn-primary px-4 py-1" style="font-size: 0.8rem;" onclick="getCompanyInfo()">Next</button>
+        </div>
+    </div>
+
+    <!-- ============================================== -->
+    <!-- STEP 6: Company Details                        -->
+    <!-- ============================================== -->
+    <div id="step-company-details" class="auth-step">
+        <div class="header-top">
+            <div class="d-flex align-items-center gap-2">
+                <span class="crm-logo">C</span>
+                <span class="fw-bold fs-6">RM</span>
+            </div>
+            <a asp-controller="Auth" asp-action="Login" class="btn btn-link text-muted text-decoration-none p-0 fs-5"><i class="bi bi-x-lg"></i></a>
+        </div>
+        
+        <div class="main-content flex-column">
+            <div class="form-container-md">
+                <h4 class="fw-bold mb-4">Does this look right?</h4>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-md-6">
+                        <label class="form-label">Industry</label>
+                        <input type="text" class="form-control" value="B2B" id="industryInput">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Company Size</label>
+                        <input type="text" class="form-control" value="51 to 200" id="companySizeInput">
+                    </div>
+                </div>
+                
+                <div>
+                    <label class="form-label">Company Name</label>
+                    <input type="text" class="form-control" value="" id="companyNameInput">
+                </div>
+            </div>
+        </div>
+
+        <div class="wizard-footer">
+            <button class="btn btn-link text-dark text-decoration-none p-0" style="font-size: 0.875rem;" onclick="goToStep('step-company-website')"><i class="bi bi-chevron-left small"></i> Back</button>
+            <button class="btn btn-primary px-4 py-1" style="font-size: 0.8rem;" onclick="completeRegistration()">Create account</button>
+        </div>
+    </div>
+
+    <!-- ============================================== -->
+    <!-- STEP 7: Connect Email (Sync)                   -->
+    <!-- ============================================== -->
+    <div id="step-connect-email" class="auth-step">
+        <div class="header-top">
+            <div class="d-flex align-items-center gap-2">
+                <span class="crm-logo">C</span>
+                <span class="fw-bold fs-6">RM</span>
+            </div>
+            <a asp-controller="Auth" asp-action="Login" class="btn btn-link text-muted text-decoration-none p-0 fs-5"><i class="bi bi-x-lg"></i></a>
+        </div>
+        
+        <div class="main-content">
+            <div class="form-container-md">
+                <h4 class="fw-bold mb-2">Connect your email to sync all your contacts<br>and conversations in one place</h4>
+                <p class="text-muted small mb-4" style="line-height: 1.6;">
+                    HubSpot Uses this connection to organize communication history enrich profiles with accurate job totles, locations, and more.
+                </p>
+
+                <button class="btn border w-100 py-2 d-flex justify-content-center align-items-center gap-2" style="max-width: 300px;">
+                    <img src="https://upload.wikimedia.org/wikipedia/commons/c/c1/Google_%22G%22_logo.svg" alt="Google" width="16">
+                    <span style="font-size: 0.8rem; color: #6b7280;">Continue with Google</span>
+                </button>
+            </div>
+        </div>
+
+        <div class="wizard-footer">
+            <button class="btn btn-link text-dark text-decoration-none p-0" style="font-size: 0.875rem;" onclick="goToStep('step-company-details')"><i class="bi bi-chevron-left small"></i> Back</button>
+            <button class="btn btn-outline-secondary px-4 py-1 bg-white" style="font-size: 0.8rem;" onclick="skipToLogin()">Skip, for now</button>
+        </div>
+    </div>
+
+    <!-- ============================================== -->
+    <!-- STEP 8: Welcome Back (Select single user)      -->
+    <!-- ============================================== -->
+    <div id="step-welcome-back" class="auth-step">
+        <div class="header-top">
+            <div class="d-flex align-items-center gap-2">
+                <span class="crm-logo">C</span>
+                <span class="fw-bold fs-6">RM</span>
+            </div>
+            <a asp-controller="Auth" asp-action="Login" class="btn btn-link text-muted text-decoration-none p-0 fs-5"><i class="bi bi-x-lg"></i></a>
+        </div>
+        
+        <div class="main-content flex-column text-center">
+            <h3 class="fw-bold mb-4">Welcome Back, Marjahan !</h3>
+            
+            <div class="card p-4 rounded-4 shadow-sm border-0 d-inline-flex flex-column align-items-center text-center" style="width: 280px;">
+                <div class="rounded-circle d-flex align-items-center justify-content-center mb-3" style="width: 60px; height: 60px; background-color: #f3e8ff; color: #8b5cf6; font-size: 24px; font-weight: 500;">
+                    M
+                </div>
+                <h6 class="fw-bold mb-1">Rakib Rahman</h6>
+                <p class="text-muted small mb-4">Rakibrahman867@gm...</p>
+                <button class="btn btn-primary w-100 rounded-3" style="font-size: 0.8rem; py-2" onclick="goToStep('step-account-select')">Continue with this user</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================== -->
+    <!-- STEP 10: Your Accounts (Multi user selection)  -->
+    <!-- ============================================== -->
+    <div id="step-account-select" class="auth-step">
+        <div class="main-content flex-column">
+            <div style="width: 100%; max-width: 600px; background: white; padding: 40px; border-radius: 12px; border: 1px solid #e5e7eb; box-shadow: 0 4px 6px rgba(0,0,0,0.05);">
+                <div class="text-center mb-4">
+                    <h3 class="fw-bold mb-2">Your accounts</h3>
+                    <p class="text-muted small">Use these accounts instead of creating a new one.</p>
+                </div>
+
+                <table class="account-table mb-4">
+                    <tbody>
+                        <tr>
+                            <td class="text-muted d-flex align-items-center gap-2">
+                                <i class="bi bi-envelope"></i> Google@gmail.com
+                            </td>
+                            <td class="text-muted text-end fw-bold" style="font-size: 0.75rem;">Domain</td>
+                        </tr>
+                        <tr>
+                            <td>
+                                <div class="form-check d-flex align-items-center gap-2">
+                                    <input class="form-check-input mt-0" type="radio" name="accSelect" checked>
+                                    <label class="form-check-label fw-bold mb-0">GTR</label>
+                                    <i class="bi bi-star-fill text-warning small"></i>
+                                </div>
+                            </td>
+                            <td class="text-end">
+                                <div class="text-muted" style="font-size: 0.75rem;">www.gtrbd.com</div>
+                                <div class="text-muted" style="font-size: 0.75rem;">324345465</div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <div class="text-center d-flex flex-column align-items-center gap-3">
+                    <button class="btn btn-primary px-4 py-2" style="font-size: 0.85rem;" onclick="alert('Proceeding to dashboard...')">Continue with this user</button>
+                    <a href="#" class="text-dark fw-bold text-decoration-none" style="font-size: 0.85rem;" onclick="goToStep('step-create-email')">Create a new, fresh account</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap JS + custom logic for switching screens -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script>
+        var currentEmail = '';
+        var currentPassword = '';
+        var currentFirstName = '';
+        var currentLastName = '';
+        var currentWebsite = '';
+        var companyData = null;
+
+        function goToStep(stepId) {
+            // Hide all steps
+            document.querySelectorAll('.auth-step').forEach(function(el) {
+                el.classList.remove('active');
+            });
+            // Show target step
+            document.getElementById(stepId).classList.add('active');
+            window.scrollTo(0,0);
+        }
+
+        // Step 1: Verify Email
+        async function verifyEmail() {
+            const emailInput = document.querySelector('#step-create-email input[type="email"]');
+            const email = emailInput.value.trim();
+
+            if (!email || !isValidEmail(email)) {
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Invalid Email Format',
+                    text: 'Please enter a valid email address to continue.',
+                    confirmButtonColor: '#4A65E8'
+                });
+                return;
+            }
+
+            // Show loading
+            Swal.fire({
+                title: 'Sending verification code...',
+                text: 'Please wait',
+                allowOutsideClick: false,
+                didOpen: () => {
+                    Swal.showLoading();
+                }
+            });
+
+            try {
+                const response = await fetch('@Url.Action("SendVerificationCode", "Auth")', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email: email })
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    currentEmail = email;
+                    document.querySelector('#step-verify-email p strong').textContent = email;
+                    
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Verification Code Sent',
+                        text: 'A 7-digit verification code has been sent to your email address. Please check your inbox.',
+                        timer: 3000,
+                        showConfirmButton: false
+                    }).then(() => {
+                        goToStep('step-verify-email');
+                    });
+                } else {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Unable to Send Code',
+                        text: result.message || 'We were unable to send the verification code. Please try again.',
+                        confirmButtonColor: '#4A65E8'
+                    });
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Connection Error',
+                    text: 'Unable to connect to the server. Please check your internet connection and try again.',
+                    confirmButtonColor: '#4A65E8'
+                });
+            }
+        }
+
+        // Step 2: Verify OTP
+        async function verifyOtp() {
+            const otpInputs = document.querySelectorAll('#otp-container input');
+            const otp = Array.from(otpInputs).map(input => input.value).join('');
+
+            if (otp.length !== 7) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Incomplete Verification Code',
+                    text: 'Please enter the complete 7-digit verification code.',
+                    confirmButtonColor: '#4A65E8'
+                });
+                return;
+            }
+
+            // Show loading
+            Swal.fire({
+                title: 'Verifying...',
+                text: 'Please wait',
+                allowOutsideClick: false,
+                didOpen: () => {
+                    Swal.showLoading();
+                }
+            });
+
+            try {
+                const response = await fetch('@Url.Action("VerifyOtp", "Auth")', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email: currentEmail, otp: otp })
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Email Verified Successfully',
+                        text: 'Your email has been verified. Please proceed to create your password.',
+                        timer: 1500,
+                        showConfirmButton: false
+                    }).then(() => {
+                        goToStep('step-create-password');
+                    });
+                } else {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Verification Failed',
+                        text: result.message || 'The verification code you entered is incorrect. Please try again.',
+                        confirmButtonColor: '#4A65E8'
+                    });
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Connection Error',
+                    text: 'Unable to verify the code. Please check your connection and try again.',
+                    confirmButtonColor: '#4A65E8'
+                });
+            }
+        }
+
+        // Step 3: Validate Password
+        async function validateAndProceed() {
+            const password = document.getElementById('pwdInput').value;
+
+            if (!password) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Password Required',
+                    text: 'Please enter a password to secure your account.',
+                    confirmButtonColor: '#4A65E8'
+                });
+                return;
+            }
+
+            try {
+                const response = await fetch('@Url.Action("ValidatePassword", "Auth")', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ password: password })
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    currentPassword = password;
+                    goToStep('step-name');
+                } else {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Password Requirements Not Met',
+                        html: result.errors ? result.errors.join('<br>') : 'Your password does not meet the security requirements. Please try again.',
+                        confirmButtonColor: '#4A65E8'
+                    });
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Connection Error',
+                    text: 'Unable to validate your password. Please check your connection and try again.',
+                    confirmButtonColor: '#4A65E8'
+                });
+            }
+        }
+
+        // Step 4: Save Name and Proceed
+        function saveNameAndProceed() {
+            const firstName = document.getElementById('firstNameInput').value.trim();
+            const lastName = document.getElementById('lastNameInput').value.trim();
+
+            if (!firstName || !lastName) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Name Required',
+                    text: 'Please enter both your first name and last name to continue.',
+                    confirmButtonColor: '#4A65E8'
+                });
+                return;
+            }
+
+            currentFirstName = firstName;
+            currentLastName = lastName;
+            goToStep('step-company-website');
+        }
+
+        // Skip to company details without website
+        function skipToCompanyDetails() {
+            currentWebsite = '';
+            // Set default values for manual entry
+            document.getElementById('industryInput').value = 'B2B';
+            document.getElementById('companySizeInput').value = '1 to 50';
+            document.getElementById('companyNameInput').value = '';
+            companyData = null;
+            goToStep('step-company-details');
+        }
+
+        // Step 5: Get Company Info
+        async function getCompanyInfo() {
+            const website = document.getElementById('websiteInput').value.trim();
+
+            if (!website) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Website Required',
+                    text: 'Please enter your company website or click "I don\'t have a website" to enter details manually.',
+                    confirmButtonColor: '#4A65E8'
+                });
+                return;
+            }
+
+            currentWebsite = website;
+
+            // Show loading
+            Swal.fire({
+                title: 'Fetching company info...',
+                text: 'Please wait',
+                allowOutsideClick: false,
+                didOpen: () => {
+                    Swal.showLoading();
+                }
+            });
+
+            try {
+                const response = await fetch('@Url.Action("GetCompanyInfo", "Auth")', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ website: website })
+                });
+
+                const result = await response.json();
+
+                Swal.close();
+
+                if (result.success) {
+                    if (result.found) {
+                        // Company exists
+                        companyData = result.company;
+                        document.getElementById('industryInput').value = result.company.industry;
+                        document.getElementById('companySizeInput').value = result.company.size;
+                        document.getElementById('companyNameInput').value = result.company.name;
+                    } else {
+                        // Use suggested data
+                        companyData = null;
+                        document.getElementById('industryInput').value = result.suggested.industry;
+                        document.getElementById('companySizeInput').value = result.suggested.size;
+                        document.getElementById('companyNameInput').value = result.suggested.name;
+                    }
+                    goToStep('step-company-details');
+                } else {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Unable to Fetch Company Information',
+                        text: result.message || 'We were unable to retrieve your company information. Please try again.',
+                        confirmButtonColor: '#4A65E8'
+                    });
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Connection Error',
+                    text: 'Unable to connect to the server. Please check your internet connection and try again.',
+                    confirmButtonColor: '#4A65E8'
+                });
+            }
+        }
+
+        // Step 6: Complete Registration
+        async function completeRegistration() {
+            const industry = document.getElementById('industryInput').value;
+            const companySize = document.getElementById('companySizeInput').value;
+            const companyName = document.getElementById('companyNameInput').value;
+
+            if (!companyName) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Company Name Required',
+                    text: 'Please enter your company name to complete registration.',
+                    confirmButtonColor: '#4A65E8'
+                });
+                return;
+            }
+
+            const registrationData = {
+                email: currentEmail,
+                password: currentPassword,
+                firstName: currentFirstName,
+                lastName: currentLastName,
+                website: currentWebsite,
+                companyName: companyName,
+                industry: industry,
+                companySize: companySize,
+                companyAddress: '',
+                createNewCompany: !companyData,
+                existingCompanyId: companyData ? companyData.id : null
+            };
+
+            // Show loading
+            Swal.fire({
+                title: 'Creating your account...',
+                text: 'Please wait',
+                allowOutsideClick: false,
+                didOpen: () => {
+                    Swal.showLoading();
+                }
+            });
+
+            try {
+                const response = await fetch('@Url.Action("CompleteRegistration", "Auth")', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(registrationData)
+                });
+
+                const result = await response.json();
+
+                console.log('Registration result:', result);
+
+                if (result.success) {
+                    if (!result.companyId) {
+                        console.error('No companyId in response:', result);
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'Registration Error',
+                            text: 'An error occurred during registration. Please contact support for assistance.',
+                            confirmButtonColor: '#4A65E8'
+                        });
+                        return;
+                    }
+
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Account Created Successfully',
+                        text: 'Your account has been created. You will now be redirected to the login page.',
+                        timer: 2000,
+                        showConfirmButton: false
+                    }).then(() => {
+                        // Redirect to login page
+                        console.log('Registration complete. Redirecting to login...');
+                        window.location.href = '@Url.Action("Login", "Auth")';
+                    });
+                } else {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Registration Failed',
+                        text: result.message || 'We were unable to create your account. Please try again.',
+                        confirmButtonColor: '#4A65E8'
+                    });
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Connection Error',
+                    text: 'Unable to complete registration. Please check your connection and try again.',
+                    confirmButtonColor: '#4A65E8'
+                });
+            }
+        }
+
+        // Resend OTP
+        async function resendOtp() {
+            if (!currentEmail) {
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Session Error',
+                    text: 'Your session has expired. Please start the registration process again.',
+                    confirmButtonColor: '#4A65E8'
+                });
+                return;
+            }
+
+            // Show loading
+            Swal.fire({
+                title: 'Resending code...',
+                text: 'Please wait',
+                allowOutsideClick: false,
+                didOpen: () => {
+                    Swal.showLoading();
+                }
+            });
+
+            try {
+                const response = await fetch('@Url.Action("SendVerificationCode", "Auth")', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email: currentEmail })
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    // Clear OTP inputs
+                    document.querySelectorAll('#otp-container input').forEach(input => input.value = '');
+                    document.querySelector('#otp-container input:first-child').focus();
+                    
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Verification Code Resent',
+                        text: 'A new verification code has been sent to your email address.',
+                        timer: 2000,
+                        showConfirmButton: false
+                    });
+                } else {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Unable to Resend Code',
+                        text: result.message || 'We were unable to resend the verification code. Please try again.',
+                        confirmButtonColor: '#4A65E8'
+                    });
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Connection Error',
+                    text: 'Unable to resend the code. Please check your connection and try again.',
+                    confirmButtonColor: '#4A65E8'
+                });
+            }
+        }
+
+        // Skip to login
+        function skipToLogin() {
+            window.location.href = '@Url.Action("Login", "Auth")';
+        }
+
+        // Helper function
+        function isValidEmail(email) {
+            return /^[^\s@@]+@@[^\s@@]+\.[^\s@@]+$/.test(email);
+        }
+
+        // Add auto-tab behavior for the OTP fields
+        const otpInputs = document.querySelectorAll('#otp-container input');
+        otpInputs.forEach((input, index) => {
+            input.addEventListener('input', function() {
+                if (this.value.length === 1 && index < otpInputs.length - 1) {
+                    otpInputs[index + 1].focus();
+                }
+            });
+            input.addEventListener('keydown', function(e) {
+                if (e.key === 'Backspace' && this.value.length === 0 && index > 0) {
+                    otpInputs[index - 1].focus();
+                }
+            });
+        });
+
+        // Password validation visual toggle
+        function validateMockPassword() {
+            const val = document.getElementById('pwdInput').value;
+            const items = document.querySelectorAll('#pwdValidation li i');
+            
+            if(val.length > 0) {
+                items[0].className = val.length >= 8 ? 'bi bi-check-circle-fill text-success-custom' : 'bi bi-x-circle-fill text-danger-custom';
+                items[1].className = /[a-z]/.test(val) ? 'bi bi-check-circle-fill text-success-custom' : 'bi bi-x-circle-fill text-danger-custom';
+                items[2].className = /[A-Z]/.test(val) ? 'bi bi-check-circle-fill text-success-custom' : 'bi bi-x-circle-fill text-danger-custom';
+                items[3].className = /[\W\d]/.test(val) ? 'bi bi-check-circle-fill text-success-custom' : 'bi bi-x-circle-fill text-danger-custom';
+            }
+        }
+
+        // Toggle password visibility
+        function togglePasswordVisibility() {
+            const pwdInput = document.getElementById('pwdInput');
+            const pwdIcon = document.getElementById('pwdToggleIcon');
+            
+            if (pwdInput.type === 'password') {
+                pwdInput.type = 'text';
+                pwdIcon.className = 'bi bi-eye-slash';
+            } else {
+                pwdInput.type = 'password';
+                pwdIcon.className = 'bi bi-eye';
+            }
+        }
+    </script>
+</body>
+</html>

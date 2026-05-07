@@ -1,0 +1,382 @@
+@{
+    Layout = null;
+    var mimeType = (ViewBag.MimeType as string) ?? "application/octet-stream";
+    var fileName = (ViewBag.FileName as string) ?? "Unknown File";
+    var shareToken = ViewBag.ShareToken as string;
+    var downloadUrl = Url.Content("~/api/public/shares/" + shareToken + "/download");
+    var inlineUrl = Url.Content("~/api/public/shares/" + shareToken + "/download?inline=true");
+    var sharedBy = (ViewBag.SharedBy as string) ?? "Unknown";
+    var expiresAt = ViewBag.ExpiresAt as DateTime?;
+    
+    // Determine icon based on MIME type
+    string icon = "bi-file-earmark";
+    if (!string.IsNullOrEmpty(mimeType))
+    {
+        if (mimeType.StartsWith("image/")) icon = "bi-file-earmark-image";
+        else if (mimeType == "application/pdf") icon = "bi-file-earmark-pdf";
+        else if (mimeType.StartsWith("video/")) icon = "bi-file-earmark-play";
+        else if (mimeType.StartsWith("audio/")) icon = "bi-file-earmark-music";
+        else if (mimeType.Contains("word")) icon = "bi-file-earmark-word";
+        else if (mimeType.Contains("excel") || mimeType.Contains("sheet")) icon = "bi-file-earmark-excel";
+    }
+}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@fileName - CRM File Viewer</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <style>
+        body {
+            background: #f8f9fa;
+            color: #1f2937;
+            height: 100vh;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            overflow: hidden;
+        }
+
+        .viewer-header {
+            background-color: #ffffff;
+            padding: 20px 32px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #e5e7eb;
+            z-index: 10;
+            box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1);
+        }
+
+        .file-info {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            min-width: 0;
+        }
+
+        .file-icon {
+            font-size: 32px;
+            color: #3b82f6;
+            background: #eff6ff;
+            padding: 12px;
+            border-radius: 12px;
+            border: 1px solid #dbeafe;
+        }
+
+        .file-name {
+            font-weight: 700;
+            font-size: 18px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            color: #111827;
+        }
+
+        .share-meta {
+            font-size: 13px;
+            color: #6b7280;
+            margin-top: 4px;
+        }
+
+        .share-meta i {
+            color: #3b82f6;
+        }
+
+        .viewer-controls {
+            display: flex;
+            gap: 12px;
+        }
+
+        .btn-view {
+            background-color: #ffffff;
+            color: #374151;
+            border: 1px solid #d1d5db;
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            text-decoration: none;
+            transition: all 0.2s;
+        }
+
+        .btn-view:hover {
+            background-color: #f9fafb;
+            color: #111827;
+            border-color: #9ca3af;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+
+        .btn-download {
+            background: #3b82f6;
+            color: white;
+            border: 1px solid #3b82f6;
+        }
+
+        .btn-download:hover {
+            background: #2563eb;
+            color: white;
+            border-color: #2563eb;
+        }
+
+        .viewer-content {
+            flex: 1;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            padding: 32px;
+            background: #f8f9fa;
+        }
+
+        .viewer-container {
+            width: 100%;
+            height: 100%;
+            max-width: 1400px;
+            background-color: #ffffff;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+            border: 1px solid #e5e7eb;
+        }
+
+        img.preview {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+        }
+
+        .video-preview, .audio-preview {
+            width: 80%;
+            max-height: 90%;
+            border-radius: 8px;
+        }
+
+        .pdf-preview {
+            width: 100%;
+            height: 100%;
+            border: none;
+        }
+
+        .unsupported-preview {
+            text-align: center;
+            padding: 60px 40px;
+        }
+
+        .unsupported-icon {
+            font-size: 80px;
+            color: #3b82f6;
+            margin-bottom: 32px;
+            opacity: 0.7;
+        }
+
+        .unsupported-preview h4 {
+            color: #111827;
+            font-weight: 700;
+            font-size: 24px;
+            margin-bottom: 16px;
+        }
+
+        .unsupported-text {
+            color: #6b7280;
+            margin-bottom: 40px;
+            font-size: 16px;
+        }
+
+        .watermark {
+            position: absolute;
+            bottom: 24px;
+            right: 24px;
+            opacity: 0.15;
+            font-size: 11px;
+            pointer-events: none;
+            color: #9ca3af;
+            font-weight: 600;
+        }
+
+        /* Loading Spinner */
+        .spinner-container {
+            position: absolute;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .spinner-loader {
+            width: 56px;
+            height: 56px;
+            border: 6px solid #e5e7eb;
+            border-bottom-color: #3b82f6;
+            border-radius: 50%;
+            display: inline-block;
+            box-sizing: border-box;
+            animation: rotation 1s linear infinite;
+        }
+
+        .spinner-container p {
+            color: #6b7280;
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        @@keyframes rotation {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Responsive Design */
+        @@media (max-width: 768px) {
+            .viewer-header {
+                padding: 16px 20px;
+                flex-direction: column;
+                gap: 16px;
+                align-items: flex-start;
+            }
+
+            .file-info {
+                gap: 12px;
+            }
+
+            .file-icon {
+                font-size: 24px;
+                padding: 10px;
+            }
+
+            .file-name {
+                font-size: 16px;
+            }
+
+            .viewer-controls {
+                width: 100%;
+            }
+
+            .btn-view {
+                flex: 1;
+                justify-content: center;
+            }
+
+            .viewer-content {
+                padding: 16px;
+            }
+
+            .unsupported-preview {
+                padding: 40px 20px;
+            }
+
+            .unsupported-icon {
+                font-size: 60px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header class="viewer-header">
+        <div class="file-info">
+            <div class="file-icon">
+                <i class="bi @icon"></i>
+            </div>
+            <div>
+                <div class="file-name" title="@fileName">@fileName</div>
+                <div class="share-meta">
+                    <i class="bi bi-person-circle"></i> Shared by @sharedBy
+                    @if (expiresAt.HasValue)
+                    {
+                        <text> &bull; <i class="bi bi-clock"></i> Expires @expiresAt.Value.ToString("MMM dd, yyyy")</text>
+                    }
+                </div>
+            </div>
+        </div>
+        <div class="viewer-controls">
+            <a href="@downloadUrl" class="btn-view btn-download">
+                <i class="bi bi-download"></i> Download
+            </a>
+        </div>
+    </header>
+
+    <main class="viewer-content">
+        <div class="viewer-container" id="viewContainer">
+            @if (!string.IsNullOrEmpty(mimeType) && mimeType.StartsWith("image/"))
+            {
+                <img src="@inlineUrl" alt="@fileName" class="preview" id="previewElement" onload="hideLoader()" onerror="hideLoader()">
+            }
+            else if (mimeType == "application/pdf")
+            {
+                <iframe src="@inlineUrl" type="application/pdf" class="pdf-preview" id="previewElement" onload="hideLoader()"></iframe>
+            }
+            else if (!string.IsNullOrEmpty(mimeType) && mimeType.StartsWith("video/"))
+            {
+                <video controls class="video-preview" id="previewElement" onloadeddata="hideLoader()" onerror="hideLoader()">
+                    <source src="@inlineUrl" type="@mimeType">
+                    Your browser does not support the video tag.
+                </video>
+            }
+            else if (!string.IsNullOrEmpty(mimeType) && mimeType.StartsWith("audio/"))
+            {
+                <audio controls class="audio-preview" id="previewElement" onloadeddata="hideLoader()" onerror="hideLoader()">
+                    <source src="@inlineUrl" type="@mimeType">
+                    Your browser does not support the audio tag.
+                </audio>
+            }
+            else if (!string.IsNullOrEmpty(mimeType) && mimeType.StartsWith("text/"))
+            {
+                <iframe src="@inlineUrl" class="pdf-preview" id="previewElement" onload="hideLoader()"></iframe>
+            }
+            else
+            {
+                <div class="unsupported-preview" id="previewElement">
+                    <div class="unsupported-icon">
+                        <i class="bi @icon"></i>
+                    </div>
+                    <h4>Preview Not Available</h4>
+                    <p class="unsupported-text">This file type cannot be previewed online. Please download it to view the content.</p>
+                    <a href="@downloadUrl" class="btn btn-primary btn-lg px-5" style="background: #3b82f6; border: 1px solid #3b82f6; color: white; font-weight: 600; border-radius: 8px; padding: 14px 32px;">
+                        <i class="bi bi-download me-2"></i> Download File
+                    </a>
+                </div>
+            }
+
+            <!-- Loading Spinner (overlay on top) -->
+            <div class="spinner-container" id="loader">
+                <span class="spinner-loader"></span>
+                <p class="text-secondary small">Preparing your file...</p>
+            </div>
+            
+            <div class="watermark">CRM System Secure Viewer</div>
+        </div>
+    </main>
+
+    <script>
+        function hideLoader() {
+            const loader = document.getElementById('loader');
+            if (loader) {
+                loader.style.display = 'none';
+            }
+        }
+
+        // For unsupported file types, hide loader immediately when DOM is ready
+        document.addEventListener('DOMContentLoaded', function() {
+            const preview = document.getElementById('previewElement');
+            if (preview && preview.classList.contains('unsupported-preview')) {
+                hideLoader();
+            }
+        });
+
+        // Failsafe: Always hide loader after 5 seconds maximum
+        setTimeout(hideLoader, 5000);
+    </script>
+</body>
+</html>

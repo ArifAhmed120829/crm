@@ -1,0 +1,422 @@
+@{
+    ViewData["Title"] = "Custom Report";
+}
+
+<link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+<link rel="stylesheet" type="text/css" href="https://cdn.jsdelivr.net/npm/daterangepicker/daterangepicker.css" />
+<link href="https://unpkg.com/tabulator-tables/dist/css/tabulator_bootstrap5.min.css" rel="stylesheet">
+
+<style>
+.report-page { padding: 24px; }
+.filter-card { background:#fff; border:1px solid #e5e7eb; border-radius:10px; padding:20px; margin-bottom:20px; box-shadow:0 1px 3px rgba(0,0,0,.04); }
+.filter-card h6 { font-size:13px; font-weight:700; color:#374151; margin-bottom:14px; text-transform:uppercase; letter-spacing:.4px; }
+.filter-row { display:flex; flex-wrap:wrap; gap:14px; align-items:flex-end; }
+.filter-group { display:flex; flex-direction:column; gap:5px; min-width:150px; flex:1 1 150px; }
+.filter-group label { font-size:11px; font-weight:600; color:#6b7280; text-transform:uppercase; letter-spacing:.3px; }
+.select2-container--default .select2-selection--multiple { border:1px solid #e5e7eb !important; border-radius:6px !important; min-height:36px !important; }
+.select2-container--default .select2-selection--multiple .select2-selection__choice { background:#1e293b !important; color:#fff !important; border:none !important; border-radius:4px !important; font-size:11px !important; padding:2px 8px !important; }
+.select2-container--default .select2-selection--multiple .select2-selection__choice__remove { color:#fff !important; }
+.date-preset-btns { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px; }
+.date-preset-btn { padding:5px 12px; border:1px solid #e5e7eb; border-radius:6px; background:#fff; font-size:12px; color:#374151; cursor:pointer; transition:all .15s; }
+.date-preset-btn:hover,.date-preset-btn.active { background:#1e293b; color:#fff; border-color:#1e293b; }
+.amount-range-wrap { display:flex; align-items:center; gap:8px; }
+.amount-input { border:1px solid #e5e7eb; border-radius:6px; padding:6px 10px; font-size:13px; color:#374151; width:120px; outline:none; }
+.amount-input:focus { border-color:#1e293b; }
+.table-card { background:#fff; border:1px solid #e5e7eb; border-radius:10px; overflow:hidden; box-shadow:0 1px 3px rgba(0,0,0,.04); }
+.table-toolbar { display:flex; justify-content:space-between; align-items:center; padding:14px 16px; border-bottom:1px solid #e5e7eb; flex-wrap:wrap; gap:10px; }
+.table-toolbar h6 { margin:0; font-size:14px; font-weight:600; color:#1e293b; }
+.btn-pdf { background:#1e293b; color:#fff; border:none; border-radius:6px; padding:7px 16px; font-size:13px; font-weight:500; cursor:pointer; display:flex; align-items:center; gap:6px; }
+.btn-pdf:hover { background:#0f172a; }
+.col-manager { display:flex; flex-wrap:wrap; gap:6px; padding:10px 16px; border-bottom:1px solid #e5e7eb; background:#f9fafb; }
+.col-chip { display:inline-flex; align-items:center; gap:6px; background:#fff; border:1px solid #e5e7eb; border-radius:6px; padding:4px 10px; font-size:12px; color:#374151; cursor:grab; user-select:none; }
+.col-chip:active { cursor:grabbing; }
+.col-chip.dragging { opacity:.4; }
+.col-chip.drag-over { border-color:#1e293b; background:#eff6ff; }
+.col-chip i { font-size:11px; color:#9ca3af; }
+.result-count { font-size:12px; color:#6b7280; }
+.apply-btn { background:#1e293b; color:#fff; border:none; border-radius:6px; padding:8px 20px; font-size:13px; font-weight:500; cursor:pointer; }
+.apply-btn:hover { background:#0f172a; }
+.clear-btn { background:#fff; color:#374151; border:1px solid #e5e7eb; border-radius:6px; padding:8px 16px; font-size:13px; cursor:pointer; }
+.clear-btn:hover { background:#f9fafb; }
+#reportTable .tabulator-col { background:#fff !important; }
+#reportTable .tabulator-col-title { font-size:13px !important; font-weight:600 !important; color:#1e293b !important; }
+#reportTable .tabulator-cell { font-size:13px !important; color:#374151 !important; }
+#reportTable .tabulator-row:hover { background:#f8fafc !important; }
+</style>
+
+<div class="report-page">
+    <div class="d-flex align-items-center gap-3 mb-4">
+        <a href="@Url.Action("Index","Settings")" style="color:#6b7280;font-size:13px;text-decoration:none;">
+            <i class="bi bi-arrow-left me-1"></i>Settings
+        </a>
+        <h4 style="margin:0;font-size:18px;font-weight:700;color:#1e293b;">Custom Report</h4>
+    </div>
+
+    <div class="filter-card">
+        <h6><i class="bi bi-funnel me-2"></i>Filters</h6>
+
+        <div class="filter-row mb-3">
+            <div class="filter-group">
+                <label>Company</label>
+                <select id="f_company" multiple="multiple" style="width:100%; display:none;">
+                    @foreach (var c in (IEnumerable<dynamic>)ViewBag.Companies)
+                    {
+                        <option value="@c.CompName">@c.CompName</option>
+                    }
+                </select>
+            </div>
+            <div class="filter-group">
+                <label>Product Category</label>
+                <select id="f_category" multiple="multiple" style="width:100%; display:none;">
+                    @foreach (var cat in (List<string>)ViewBag.Categories)
+                    {
+                        <option value="@cat">@cat</option>
+                    }
+                </select>
+            </div>
+            <div class="filter-group">
+                <label>Product</label>
+                <select id="f_product" multiple="multiple" style="width:100%; display:none;">
+                    @foreach (var p in (IEnumerable<dynamic>)ViewBag.Products)
+                    {
+                        <option value="@p.ProductName" data-category="@p.Category">@p.ProductName</option>
+                    }
+                </select>
+            </div>
+            <div class="filter-group">
+                <label>Zone</label>
+                <select id="f_zone" multiple="multiple" style="width:100%; display:none;"></select>
+            </div>
+            <div class="filter-group">
+                <label>Area</label>
+                <select id="f_area" multiple="multiple" style="width:100%; display:none;" disabled></select>
+            </div>
+        </div>
+
+        <div class="filter-row mb-3">
+            <div class="filter-group">
+                <label>Lead Stage</label>
+                <select id="f_stage" multiple="multiple" style="width:100%; display:none;">
+                    @foreach (var s in (List<string>)ViewBag.Stages)
+                    {
+                        <option value="@s">@s</option>
+                    }
+                </select>
+            </div>
+            <div class="filter-group">
+                <label>Lead Assigned</label>
+                <select id="f_user" multiple="multiple" style="width:100%; display:none;">
+                    @foreach (var u in (IEnumerable<dynamic>)ViewBag.Users)
+                    {
+                        <option value="@u.FullName">@u.FullName</option>
+                    }
+                </select>
+            </div>
+            <div class="filter-group" style="flex:2 1 280px;">
+                <label>Amount Range</label>
+                <div class="amount-range-wrap">
+                    <input type="number" id="amountMin" class="amount-input" placeholder="Min" min="0">
+                    <span style="color:#9ca3af;">—</span>
+                    <input type="number" id="amountMax" class="amount-input" placeholder="Max" min="0">
+                </div>
+            </div>
+        </div>
+
+        <div class="filter-row mb-3">
+            <div class="filter-group" style="flex:3 1 400px;">
+                <label>Date (Lead Created)</label>
+                <div class="date-preset-btns">
+                    <button class="date-preset-btn" data-preset="today">Today</button>
+                    <button class="date-preset-btn" data-preset="yesterday">Yesterday</button>
+                    <button class="date-preset-btn" data-preset="thisweek">This Week</button>
+                    <button class="date-preset-btn" data-preset="thismonth">This Month</button>
+                    <button class="date-preset-btn" data-preset="lastmonth">Last Month</button>
+                    <button class="date-preset-btn" data-preset="thisyear">This Year</button>
+                    <button class="date-preset-btn" data-preset="custom">Custom</button>
+                </div>
+                <div id="customDateWrap" style="display:none;margin-top:6px;">
+                    <input type="text" id="customDateRange" placeholder="Select date range"
+                           style="border:1px solid #e5e7eb;border-radius:6px;padding:7px 12px;font-size:13px;width:260px;outline:none;">
+                </div>
+            </div>
+        </div>
+
+        <div class="d-flex gap-2">
+            <button class="apply-btn" onclick="applyFilters()"><i class="bi bi-search me-1"></i>Apply</button>
+            <button class="clear-btn" onclick="clearFilters()">Clear All</button>
+        </div>
+    </div>
+
+    <div class="table-card">
+        <div class="table-toolbar">
+            <div class="d-flex align-items-center gap-3">
+                <h6>Results</h6>
+                <span class="result-count" id="resultCount">—</span>
+            </div>
+            <button class="btn-pdf" onclick="downloadPDF()">
+                <i class="bi bi-file-earmark-pdf"></i> Download PDF
+            </button>
+        </div>
+        <div class="col-manager" id="colManager">
+            <span style="font-size:11px;color:#9ca3af;align-self:center;margin-right:4px;white-space:nowrap;">Drag to reorder:</span>
+        </div>
+        <div id="reportTable"></div>
+    </div>
+</div>
+
+@section Scripts {
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+<script type="text/javascript" src="https://cdn.jsdelivr.net/momentjs/latest/moment.min.js"></script>
+<script type="text/javascript" src="https://cdn.jsdelivr.net/npm/daterangepicker/daterangepicker.min.js"></script>
+<script src="https://unpkg.com/tabulator-tables/dist/js/tabulator.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.23/jspdf.plugin.autotable.min.js"></script>
+<script>
+var allColumns = [
+    { key:'leadNumber',      label:'Lead #',      width:90 },
+    { key:'companyName',     label:'Company',     minWidth:140 },
+    { key:'productName',     label:'Product',     minWidth:130 },
+    { key:'productCategory', label:'Category',    minWidth:110 },
+    { key:'zone',            label:'Zone',        minWidth:100 },
+    { key:'area',            label:'Area',        minWidth:100 },
+    { key:'leadAssigned',    label:'Assigned',    minWidth:120 },
+    { key:'stage',           label:'Stage',       minWidth:120 },
+    { key:'amount',          label:'Amount',      minWidth:110, hozAlign:'right' },
+    { key:'dateAdded',       label:'Created',     minWidth:100 },
+    { key:'startDate',       label:'Start Date',  minWidth:100 },
+    { key:'endDate',         label:'End Date',    minWidth:100 },
+];
+
+var currentData = [];
+var dateFilter = { start: null, end: null };
+var reportTable = null;
+
+function buildTabulatorColumns() {
+    return allColumns.map(function(c) {
+        var col = {
+            title: c.label,
+            field: c.key,
+            minWidth: c.minWidth || 80,
+            hozAlign: c.hozAlign || 'center',
+            headerHozAlign: 'center',
+            headerFilter: 'input'
+        };
+        if (c.width) col.width = c.width;
+        if (c.key === 'amount') {
+            col.formatter = function(cell) {
+                var v = cell.getValue();
+                return v != null ? Number(v).toLocaleString('en-US', { minimumFractionDigits:2, maximumFractionDigits:2 }) : '';
+            };
+        }
+        return col;
+    });
+}
+
+function initTable(data) {
+    if (reportTable) { reportTable.destroy(); reportTable = null; }
+    reportTable = new Tabulator('#reportTable', {
+        data: data,
+        layout: 'fitColumns',
+        pagination: 'local',
+        paginationSize: 20,
+        paginationSizeSelector: [10, 20, 50, 100, true],
+        movableColumns: true,
+        columns: buildTabulatorColumns(),
+        placeholder: 'No records match the selected filters.',
+        height: '520px',
+    });
+    reportTable.on('columnMoved', function() {
+        var newOrder = reportTable.getColumns().map(function(c) { return c.getField(); });
+        allColumns.sort(function(a, b) { return newOrder.indexOf(a.key) - newOrder.indexOf(b.key); });
+        renderColChips();
+    });
+}
+
+$(document).ready(function() {
+    ['#f_company','#f_category','#f_product','#f_stage','#f_user'].forEach(function(sel) {
+        $(sel).select2({ placeholder: 'All', allowClear: true, width: '100%' });
+    });
+
+    // Category → filter product options
+    $('#f_category').on('change', function() {
+        var cats = $(this).val() || [];
+        $('#f_product option').each(function() {
+            $(this).prop('disabled', cats.length > 0 && !cats.includes($(this).data('category')));
+        });
+        $('#f_product').trigger('change.select2');
+    });
+
+    // Zone — AJAX (same as Lead/Index)
+    $('#f_zone').select2({
+        placeholder: 'All zones', allowClear: true, width: '100%', multiple: true,
+        ajax: {
+            url: '@Url.Action("GetAllZones", "Location")',
+            dataType: 'json', delay: 200, cache: true,
+            processResults: function(data) {
+                return { results: data.map(function(z) { return { id: z.id, text: z.text }; }) };
+            }
+        }
+    });
+
+    // Area — AJAX filtered by selected zone IDs
+    function initAreaSelect(zoneIds) {
+        if ($('#f_area').hasClass('select2-hidden-accessible')) {
+            $('#f_area').select2('destroy');
+        }
+        $('#f_area').empty();
+        if (!zoneIds || zoneIds.length === 0) {
+            $('#f_area').prop('disabled', true).select2({ placeholder: 'Select zone first', allowClear: true, width: '100%', multiple: true });
+            return;
+        }
+        $('#f_area').prop('disabled', false).select2({
+            placeholder: 'All areas', allowClear: true, width: '100%', multiple: true,
+            ajax: {
+                url: '@Url.Action("SearchAreasByZone", "Location")',
+                dataType: 'json', delay: 200, cache: false,
+                data: function(params) { return { zoneId: zoneIds[0], term: params.term || '', page: params.page || 1 }; },
+                processResults: function(data) { return { results: data.results || [], pagination: data.pagination }; }
+            }
+        });
+    }
+
+    initAreaSelect([]);
+
+    $('#f_zone').on('change', function() {
+        var ids = $(this).val() || [];
+        $('#f_area').val(null).trigger('change');
+        initAreaSelect(ids);
+    });
+
+    $('.date-preset-btn').on('click', function() {
+        $('.date-preset-btn').removeClass('active');
+        $(this).addClass('active');
+        var preset = $(this).data('preset');
+        if (preset === 'custom') { $('#customDateWrap').show(); dateFilter = { start:null, end:null }; return; }
+        $('#customDateWrap').hide();
+        var now = moment();
+        var map = {
+            today:     [now.clone().startOf('day'),                        now.clone().endOf('day')],
+            yesterday: [now.clone().subtract(1,'d').startOf('day'),        now.clone().subtract(1,'d').endOf('day')],
+            thisweek:  [now.clone().startOf('isoWeek'),                    now.clone().endOf('isoWeek')],
+            thismonth: [now.clone().startOf('month'),                      now.clone().endOf('month')],
+            lastmonth: [now.clone().subtract(1,'M').startOf('month'),      now.clone().subtract(1,'M').endOf('month')],
+            thisyear:  [now.clone().startOf('year'),                       now.clone().endOf('year')],
+        };
+        if (map[preset]) dateFilter = { start: map[preset][0], end: map[preset][1] };
+    });
+
+    $('#customDateRange').daterangepicker({ autoUpdateInput: false, locale: { cancelLabel:'Clear', format:'DD MMM YYYY' } });
+    $('#customDateRange').on('apply.daterangepicker', function(ev, picker) {
+        $(this).val(picker.startDate.format('DD MMM YYYY') + ' – ' + picker.endDate.format('DD MMM YYYY'));
+        dateFilter = { start: picker.startDate, end: picker.endDate };
+    });
+    $('#customDateRange').on('cancel.daterangepicker', function() { $(this).val(''); dateFilter = { start:null, end:null }; });
+
+    renderColChips();
+    initTable([]);
+});
+
+function renderColChips() {
+    var mgr = document.getElementById('colManager');
+    var label = mgr.querySelector('span');
+    mgr.innerHTML = '';
+    mgr.appendChild(label);
+    allColumns.forEach(function(col, idx) {
+        var chip = document.createElement('div');
+        chip.className = 'col-chip';
+        chip.draggable = true;
+        chip.dataset.idx = idx;
+        chip.innerHTML = '<i class="bi bi-grip-vertical"></i>' + col.label;
+        chip.addEventListener('dragstart', function(e) { e.dataTransfer.setData('text/plain', String(idx)); chip.classList.add('dragging'); });
+        chip.addEventListener('dragend', function() { chip.classList.remove('dragging'); });
+        chip.addEventListener('dragover', function(e) { e.preventDefault(); chip.classList.add('drag-over'); });
+        chip.addEventListener('dragleave', function() { chip.classList.remove('drag-over'); });
+        chip.addEventListener('drop', function(e) {
+            e.preventDefault(); chip.classList.remove('drag-over');
+            var from = parseInt(e.dataTransfer.getData('text/plain')), to = parseInt(chip.dataset.idx);
+            if (from === to) return;
+            allColumns.splice(to, 0, allColumns.splice(from, 1)[0]);
+            renderColChips();
+            if (currentData.length) initTable(currentData);
+        });
+        mgr.appendChild(chip);
+    });
+}
+
+function applyFilters() {
+    var params = new URLSearchParams();
+    var app = function(k, sel) { var v = $(sel).val(); if (v && v.length) params.set(k, v.join(',')); };
+    app('companies',    '#f_company');
+    app('categories',   '#f_category');
+    app('products',     '#f_product');
+    app('stages',       '#f_stage');
+    app('assignedUsers','#f_user');
+
+    // Zone/Area: Select2 AJAX returns IDs — extract text labels for backend name-based filtering
+    var zoneTexts = ($('#f_zone').hasClass('select2-hidden-accessible') ? $('#f_zone').select2('data') : []).map(function(d) { return d.text; });
+    var areaTexts = ($('#f_area').hasClass('select2-hidden-accessible') ? $('#f_area').select2('data') : []).map(function(d) { return d.text; });
+    if (zoneTexts.length) params.set('zones', zoneTexts.join(','));
+    if (areaTexts.length) params.set('areas', areaTexts.join(','));
+
+    var mn = $('#amountMin').val(), mx = $('#amountMax').val();
+    if (mn !== '') params.set('minAmount', mn);
+    if (mx !== '') params.set('maxAmount', mx);
+    if (dateFilter.start) params.set('startDate', dateFilter.start.format('YYYY-MM-DD'));
+    if (dateFilter.end)   params.set('endDate',   dateFilter.end.format('YYYY-MM-DD'));
+
+    document.getElementById('resultCount').textContent = 'Loading...';
+    fetch('@Url.Action("GetLeads","Report")?' + params.toString())
+        .then(function(r) { return r.json(); })
+        .then(function(res) {
+            if (!res.success) { alert('Error: ' + res.message); return; }
+            currentData = res.data;
+            document.getElementById('resultCount').textContent = res.data.length + ' record' + (res.data.length !== 1 ? 's' : '');
+            initTable(currentData);
+        })
+        .catch(function() { alert('Failed to load data'); });
+}
+
+function clearFilters() {
+    ['#f_company','#f_category','#f_product','#f_stage','#f_user'].forEach(function(s) { $(s).val(null).trigger('change'); });
+    $('#f_product option').prop('disabled', false);
+    // Reset zone/area AJAX selects
+    $('#f_zone').val(null).trigger('change');
+    initAreaSelect([]);
+    $('.date-preset-btn').removeClass('active');
+    $('#customDateWrap').hide(); $('#customDateRange').val('');
+    $('#amountMin').val(''); $('#amountMax').val('');
+    dateFilter = { start:null, end:null };
+    currentData = [];
+    document.getElementById('resultCount').textContent = '—';
+    initTable([]);
+}
+
+function downloadPDF() {
+    if (!currentData.length) { alert('No data to export. Apply filters first.'); return; }
+    var cols = reportTable ? reportTable.getColumns().map(function(c) {
+        return allColumns.find(function(a) { return a.key === c.getField(); }) || { key: c.getField(), label: c.getDefinition().title };
+    }) : allColumns;
+    const { jsPDF } = window.jspdf;
+    var doc = new jsPDF({ orientation:'landscape', unit:'pt', format:'a4' });
+    doc.setFontSize(14); doc.setFont('helvetica','bold'); doc.text('Custom Lead Report', 40, 40);
+    doc.setFontSize(9); doc.setFont('helvetica','normal'); doc.text('Generated: ' + moment().format('DD MMM YYYY HH:mm'), 40, 56);
+    doc.autoTable({
+        head: [cols.map(function(c) { return c.label; })],
+        body: currentData.map(function(row) {
+            return cols.map(function(c) {
+                var v = row[c.key] != null ? row[c.key] : '';
+                if (c.key === 'amount') v = Number(v).toLocaleString('en-US', { minimumFractionDigits:2, maximumFractionDigits:2 });
+                return String(v);
+            });
+        }),
+        startY: 68,
+        styles: { fontSize:8, cellPadding:4, textColor:[55,65,81] },
+        headStyles: { fillColor:[30,41,59], textColor:[255,255,255], fontStyle:'bold' },
+        alternateRowStyles: { fillColor:[248,250,252] },
+        margin: { left:40, right:40 }
+    });
+    doc.save('lead-report-' + moment().format('YYYY-MM-DD') + '.pdf');
+}
+</script>
+}

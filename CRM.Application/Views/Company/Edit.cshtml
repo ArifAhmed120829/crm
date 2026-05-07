@@ -1,0 +1,394 @@
+@model CRM.Core.Models.Company
+
+@{
+    ViewData["Title"] = "Edit Company";
+}
+
+<!-- Font Import -->
+<style>
+    @@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap');
+
+    .company-form {
+        font-family: 'Poppins', sans-serif;
+        background-color: #fff;
+        max-width: 100%;
+    }
+
+    /* Section Title - Outside card, no background */
+    .section-title {
+        font-size: 14px;
+        font-weight: 600;
+        color: #333;
+        margin-bottom: 15px;
+        padding-left: 5px;
+    }
+
+    /* Section Card - Simple border, no shadow */
+    .section-card {
+        border: 1px solid #e5e7eb;
+        border-radius: 10px;
+        padding: 25px 30px;
+        margin-bottom: 30px;
+        background: #fff;
+    }
+
+    /* Form Row Layout */
+    .form-row {
+        display: flex;
+        align-items: flex-start;
+        margin-bottom: 20px;
+    }
+
+    /* Labels - Bold, centered vertically */
+    .form-row .form-label {
+        font-size: 13px;
+        font-weight: 600;
+        color: #333;
+        width: 180px;
+        min-width: 180px;
+        margin: 0;
+        padding: 10px 0 0 0;
+    }
+
+    /* Input fields - Full width remaining */
+    .form-row .form-input {
+        flex: 1;
+    }
+
+    .form-control, .form-select {
+        font-size: 13px;
+        border-radius: 8px;
+        border: 1px solid #d1d5db;
+        padding: 10px 15px;
+        color: #374151;
+        width: 100%;
+    }
+
+    .form-control:focus, .form-select:focus {
+        border-color: #6366f1;
+        box-shadow: none;
+        outline: none;
+    }
+
+    /* Custom File Upload Box */
+    .custom-upload-box {
+        background-color: #f9fafb;
+        border: 2px dashed #d1d5db;
+        border-radius: 8px;
+        position: relative;
+        text-align: center;
+        padding: 25px 20px;
+        transition: all 0.2s;
+    }
+
+    .custom-upload-box:hover {
+        background-color: #f3f4f6;
+        border-color: #9ca3af;
+    }
+
+    .custom-upload-box input[type="file"] {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        opacity: 0;
+        cursor: pointer;
+    }
+
+    .upload-icon {
+        font-size: 28px;
+        color: #9ca3af;
+        margin-bottom: 5px;
+        display: block;
+    }
+    
+    .upload-text {
+        font-size: 12px;
+        color: #9ca3af;
+        display: block;
+    }
+
+    .preview-image {
+        max-width: 100%;
+        max-height: 120px;
+        display: none;
+        margin: 0 auto;
+        border-radius: 4px;
+        object-fit: contain;
+        position: relative;
+        z-index: 2;
+    }
+
+    .current-preview {
+        max-height: 80px;
+        margin-bottom: 10px;
+        border-radius: 4px;
+        display: block;
+    }
+
+    /* Button Styling */
+    .btn-cancel {
+        background-color: #171717;
+        border-color: #171717;
+        color: #fff;
+        font-size: 14px;
+        font-weight: 500;
+        padding: 10px 40px;
+        border-radius: 6px;
+    }
+    .btn-cancel:hover {
+        background-color: #333;
+        border-color: #333;
+        color: #fff;
+    }
+    
+    .btn-save {
+        background-color: #fff;
+        border: 1px solid #d1d5db;
+        color: #171717;
+        font-size: 14px;
+        font-weight: 500;
+        padding: 10px 40px;
+        border-radius: 6px;
+    }
+    .btn-save:hover {
+        background-color: #f9fafb;
+        border-color: #171717;
+    }
+
+    .buttons-area {
+        display: flex;
+        justify-content: flex-end;
+        gap: 15px;
+        margin-top: 20px;
+    }
+    
+    .avatar-xl {
+        width: 80px;
+        height: 80px;
+    }
+</style>
+
+<div class="container-xxl flex-grow-1 container-p-y">
+    <form asp-action="Edit" enctype="multipart/form-data" class="company-form">
+        <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+        <input type="hidden" asp-for="Id" />
+        <input type="hidden" asp-for="DateAdded" />
+        <input type="hidden" asp-for="CreatedByUserId" />
+
+        <!-- Section 1: Company Profile -->
+        <h6 class="section-title">Start Your Company Profile :</h6>
+        <div class="section-card">
+            
+            <!-- Company Name -->
+            <div class="form-row">
+                <label asp-for="CompanyName" class="form-label">Company Name:</label>
+                <div class="form-input">
+                    <input asp-for="CompanyName" class="form-control" />
+                    <span asp-validation-for="CompanyName" class="text-danger small"></span>
+                </div>
+            </div>
+
+            <!-- Company Logo -->
+            <div class="form-row">
+                <label class="form-label">Company Logo:</label>
+                <div class="form-input">
+                    @if (!string.IsNullOrEmpty(Model.CompanyLogoPath))
+                    {
+                        <div class="mb-2">
+                             <img src="@Model.CompanyLogoPath" alt="Current Logo" class="current-preview" style="max-height: 100px;" />
+                        </div>
+                    }
+                    <div class="custom-upload-box">
+                        <i class='bx bx-upload upload-icon'></i>
+                        <span class="upload-text">Upload Logo</span>
+                        <img class="preview-image" src="" alt="Preview" />
+                        <input type="file" name="CompanyLogo" class="file-input-preview" />
+                    </div>
+                </div>
+            </div>
+
+            <!-- Short Name -->
+            <div class="form-row">
+                <label asp-for="CompanyShortName" class="form-label">Short Name:</label>
+                <div class="form-input">
+                    <input asp-for="CompanyShortName" class="form-control" />
+                    <span asp-validation-for="CompanyShortName" class="text-danger small"></span>
+                </div>
+            </div>
+
+            <!-- Company Header Image -->
+            <div class="form-row">
+                <label class="form-label">Company Header Image:</label>
+                <div class="form-input">
+                    @if (!string.IsNullOrEmpty(Model.CompanyHeaderLogoPath))
+                    {
+                         <div class="mb-2">
+                            <img src="@Model.CompanyHeaderLogoPath" class="current-preview" alt="Header Preview" />
+                        </div>
+                    }
+                    <div class="custom-upload-box">
+                        <i class='bx bx-upload upload-icon'></i>
+                        <span class="upload-text">Upload Logo</span>
+                        <img class="preview-image" src="" alt="Preview" />
+                        <input type="file" name="CompanyHeaderLogo" class="file-input-preview" />
+                    </div>
+                </div>
+            </div>
+
+            <!-- Company Sign -->
+            <div class="form-row">
+                <label class="form-label">Company Sign:</label>
+                <div class="form-input">
+                    @if (!string.IsNullOrEmpty(Model.CompanySignPath))
+                    {
+                        <div class="mb-2">
+                            <img src="@Model.CompanySignPath" class="current-preview" alt="Sign Preview" />
+                        </div>
+                    }
+                    <div class="custom-upload-box">
+                        <i class='bx bx-upload upload-icon'></i>
+                        <span class="upload-text">Upload Logo</span>
+                        <img class="preview-image" src="" alt="Preview" />
+                        <input type="file" name="CompanySign" class="file-input-preview" />
+                    </div>
+                </div>
+            </div>
+
+            <!-- Business Type -->
+            <div class="form-row">
+                <label asp-for="BusinessType" class="form-label">Business Type:</label>
+                <div class="form-input">
+                    <select asp-for="BusinessType" class="form-select" asp-items="Html.GetEnumSelectList<CRM.Core.Enums.BusinessType>()">
+                        <option value="">Select Business Type</option>
+                    </select>
+                    <span asp-validation-for="BusinessType" class="text-danger small"></span>
+                </div>
+            </div>
+
+            <!-- Address -->
+            <div class="form-row">
+                <label class="form-label">Address:</label>
+                <div class="form-input">
+                    <input asp-for="PrimaryAddress" class="form-control" />
+                    <span asp-validation-for="PrimaryAddress" class="text-danger small"></span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Section 2: Contact Details -->
+        <h6 class="section-title">Contact Details:</h6>
+        <div class="section-card">
+            <div class="form-row">
+                <label asp-for="PrimaryPhone" class="form-label">Phone Number:</label>
+                <div class="form-input">
+                    <input asp-for="PrimaryPhone" class="form-control" />
+                    <span asp-validation-for="PrimaryPhone" class="text-danger small"></span>
+                </div>
+            </div>
+            <div class="form-row">
+                <label asp-for="SecondaryPhone" class="form-label">Phone Number 2:</label>
+                <div class="form-input">
+                    <input asp-for="SecondaryPhone" class="form-control" />
+                    <span asp-validation-for="SecondaryPhone" class="text-danger small"></span>
+                </div>
+            </div>
+            <div class="form-row">
+                <label asp-for="Email" class="form-label">Email Address:</label>
+                <div class="form-input">
+                    <input asp-for="Email" class="form-control" type="email" />
+                </div>
+            </div>
+            <div class="form-row">
+                <label asp-for="ContactPersonName" class="form-label">Contact Person:</label>
+                <div class="form-input">
+                    <input asp-for="ContactPersonName" class="form-control" />
+                </div>
+            </div>
+            <div class="form-row">
+                <label asp-for="ContactPersonDesignation" class="form-label">Contact Designation:</label>
+                <div class="form-input">
+                    <input asp-for="ContactPersonDesignation" class="form-control" />
+                </div>
+            </div>
+            <div class="form-row">
+                <label asp-for="WebsiteUrl" class="form-label">Website:</label>
+                <div class="form-input">
+                    <input asp-for="WebsiteUrl" class="form-control" type="url" />
+                </div>
+            </div>
+        </div>
+
+        <!-- Section 3: Address -->
+        <h6 class="section-title">Address:</h6>
+        <div class="section-card">
+            <div class="form-row">
+                <label class="form-label">Primary Address:</label>
+                <div class="form-input">
+                    <input asp-for="PrimaryAddress" class="form-control" />
+                </div>
+            </div>
+            <div class="form-row">
+                <label asp-for="SecondaryAddress" class="form-label">Secondary Address:</label>
+                <div class="form-input">
+                    <input asp-for="SecondaryAddress" class="form-control" />
+                </div>
+            </div>
+            <div class="form-row">
+                <label asp-for="BaseCompanyId" class="form-label">Base Company:</label>
+                <div class="form-input">
+                    <select asp-for="BaseCompanyId" class="form-select" asp-items="ViewBag.BaseCompanyId">
+                        <option value="">Select Base Company</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-row">
+                <label asp-for="Country" class="form-label">Country:</label>
+                <div class="form-input">
+                    <input asp-for="Country" class="form-control" />
+                </div>
+            </div>
+        </div>
+
+        <!-- Buttons Area -->
+        <div class="buttons-area">
+             <a asp-action="Index" class="btn btn-cancel">Cancel</a>
+             <button type="submit" class="btn btn-save">Save</button>
+        </div>
+    </form>
+</div>
+
+<!-- Icons Dependency -->
+<link href='https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css' rel='stylesheet'>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const fileInputs = document.querySelectorAll('.file-input-preview');
+
+            fileInputs.forEach(input => {
+                input.addEventListener('change', function(e) {
+                    const file = this.files[0];
+                    const container = this.closest('.custom-upload-box');
+                    const previewImg = container.querySelector('.preview-image');
+                    const icon = container.querySelector('.upload-icon');
+                    const text = container.querySelector('.upload-text');
+
+                    if (file) {
+                        const reader = new FileReader();
+                        reader.onload = function(event) {
+                            previewImg.src = event.target.result;
+                            previewImg.style.display = 'block';
+                            if(icon) icon.style.display = 'none';
+                            if(text) text.style.display = 'none';
+                        }
+                        reader.readAsDataURL(file);
+                    }
+                });
+            });
+        });
+    </script>
+}

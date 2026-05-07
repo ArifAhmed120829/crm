@@ -1,0 +1,78 @@
+@model CRM.Core.Models.Zone
+
+<style>
+    .form-label { font-family:'Poppins',sans-serif; font-size:14px; font-weight:500; color:#374151; margin-bottom:8px; }
+    .form-control { font-family:'Poppins',sans-serif; font-size:13px; color:#111827; border:1px solid #d1d5db; border-radius:6px; padding:10px 12px; transition:border-color 0.2s,box-shadow 0.2s; }
+    .form-control:focus { border-color:#6366f1; box-shadow:0 0 0 3px rgba(99,102,241,0.1); outline:none; }
+    .btn-save { background-color:#111827; color:#fff; border:none; padding:10px 24px; border-radius:6px; font-size:14px; font-weight:500; cursor:pointer; width:100%; transition:background-color 0.2s; }
+    .btn-save:hover { background-color:#000; color:#fff; }
+</style>
+
+<form id="zoneForm" action="@Url.Action("SaveZone", "Zone")" method="post" onsubmit="return false">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="Id" value="@Model.Id" />
+    <input type="hidden" name="CompanyId" value="@ViewBag.CompanyId" />
+
+    <div class="mb-4">
+        <label class="form-label">Zone Name <span class="text-danger">*</span></label>
+        <input name="Name" value="@Model.Name" class="form-control" placeholder="Enter zone name" />
+    </div>
+
+    <div class="mb-4">
+        <label class="form-label">Code</label>
+        <input name="Code" value="@Model.Code" class="form-control" placeholder="Enter zone code (optional)" />
+    </div>
+
+    <div id="zoneFormAlert" class="alert alert-danger d-none" style="font-size:13px; padding:10px; margin-bottom:20px;"></div>
+
+    <div class="mt-4">
+        <button type="submit" class="btn-save" id="btnSaveZone">
+            @(Model.Id == Guid.Empty ? "Create Zone" : "Save Changes")
+        </button>
+    </div>
+</form>
+
+<script>
+    (function () {
+        var form = document.getElementById('zoneForm');
+        if (!form) return;
+        form.addEventListener('submit', function (e) {
+            e.preventDefault();
+            var nameVal = form.querySelector('[name="Name"]').value.trim();
+            var alertEl = document.getElementById('zoneFormAlert');
+            if (!nameVal) {
+                alertEl.classList.remove('d-none');
+                alertEl.textContent = 'Zone Name is required.';
+                return;
+            }
+            alertEl.classList.add('d-none');
+            var btn = document.getElementById('btnSaveZone');
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status"></span> Saving...';
+
+            var formData = new FormData(form);
+            fetch(form.action, {
+                method: 'POST',
+                body: new URLSearchParams(formData)
+            })
+            .then(function (r) { return r.json(); })
+            .then(function (res) {
+                if (res.success) {
+                    bootstrap.Offcanvas.getInstance(document.getElementById('zoneOffcanvas')).hide();
+                    toastr.success('Zone saved successfully.');
+                    if (typeof zonesTable !== 'undefined') zonesTable.replaceData();
+                } else {
+                    alertEl.classList.remove('d-none');
+                    alertEl.textContent = res.message || 'Error saving zone.';
+                    btn.disabled = false;
+                    btn.textContent = 'Save';
+                }
+            })
+            .catch(function () {
+                alertEl.classList.remove('d-none');
+                alertEl.textContent = 'Server error occurred.';
+                btn.disabled = false;
+            });
+        });
+    })();
+</script>

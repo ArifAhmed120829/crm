@@ -1,0 +1,1006 @@
+@model CRM.Core.Models.EmailActivity
+@{
+    Layout = null;
+}
+
+<style>
+        :root {
+            --border-color: #e2e8f0;
+            --text-main: #1f2937;
+            --text-muted: #6b7280;
+            --bg-gray: #f3f4f6;
+            --bg-hover: #e5e7eb;
+            --primary: #000000;
+            --primary-hover: #333333;
+            --danger: #ef4444;
+            --radius-lg: 16px;
+            --radius-md: 8px;
+            --shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: #f8f9fa;
+            font-family: 'Inter', sans-serif;
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0;
+            color: var(--text-main);
+        }
+
+        /* Main Container (The "Window") */
+        .activity-container {
+            width: 100%;
+            max-width: 800px;
+            background: #fff;
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            animation: fadeIn 0.3s ease-out;
+            position: relative;
+        }
+
+        @@keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Header */
+        .main-header {
+            padding: 16px 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid transparent; /* Placeholder for alignment */
+        }
+
+        .title-wrapper {
+            border-bottom: 3px solid #000;
+            padding-bottom: 6px;
+        }
+
+        .main-header h1 {
+            font-size: 15px;
+            font-weight: 600;
+            margin: 0;
+            color: #1e293b;
+            letter-spacing: -0.02em;
+        }
+
+        .window-controls {
+            display: flex;
+            gap: 16px;
+            color: var(--text-muted);
+            cursor: pointer;
+            padding-bottom: 6px;
+        }
+
+        .window-controls i {
+            font-size: 18px;
+            transition: color 0.2s;
+        }
+
+        .window-controls i:hover {
+            color: var(--text-main);
+        }
+
+        .window-controls .ph-x:hover {
+            color: var(--danger);
+        }
+
+        /* Compose Body */
+        .compose-area {
+            border-top: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .compose-header {
+            background-color: var(--bg-gray);
+            padding: 10px 24px;
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-muted);
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        /* Input Rows */
+        .input-row {
+            display: flex;
+            align-items: center;
+            padding: 0 24px;
+            border-bottom: 1px solid var(--border-color);
+            min-height: 48px;
+            position: relative;
+        }
+
+        .filter-icon {
+            color: var(--text-muted);
+            margin-right: 12px;
+            font-size: 18px;
+            display: flex;
+            align-items: center;
+        }
+
+        .subject-input {
+            border: none;
+            outline: none;
+            width: 100%;
+            font-size: 15px;
+            font-family: inherit;
+            color: var(--text-main);
+            padding: 12px 0;
+        }
+
+        .subject-input::placeholder {
+            color: #9ca3af;
+        }
+
+        /* Select2 Styling Integration */
+        .select-wrapper {
+            flex-grow: 1;
+            padding: 8px 0;
+        }
+
+        /* Hide the default ugly select border */
+        .select2-container--default .select2-selection--multiple {
+            border: none;
+            background: transparent;
+        }
+        
+        .select2-container--default .select2-selection--multiple .select2-selection__rendered {
+            padding: 0;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px;
+        }
+
+        /* Pill styling for selected items */
+        .select2-container--default .select2-selection--multiple .select2-selection__choice {
+            background-color: #fff;
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            padding: 2px 10px;
+            font-size: 13px;
+            color: var(--text-main);
+            margin: 0;
+            display: flex;
+            align-items: center;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+        }
+
+        .select2-container--default .select2-selection--multiple .select2-selection__choice__remove {
+            color: var(--text-muted);
+            margin-right: 6px;
+            font-weight: bold;
+            font-size: 14px;
+            border: none;
+            padding: 0;
+        }
+        
+        .select2-container--default .select2-selection--multiple .select2-selection__choice__remove:hover {
+            color: var(--danger);
+        }
+
+        .select2-search__field {
+            margin-top: 0 !important;
+            padding-left: 0 !important;
+            height: 24px;
+            min-height: auto;
+        }
+
+        /* Editor Wrapper */
+        .editor-wrapper {
+            position: relative;
+            flex-grow: 1;
+            min-height: 300px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        #editor-container {
+            flex-grow: 1;
+            font-size: 15px;
+            line-height: 1.5;
+        }
+
+        /* Quill Overrides */
+        .ql-container.ql-snow {
+            border: none;
+            font-family: inherit;
+        }
+        
+        .ql-editor {
+            padding: 20px 24px;
+            min-height: 250px;
+        }
+        
+        .ql-editor.ql-blank::before {
+            color: #d1d5db;
+            font-style: normal;
+            left: 24px;
+        }
+
+        /* Floating Custom Toolbar */
+        #custom-toolbar {
+            position: absolute;
+            bottom: 70px; 
+            left: 24px;
+            right: 24px;
+            background: #fff;
+            border-radius: 8px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+            border: 1px solid var(--border-color);
+            padding: 6px 12px;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            transition: opacity 0.2s ease, transform 0.2s ease, visibility 0.2s;
+            opacity: 0;
+            visibility: hidden;
+            transform: translateY(10px);
+            z-index: 10;
+        }
+
+        #custom-toolbar.show {
+            opacity: 1;
+            visibility: visible;
+            transform: translateY(0);
+        }
+
+        #custom-toolbar select {
+            border: none;
+            outline: none;
+            font-family: inherit;
+            font-size: 13px;
+            color: var(--text-muted);
+            background: transparent;
+            cursor: pointer;
+            padding-right: 15px;
+            appearance: none;
+        }
+
+        .toolbar-divider {
+            width: 1px;
+            height: 20px;
+            background-color: var(--border-color);
+            margin: 0 6px;
+        }
+
+        #custom-toolbar button {
+            background: none;
+            border: none;
+            padding: 6px;
+            cursor: pointer;
+            color: var(--text-muted);
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+        }
+
+        #custom-toolbar button:hover {
+            background-color: var(--bg-gray);
+            color: var(--text-main);
+        }
+
+        #custom-toolbar button.ql-active {
+            background-color: var(--bg-hover);
+            color: var(--primary);
+        }
+        
+        #custom-toolbar i {
+            font-size: 18px;
+        }
+
+        /* Bottom Action Bar */
+        .bottom-actions {
+            padding: 12px 24px 16px 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background-color: #fff;
+            z-index: 20; /* Ensure it's above toolbar */
+        }
+
+        .left-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-share {
+            background-color: var(--primary);
+            color: #fff;
+            border: none;
+            padding: 8px 24px;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            font-family: inherit;
+            transition: background 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .btn-share:hover {
+            background-color: var(--primary-hover);
+        }
+        
+        .btn-share:disabled {
+            background-color: #9ca3af;
+            cursor: not-allowed;
+        }
+
+        .action-icon-btn {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            cursor: pointer;
+            padding: 8px;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background-color 0.2s, color 0.2s;
+        }
+
+        .action-icon-btn i {
+            font-size: 20px;
+        }
+
+        .action-icon-btn:hover {
+            background-color: var(--bg-gray);
+            color: var(--text-main);
+        }
+
+        .action-icon-btn.active-format {
+            background-color: #e5e7eb; 
+            color: var(--text-main);
+        }
+
+        /* Toast Notification */
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: #111827;
+            color: #fff;
+            padding: 12px 24px;
+            border-radius: 8px;
+            box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 14px;
+            font-weight: 500;
+            z-index: 9999;
+            opacity: 0;
+            transform: translateY(100%);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            visibility: hidden;
+        }
+        
+        .toast.visible {
+            opacity: 1;
+            visibility: visible;
+            transform: translateY(0);
+        }
+
+        .toast i {
+            color: #4ade80;
+            font-size: 18px;
+        }
+
+        /* Responsive */
+        @@media (max-width: 600px) {
+            .activity-container {
+                height: 100%;
+                border-radius: 0;
+                max-width: 100%;
+            }
+            .bottom-actions {
+                padding: 12px 16px;
+            }
+            #custom-toolbar {
+                overflow-x: auto;
+                justify-content: flex-start;
+            }
+        }
+</style>
+
+    <div class="activity-container">
+        <!-- Header -->
+        <div class="main-header">
+            <div class="title-wrapper">
+                <h1>Activity</h1>
+            </div>
+            <div class="window-controls">
+                @if (Model != null && Model.Id != Guid.Empty)
+                {
+                    @* Email Read/Unread Status Indicator *@
+                    if (Model.OpenedAt.HasValue)
+                    {
+                        <div style="display: flex; align-items: center; gap: 6px; padding: 4px 12px; background: #dcfce7; border: 1px solid #86efac; border-radius: 6px; font-size: 12px; color: #166534; font-weight: 500;">
+                            <i class="ph ph-envelope-open" style="font-size: 14px;"></i>
+                            <span>Read @Model.OpenCount time@(Model.OpenCount != 1 ? "s" : "")</span>
+                            <span style="color: #16a34a; font-size: 11px; margin-left: 4px;">@Model.OpenedAt.Value.ToString("MMM dd, h:mm tt")</span>
+                        </div>
+                    }
+                    else if (Model.DeliveredAt.HasValue)
+                    {
+                        <div style="display: flex; align-items: center; gap: 6px; padding: 4px 12px; background: #fef3c7; border: 1px solid #fde047; border-radius: 6px; font-size: 12px; color: #854d0e; font-weight: 500;">
+                            <i class="ph ph-envelope" style="font-size: 14px;"></i>
+                            <span>Delivered, Not Read</span>
+                            <span style="color: #ca8a04; font-size: 11px; margin-left: 4px;">@Model.DeliveredAt.Value.ToString("MMM dd, h:mm tt")</span>
+                        </div>
+                    }
+                    else if (!string.IsNullOrEmpty(Model.MailCraftCampaignId))
+                    {
+                        <div style="display: flex; align-items: center; gap: 6px; padding: 4px 12px; background: #e0e7ff; border: 1px solid #a5b4fc; border-radius: 6px; font-size: 12px; color: #3730a3; font-weight: 500;">
+                            <i class="ph ph-paper-plane-tilt" style="font-size: 14px;"></i>
+                            <span>Sent</span>
+                        </div>
+                    }
+                }
+                <i class="ph ph-clock-counter-clockwise" onclick="showActivityHistory('@Model.Id', 'Email')" title="View Edit History" style="cursor: pointer;"></i>
+                <i class="ph ph-minus" title="Minimize"></i>
+                <i class="ph ph-x" id="closeBtn" title="Close"></i>
+            </div>
+        </div>
+
+        <!-- Form -->
+        <form id="emailForm">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="Id" id="activityId" value="@(Model?.Id != Guid.Empty ? Model.Id : "")" />
+            <div class="compose-area">
+                <div class="compose-header" style="display: flex; justify-content: space-between; align-items: center;">
+                    <span>New Announcement</span>
+                    @if (!string.IsNullOrEmpty(ViewBag.StageName as string))
+                    {
+                        <span style="font-size: 11px; color: #475569; background: #e2e8f0; padding: 2px 8px; border-radius: 12px; border: 1px solid #cbd5e1; text-transform: none; letter-spacing: normal;">Stage: @ViewBag.StageName</span>
+                    }
+                </div>
+
+                @* Email Tracking Details - Show when viewing existing email *@
+                @if (Model != null && Model.Id != Guid.Empty && !string.IsNullOrEmpty(Model.MailCraftCampaignId))
+                {
+                    <div style="margin: 12px 0; padding: 12px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px;">
+                        <div style="font-size: 12px; font-weight: 600; color: #475569; margin-bottom: 8px; display: flex; align-items: center; gap: 6px;">
+                            <i class="ph ph-chart-line" style="font-size: 14px;"></i>
+                            Email Tracking
+                        </div>
+                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px;">
+                            @* Delivered Status *@
+                            @if (Model.DeliveredAt.HasValue)
+                            {
+                                <div style="display: flex; align-items: center; gap: 6px; font-size: 11px; color: #059669;">
+                                    <i class="ph-fill ph-check-circle" style="font-size: 14px;"></i>
+                                    <div>
+                                        <div style="font-weight: 500;">Delivered</div>
+                                        <div style="color: #6b7280;">@Model.DeliveredAt.Value.ToString("MMM dd, h:mm tt")</div>
+                                    </div>
+                                </div>
+                            }
+                            else
+                            {
+                                <div style="display: flex; align-items: center; gap: 6px; font-size: 11px; color: #6b7280;">
+                                    <i class="ph ph-circle-dashed" style="font-size: 14px;"></i>
+                                    <div>
+                                        <div style="font-weight: 500;">Pending Delivery</div>
+                                    </div>
+                                </div>
+                            }
+
+                            @* Opened Status *@
+                            @if (Model.OpenedAt.HasValue)
+                            {
+                                <div style="display: flex; align-items: center; gap: 6px; font-size: 11px; color: #059669;">
+                                    <i class="ph-fill ph-envelope-open" style="font-size: 14px;"></i>
+                                    <div>
+                                        <div style="font-weight: 500;">Opened @Model.OpenCount time@(Model.OpenCount != 1 ? "s" : "")</div>
+                                        <div style="color: #6b7280;">@Model.OpenedAt.Value.ToString("MMM dd, h:mm tt")</div>
+                                    </div>
+                                </div>
+                            }
+                            else
+                            {
+                                <div style="display: flex; align-items: center; gap: 6px; font-size: 11px; color: #6b7280;">
+                                    <i class="ph ph-envelope" style="font-size: 14px;"></i>
+                                    <div>
+                                        <div style="font-weight: 500;">Not Opened Yet</div>
+                                    </div>
+                                </div>
+                            }
+
+                            @* Clicked Status *@
+                            @if (Model.ClickedAt.HasValue)
+                            {
+                                <div style="display: flex; align-items: center; gap: 6px; font-size: 11px; color: #059669;">
+                                    <i class="ph-fill ph-cursor-click" style="font-size: 14px;"></i>
+                                    <div>
+                                        <div style="font-weight: 500;">Clicked @Model.ClickCount time@(Model.ClickCount != 1 ? "s" : "")</div>
+                                        <div style="color: #6b7280;">@Model.ClickedAt.Value.ToString("MMM dd, h:mm tt")</div>
+                                    </div>
+                                </div>
+                            }
+                            else
+                            {
+                                <div style="display: flex; align-items: center; gap: 6px; font-size: 11px; color: #6b7280;">
+                                    <i class="ph ph-cursor-click" style="font-size: 14px;"></i>
+                                    <div>
+                                        <div style="font-weight: 500;">No Clicks</div>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                }
+
+                <!-- To (Select2 - single; internal + client contacts) -->
+                <div class="input-row">
+                    <div class="filter-icon">
+                        <i class="ph ph-funnel"></i>
+                    </div>
+                    <div class="select-wrapper">
+                        <select id="toSelect" class="form-control" style="width: 100%;"></select>
+                    </div>
+                </div>
+
+                <!-- CC (Select2 - multi; internal only; default=current user) -->
+                <div class="input-row">
+                    <div class="filter-icon">
+                        <i class="ph ph-at"></i>
+                    </div>
+                    <div class="select-wrapper">
+                        <select id="ccSelect" class="form-control" multiple="multiple" style="width: 100%;"></select>
+                    </div>
+                </div>
+
+
+
+                <!-- Subject -->
+                <div class="input-row">
+                    <input type="text" id="emailSubject" class="subject-input" placeholder="Subject" autocomplete="off" />
+                </div>
+
+                <!-- Editor -->
+                <div class="editor-wrapper">
+                    <div id="editor-container"></div>
+
+                    <!-- Floating Toolbar -->
+                    <div id="custom-toolbar">
+                        <select class="ql-font" title="Font">
+                            <option selected value="sans-serif">Sans Serif</option>
+                            <option value="serif">Serif</option>
+                            <option value="monospace">Monospace</option>
+                        </select>
+                        <i class="ph ph-caret-down" style="font-size: 10px; margin-left: -22px; pointer-events:none; color: var(--text-muted);"></i>
+                        
+                        <div class="toolbar-divider"></div>
+                        
+                        <button class="ql-bold" title="Bold"><i class="ph ph-text-b"></i></button>
+                        <button class="ql-italic" title="Italic"><i class="ph ph-text-italic"></i></button>
+                        <button class="ql-underline" title="Underline"><i class="ph ph-text-underline"></i></button>
+                        
+                        <div class="toolbar-divider"></div>
+                        
+                        <button class="ql-align" value="" title="Align Left"><i class="ph ph-text-align-left"></i></button>
+                        <button class="ql-align" value="center" title="Align Center"><i class="ph ph-text-align-center"></i></button>
+                        <button class="ql-align" value="right" title="Align Right"><i class="ph ph-text-align-right"></i></button>
+                        
+                        <div class="toolbar-divider"></div>
+                        
+                        <button class="ql-list" value="ordered" title="Numbered List"><i class="ph ph-list-numbers"></i></button>
+                        <button class="ql-list" value="bullet" title="Bullet List"><i class="ph ph-list-bullets"></i></button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Footer Actions -->
+            <div class="bottom-actions">
+                <div class="left-actions">
+                    <button type="button" class="btn-share" id="sendBtn">
+                        <span>Share</span>
+                        <i class="ph ph-paper-plane-right"></i>
+                    </button>
+                    
+                    <button type="button" class="action-icon-btn active-format" id="toggleFormatBtn" title="Formatting options">
+                        <i class="ph ph-text-a-underline"></i>
+                    </button>
+                    
+                    <button type="button" class="action-icon-btn" title="Attach files"><i class="ph ph-paperclip"></i></button>
+                    <button type="button" class="action-icon-btn" title="Insert emoji"><i class="ph ph-smiley"></i></button>
+                    <button type="button" class="action-icon-btn" title="Drive"><i class="ph ph-google-drive-logo"></i></button>
+                    <button type="button" class="action-icon-btn" title="Insert image"><i class="ph ph-image"></i></button>
+                    <button type="button" class="action-icon-btn" title="Signature"><i class="ph ph-pen-nib"></i></button>
+                    <button type="button" class="action-icon-btn" title="More"><i class="ph ph-dots-three-vertical"></i></button>
+                </div>
+                <div>
+                    <button type="button" class="action-icon-btn" id="discardBtn" title="Discard draft"><i class="ph ph-trash"></i></button>
+                </div>
+            </div>
+        </form>
+        
+        <!-- Toast Notification -->
+        <div id="toast" class="toast">
+            <i class="ph-fill ph-check-circle"></i>
+            <span id="toastMessage">Action Successful</span>
+        </div>
+    </div>
+
+    <script>
+        function initEmailActivityComposer() {
+            
+            // --- 1. Initialize Quill Editor ---
+            // Register custom fonts
+            var Font = Quill.import('formats/font');
+            Font.whitelist = ['sans-serif', 'serif', 'monospace'];
+            Quill.register(Font, true);
+
+            var quill = new Quill('#editor-container', {
+                modules: {
+                    toolbar: '#custom-toolbar' // Link to our custom toolbar HTML
+                },
+                placeholder: "Type your announcement here...",
+                theme: 'snow'
+            });
+
+            // --- 2. Toolbar Toggle Logic ---
+            const formatBtn = document.getElementById('toggleFormatBtn');
+            const customToolbar = document.getElementById('custom-toolbar');
+
+            // Set initial state to visible (based on user image preference)
+            customToolbar.classList.add('show');
+
+            formatBtn.addEventListener('click', function() {
+                customToolbar.classList.toggle('show');
+                this.classList.toggle('active-format');
+            });
+
+            // --- 3. Initialize To + CC Select2 (internal + client) ---
+            var companyId = '@(ViewBag.CompanyId?.ToString())';
+            var leadId = '@(ViewBag.LeadId?.ToString())';
+            var currentUserId = '@(ViewBag.CurrentUserId?.ToString())';
+            var saveEmailUrl = '@Url.Action("SaveEmail","Lead")';
+            
+            console.log('Email Activity Init - companyId:', companyId);
+            console.log('Email Activity Init - leadId:', leadId);
+            console.log('Email Activity Init - currentUserId:', currentUserId);
+            console.log('Email Activity Init - toSelect exists:', $('#toSelect').length > 0);
+            console.log('Email Activity Init - ccSelect exists:', $('#ccSelect').length > 0);
+
+            $('#toSelect').select2({
+                placeholder: "To (internal employee or client contact)",
+                allowClear: true,
+                width: '100%',
+                dropdownParent: $('.activity-container')
+            });
+
+            $('#ccSelect').select2({
+                placeholder: "CC (internal employees)",
+                allowClear: true,
+                width: '100%',
+                dropdownParent: $('.activity-container')
+            });
+
+            function isGuid(val) {
+                return typeof val === 'string' && /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/.test(val);
+            }
+
+            function addInternalEmployeesToToAndCc(users) {
+                if (!users || !users.length) return;
+
+                // Ensure optgroups exist
+                var toEl = document.getElementById('toSelect');
+                if (!toEl) return;
+                var internalGroup = toEl.querySelector('optgroup[label="Internal employees"]');
+                if (!internalGroup) {
+                    internalGroup = document.createElement('optgroup');
+                    internalGroup.label = 'Internal employees';
+                    toEl.appendChild(internalGroup);
+                }
+
+                users.forEach(function(u) {
+                    var id = u.id || u.Id;
+                    var fullName = u.fullName || u.FullName;
+                    var email = u.email || u.Email;
+                    if (!id || !isGuid(String(id))) return;
+
+                    // To: internal
+                    var toLabel = fullName + (email ? (' (' + email + ')') : '');
+                    var toOpt = new Option(toLabel, String(id), false, false);
+                    toOpt.setAttribute('data-kind', 'internal');
+                    toOpt.setAttribute('data-email', email || '');
+                    toOpt.setAttribute('data-fullname', fullName || '');
+                    internalGroup.appendChild(toOpt);
+
+                    // CC: internal
+                    var ccLabel = fullName + (email ? (' (' + email + ')') : '');
+                    var ccOpt = new Option(ccLabel, String(id), false, false);
+                    ccOpt.setAttribute('data-kind', 'internal');
+                    ccOpt.setAttribute('data-email', email || '');
+                    ccOpt.setAttribute('data-fullname', fullName || '');
+                    document.getElementById('ccSelect')?.appendChild(ccOpt);
+                });
+
+                $('#toSelect').trigger('change');
+                $('#ccSelect').trigger('change');
+
+                // Default CC current user (if present)
+                if (currentUserId && isGuid(currentUserId)) {
+                    var ccVals = $('#ccSelect').val() || [];
+                    if (ccVals.indexOf(currentUserId) === -1) {
+                        ccVals.push(currentUserId);
+                        $('#ccSelect').val(ccVals).trigger('change');
+                    }
+                }
+            }
+
+            function addClientContactsToTo(contactPersons) {
+                if (!contactPersons || !contactPersons.length) return;
+                var toEl = document.getElementById('toSelect');
+                if (!toEl) return;
+                var clientGroup = toEl.querySelector('optgroup[label="Client contacts"]');
+                if (!clientGroup) {
+                    clientGroup = document.createElement('optgroup');
+                    clientGroup.label = 'Client contacts';
+                    toEl.appendChild(clientGroup);
+                }
+
+                contactPersons.forEach(function(cp) {
+                    var id = cp.id || cp.Id;
+                    if (!id) return;
+                    var name = cp.name || cp.Name;
+                    var designation = cp.designation || cp.Designation;
+                    var email = cp.email || cp.Email;
+                    var label = name
+                        + (designation ? (' - ' + designation) : '')
+                        + (email ? (' (' + email + ')') : '');
+                    var value = 'contact:' + String(id);
+                    var opt = new Option(label, value, false, false);
+                    opt.setAttribute('data-kind', 'contact');
+                    opt.setAttribute('data-email', email || '');
+                    opt.setAttribute('data-fullname', name || '');
+                    clientGroup.appendChild(opt);
+                });
+
+                $('#toSelect').trigger('change');
+            }
+
+            function loadInternalEmployees() {
+                if (!companyId) {
+                    console.warn('companyId is empty or not provided');
+                    showToast('No company selected. Cannot load employees.', true);
+                    return;
+                }
+
+                var ajaxUrl = '@Url.Action("GetCompanyEmployees","Lead")?companyId=' + encodeURIComponent(companyId);
+                $.ajax({
+                    url: ajaxUrl,
+                    type: 'GET',
+                    dataType: 'json',
+                    success: function(res) {
+                        if (res.success && res.users && res.users.length > 0) {
+                            addInternalEmployeesToToAndCc(res.users);
+                        } else if (!res.success) {
+                            showToast('Failed to load employees: ' + (res.message || 'Unknown error'), true);
+                        }
+                    },
+                    error: function() {
+                        showToast('Error loading employees. Please try again.', true);
+                    }
+                });
+            }
+
+            function loadClientContacts() {
+                if (!leadId) return;
+                var ajaxUrl = '@Url.Action("GetLeadContactPersons","Lead")?leadId=' + encodeURIComponent(leadId);
+                $.ajax({
+                    url: ajaxUrl,
+                    type: 'GET',
+                    dataType: 'json',
+                    success: function(res) {
+                        if (res.success && res.contactPersons && res.contactPersons.length > 0) {
+                            addClientContactsToTo(res.contactPersons);
+                        }
+                    },
+                    error: function() { /* silent */ }
+                });
+            }
+
+            loadInternalEmployees();
+            loadClientContacts();
+
+            // --- 4. Interaction Logic ---
+
+            // Helper: Show Toast
+            function showToast(message, isError = false) {
+                const toast = $('#toast');
+                const msg = $('#toastMessage');
+                const icon = toast.find('i');
+
+                msg.text(message);
+                
+                if(isError) {
+                    icon.removeClass('ph-check-circle').addClass('ph-warning-circle').css('color', '#ef4444');
+                } else {
+                    icon.removeClass('ph-warning-circle').addClass('ph-check-circle').css('color', '#4ade80');
+                }
+
+                toast.addClass('visible');
+                setTimeout(() => {
+                    toast.removeClass('visible');
+                }, 3000);
+            }
+
+            // Handle "Share" / Send
+            $('#sendBtn').on('click', function() {
+                console.log("Send button clicked!");
+                const btn = $(this);
+                const form = btn.closest('form');
+                const originalContent = btn.html();
+                const toVal = form.find('#toSelect').val();
+                const ccVals = form.find('#ccSelect').val() || [];
+                const subject = form.find('#emailSubject').val();
+                const body = quill.root.innerHTML;
+
+                // Debugging alert to show the user exactly what is happening
+                // alert('Send button clicked!\nTo: ' + toVal + '\nSubject: ' + subject);
+
+                // Validation
+                if (!toVal) {
+                    showToast("Please select a To recipient.", true);
+                    return;
+                }
+                if (!subject || !subject.trim()) {
+                    showToast("Please enter a subject.", true);
+                    return;
+                }
+
+                btn.prop('disabled', true).html('<i class="ph ph-spinner ph-spin"></i> Sending...');
+
+                // Build form data for POST
+                var payload = new FormData();
+                function addField(name, value) { payload.append(name, value); }
+
+                // CSRF token
+                var token = $('input[name="__RequestVerificationToken"]').val() || '';
+                addField('__RequestVerificationToken', token);
+                
+                // ADD ID for updates
+                var activityIdVal = form.find('#activityId').val() || '';
+                if (activityIdVal) {
+                    addField('Id', activityIdVal);
+                }
+
+                addField('LeadId', leadId);
+                addField('Subject', subject);
+                addField('BodyHtml', body);
+
+                // To — resolve real email address from data-email attribute
+                const toOption = form.find('#toSelect option:selected');
+                const toEmail = toOption.attr('data-email') || '';
+                const toFullName = toOption.attr('data-fullname') || '';
+                // If it's a contact: value, strip prefix; use email attr
+                const toRecipient = toFullName && toEmail ? (toFullName + ' <' + toEmail + '>') : (toEmail || String(toVal));
+                addField('Recipients', toRecipient);
+
+                // CC — resolve real email addresses
+                const ccRecipients = [];
+                if (ccVals && ccVals.length) {
+                    ccVals.forEach(function(val) {
+                        const opt = form.find('#ccSelect option[value="' + val + '"]');
+                        const em = opt.attr('data-email') || '';
+                        const nm = opt.attr('data-fullname') || '';
+                        if (em) ccRecipients.push(nm ? (nm + ' <' + em + '>') : em);
+                    });
+                }
+                addField('CcRecipients', ccRecipients.join(', '));
+
+                // Participants (Guid only): all CC internal + To if To is internal
+                var participantGuids = [];
+                if (isGuid(String(toVal))) participantGuids.push(String(toVal));
+                if (ccVals && ccVals.length) {
+                    ccVals.forEach(function(v) {
+                        if (isGuid(String(v))) participantGuids.push(String(v));
+                    });
+                }
+                participantGuids = Array.from(new Set(participantGuids));
+                participantGuids.forEach(function(g) { addField('participantIds', g); });
+
+                // Always use fetch so we always get a JSON response back
+                fetch(saveEmailUrl, {
+                    method: 'POST',
+                    headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                    body: payload
+                })
+                .then(function(r) {
+                    if (!r.ok) throw new Error('HTTP ' + r.status);
+                    return r.json();
+                })
+                .then(function(json) {
+                    if (json && json.success) {
+                        // Close Bootstrap modal if we're inside one
+                        var activityModalEl = document.getElementById('activityModal');
+                        if (activityModalEl) {
+                            try {
+                                var bsModal = bootstrap.Modal.getInstance(activityModalEl);
+                                if (bsModal) bsModal.hide();
+                            } catch (e) { /* ignore */ }
+                        }
+
+                        if (window.Swal && Swal.fire) {
+                            Swal.fire({ title: 'Email sent!', icon: 'success', timer: 1500, showConfirmButton: false });
+                        } else {
+                            showToast('Email sent!');
+                        }
+
+                        // Reload to show the new activity in the timeline
+                        setTimeout(function() { location.reload(); }, 1600);
+                    } else {
+                        var msg = (json && json.message) ? json.message : 'Failed to send email.';
+                        showToast(msg, true);
+                        btn.prop('disabled', false).html(originalContent);
+                    }
+                })
+                .catch(function(err) {
+                    console.error('SaveEmail fetch error:', err);
+                    showToast('Network error – please try again.', true);
+                    btn.prop('disabled', false).html(originalContent);
+                });
+            });
+
+            // Handle "Discard"
+            $('#discardBtn').on('click', function() {
+                if(confirm("Are you sure you want to discard this draft?")) {
+                    resetForm();
+                    showToast("Draft discarded.");
+                }
+            });
+
+            // Handle "Close" (X button)
+            $('#closeBtn').on('click', function() {
+                // In a real app this might close a modal window
+                if(confirm("Close this window? Unsaved changes may be lost.")) {
+                    $('.activity-container').fadeOut(200, function(){
+                        // Reset for demo purposes so it can be reopened (reload in this case)
+                        location.reload(); 
+                    });
+                }
+            });
+
+            function resetForm() {
+                $('#toSelect').val(null).trigger('change');
+                $('#ccSelect').val(null).trigger('change');
+                $('#emailSubject').val('');
+                quill.setText('');
+            }
+
+            // Add hover effect logic for other buttons (demo purpose)
+            $('.action-icon-btn:not(#toggleFormatBtn):not(#discardBtn)').on('click', function() {
+                const title = $(this).attr('title');
+                showToast(title + " clicked (Demo)");
+            });
+        }
+
+        // Works both for full page load and when injected into Pipeline modal.
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', initEmailActivityComposer);
+        } else {
+            initEmailActivityComposer();
+        }
+    </script>

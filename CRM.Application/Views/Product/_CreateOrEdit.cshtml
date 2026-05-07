@@ -1,0 +1,171 @@
+@model CRM.Core.Models.Product
+
+<!-- Using AJAX form submission to keep offcanvas open on error -->
+<form id="productForm" asp-action="@(Model.Id == Guid.Empty ? "Create" : "Edit")" 
+      asp-route-id="@(Model.Id != Guid.Empty ? Model.Id : null)" 
+      method="post">
+    <input type="hidden" asp-for="Id" />
+    <input type="hidden" asp-for="CompanyId" />
+
+    <div class="row">
+        <div class="col-md-12">
+            <div id="validationErrors" class="alert alert-danger" role="alert" style="display:none;"></div>
+            
+            <div class="mb-3">
+                <label asp-for="ProductName" class="form-label">Product Name :</label>
+                <input asp-for="ProductName" class="form-control" placeholder="Add Product Name" />
+                <span asp-validation-for="ProductName" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="ProductCode" class="form-label">Product Code :</label>
+                <input asp-for="ProductCode" class="form-control" placeholder="Add Product Code" />
+                <span asp-validation-for="ProductCode" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Description" class="form-label">Description:</label>
+                <textarea asp-for="Description" class="form-control" rows="4" placeholder="Description"></textarea>
+                <span asp-validation-for="Description" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Category" class="form-label">Product Category :</label>
+                <select asp-for="Category" class="form-control" asp-items="Html.GetEnumSelectList<CRM.Core.Models.ProductCategory>()">
+                    <option value="">Select Category</option>
+                </select>
+                <span asp-validation-for="Category" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Price" class="form-label">Price :</label>
+                <input asp-for="Price" class="form-control" placeholder="Enter product price" type="number" step="0.01" min="0" />
+                <span asp-validation-for="Price" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Add SubModules :</label>
+                <div id="subModulesContainer">
+                    @if (Model.SubModules != null && Model.SubModules.Any())
+                    {
+                        var index = 0;
+                        foreach (var sub in Model.SubModules)
+                        {
+                            <div class="d-flex mb-2 submodule-row align-items-center">
+                                <input type="hidden" name="SubModules[@index].Id" value="@sub.Id" />
+                                <input type="text" name="SubModules[@index].SubModuleName" class="form-control me-2" value="@sub.SubModuleName" placeholder="SubModule Name" />
+                                <button type="button" class="btn btn-link text-secondary add-submodule p-1" title="Add"><i class="bx bx-plus"></i></button>
+                                <button type="button" class="btn btn-link text-secondary remove-submodule p-1" title="Remove"><i class="bx bx-trash"></i></button>
+                            </div>
+                            index++;
+                        }
+                    }
+                    else
+                    {
+                        <div class="d-flex mb-2 submodule-row align-items-center">
+                            <input type="text" name="SubModules[0].SubModuleName" class="form-control me-2" placeholder="SubModule Name (Optional)" />
+                            <button type="button" class="btn btn-link text-secondary add-submodule-create p-1" title="Add"><i class="bx bx-plus"></i></button>
+                        </div>
+                    }
+                </div>
+            </div>
+            
+        </div>
+    </div>
+    
+    <div class="mt-4 text-end">
+        <button type="button" class="btn btn-dark" data-bs-dismiss="offcanvas" style="background-color: #262626; border-color: #262626;">Cancel</button>
+        @if (ViewBag.IsEditMode != true)
+        {
+            <button type="button" class="btn btn-outline-secondary ms-2" data-save-action="saveAndNew">Save & New</button>
+        }
+        <button type="button" class="btn btn-outline-secondary ms-2" data-save-action="save">Save</button>
+    </div>
+</form>
+
+<script>
+    // Inline script works when loaded via AJAX if not strictly CSP restricted
+    (function() {
+        const container = document.getElementById('subModulesContainer');
+        
+        if (!container) {
+            console.error('subModulesContainer not found');
+            return;
+        }
+        
+        // Check if we're in edit mode (has existing submodules with buttons)
+        const isEditMode = container.querySelector('.add-submodule') !== null;
+        
+        // Use event delegation on the container
+        container.addEventListener('click', function(e) {
+            const addBtn = e.target.closest('.add-submodule');
+            const addBtnCreate = e.target.closest('.add-submodule-create');
+            const removeBtn = e.target.closest('.remove-submodule');
+            
+            if (addBtn || addBtnCreate) {
+                e.preventDefault();
+                e.stopPropagation();
+                const newRow = createSubModuleRow(isEditMode);
+                container.appendChild(newRow);
+                reindexSubModules();
+            } else if (removeBtn) {
+                e.preventDefault();
+                e.stopPropagation();
+                const row = e.target.closest('.submodule-row');
+                if (container.querySelectorAll('.submodule-row').length > 1) {
+                    row.remove();
+                    reindexSubModules();
+                } else {
+                    // Clear the input instead of removing the last row
+                    const input = row.querySelector('input[type="text"]');
+                    if (input) input.value = '';
+                }
+            }
+        });
+
+        function createSubModuleRow(withButtons) {
+            const div = document.createElement('div');
+            div.className = 'd-flex mb-2 submodule-row align-items-center';
+            
+            if (withButtons) {
+                // Edit mode - show both add and remove buttons
+                div.innerHTML = `
+                    <input type="text" name="SubModules[0].SubModuleName" class="form-control me-2" placeholder="SubModule Name (Optional)" />
+                    <button type="button" class="btn btn-link text-secondary add-submodule p-1" title="Add"><i class="bx bx-plus"></i></button>
+                    <button type="button" class="btn btn-link text-secondary remove-submodule p-1" title="Remove"><i class="bx bx-trash"></i></button>
+                `;
+            } else {
+                // Create mode - show only add button
+                div.innerHTML = `
+                    <input type="text" name="SubModules[0].SubModuleName" class="form-control me-2" placeholder="SubModule Name (Optional)" />
+                    <button type="button" class="btn btn-link text-secondary add-submodule-create p-1" title="Add"><i class="bx bx-plus"></i></button>
+                `;
+            }
+            
+            return div;
+        }
+        
+        function reindexSubModules() {
+            const rows = container.querySelectorAll('.submodule-row');
+            rows.forEach((row, index) => {
+                const input = row.querySelector('input[type="text"]');
+                if (input) {
+                    // Update the name attribute with the correct index
+                    input.name = `SubModules[${index}].SubModuleName`;
+                }
+                const hiddenId = row.querySelector('input[type="hidden"][name*=".Id"]');
+                if (hiddenId) {
+                    hiddenId.name = `SubModules[${index}].Id`;
+                }
+            });
+        }
+        
+        // Make functions available globally
+        window.createSubModuleRow = createSubModuleRow;
+        window.reindexSubModules = reindexSubModules;
+        
+        console.log('SubModule handlers initialized');
+    })();
+    
+
+</script>

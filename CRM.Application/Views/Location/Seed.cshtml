@@ -1,0 +1,219 @@
+@{
+    ViewData["Title"] = "Seed Zone and Area Data";
+}
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Seed Data</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+        }
+        .container {
+            background: #f5f5f5;
+            padding: 30px;
+            border-radius: 8px;
+        }
+        h1 {
+            color: #333;
+        }
+        .btn {
+            background: #111827;
+            color: white;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 10px 5px;
+        }
+        .btn:hover {
+            background: #000;
+        }
+        .btn-secondary {
+            background: #6c757d;
+        }
+        .btn-secondary:hover {
+            background: #5a6268;
+        }
+        .result {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 6px;
+            display: none;
+        }
+        .success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        .info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+        .loading {
+            display: none;
+            margin-top: 10px;
+        }
+        .stats {
+            margin-top: 20px;
+            padding: 15px;
+            background: white;
+            border-radius: 6px;
+            border: 1px solid #ddd;
+        }
+        .stats h3 {
+            margin-top: 0;
+        }
+        .stat-item {
+            padding: 8px 0;
+            border-bottom: 1px solid #eee;
+        }
+        .stat-item:last-child {
+            border-bottom: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🌍 Zone and Area Data Management</h1>
+        <p>Use this page to seed and verify zone and area data for Bangladesh.</p>
+        
+        <div>
+            <button class="btn" onclick="seedData()">🌱 Seed Bangladesh Data</button>
+            <button class="btn btn-secondary" onclick="checkData()">🔍 Check Current Data</button>
+            <button class="btn btn-secondary" onclick="testZoneEndpoint()">🧪 Test Zone API</button>
+        </div>
+        
+        <div class="loading" id="loading">
+            <p>⏳ Processing...</p>
+        </div>
+        
+        <div class="result" id="result"></div>
+        
+        <div class="stats" id="stats" style="display: none;">
+            <h3>📊 Database Statistics</h3>
+            <div id="statsContent"></div>
+        </div>
+    </div>
+
+    <script>
+        function showLoading() {
+            document.getElementById('loading').style.display = 'block';
+            document.getElementById('result').style.display = 'none';
+        }
+
+        function hideLoading() {
+            document.getElementById('loading').style.display = 'none';
+        }
+
+        function showResult(message, type) {
+            const resultDiv = document.getElementById('result');
+            resultDiv.className = 'result ' + type;
+            resultDiv.innerHTML = message;
+            resultDiv.style.display = 'block';
+            hideLoading();
+        }
+
+        async function seedData() {
+            showLoading();
+            try {
+                const response = await fetch('/Location/SeedBangladeshData', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    }
+                });
+                
+                const data = await response.json();
+                console.log('Seed response:', data);
+                
+                if (data.success) {
+                    showResult('✅ ' + data.message, 'success');
+                    setTimeout(() => checkData(), 1000);
+                } else {
+                    let errorMsg = '⚠️ ' + data.message;
+                    if (data.details) {
+                        errorMsg += '<br><br><small>Details: ' + data.details + '</small>';
+                    }
+                    showResult(errorMsg, data.message.includes('already exist') ? 'info' : 'error');
+                }
+            } catch (error) {
+                console.error('Seed error:', error);
+                showResult('❌ Error: ' + error.message, 'error');
+            }
+        }
+
+        async function checkData() {
+            showLoading();
+            try {
+                const zonesResponse = await fetch('/Location/GetAllZones');
+                const zones = await zonesResponse.json();
+                
+                const statsDiv = document.getElementById('stats');
+                const statsContent = document.getElementById('statsContent');
+                
+                if (Array.isArray(zones) && zones.length > 0) {
+                    let html = '<div class="stat-item"><strong>Total Zones:</strong> ' + zones.length + '</div>';
+                    
+                    // Get area count for first zone as sample
+                    const firstZone = zones[0];
+                    const areasResponse = await fetch('/Location/SearchAreasByZone?zoneId=' + firstZone.id);
+                    const areasData = await areasResponse.json();
+                    
+                    html += '<div class="stat-item"><strong>Sample Zone:</strong> ' + firstZone.text + '</div>';
+                    html += '<div class="stat-item"><strong>Areas in ' + firstZone.text + ':</strong> ' + (areasData.results ? areasData.results.length : 0) + '</div>';
+                    
+                    html += '<div class="stat-item"><strong>Available Zones:</strong><br>';
+                    zones.forEach(zone => {
+                        html += '• ' + zone.text + '<br>';
+                    });
+                    html += '</div>';
+                    
+                    statsContent.innerHTML = html;
+                    statsDiv.style.display = 'block';
+                    showResult('✅ Data is available! Found ' + zones.length + ' zones.', 'success');
+                } else {
+                    statsDiv.style.display = 'none';
+                    showResult('⚠️ No zones found in database. Please seed the data first.', 'info');
+                }
+            } catch (error) {
+                showResult('❌ Error checking data: ' + error.message, 'error');
+            }
+        }
+
+        async function testZoneEndpoint() {
+            showLoading();
+            try {
+                const response = await fetch('/Location/GetAllZones');
+                const data = await response.json();
+                
+                console.log('Zone API Response:', data);
+                
+                if (Array.isArray(data)) {
+                    showResult('✅ Zone API is working! Returned ' + data.length + ' zones.<br><br>Check browser console for full response.', 'success');
+                } else {
+                    showResult('⚠️ Unexpected response format. Check browser console.', 'info');
+                }
+            } catch (error) {
+                showResult('❌ API Error: ' + error.message, 'error');
+            }
+        }
+
+        // Auto-check data on page load
+        window.onload = function() {
+            checkData();
+        };
+    </script>
+</body>
+</html>

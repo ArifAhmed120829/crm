@@ -1,0 +1,442 @@
+@model CRM.Core.Models.Lead
+@{
+    var band       = Model?.LeadScoreBand ?? "COLD";
+    var bandLower  = band.ToLower();
+    var totalScore = Model?.TotalLeadScore ?? 0;
+    var fsScore    = Model?.FirmographicScore ?? 0;
+    var bsScore    = Model?.BehavioralScore ?? 0;
+}
+
+<style>
+/* ── card ── */
+.ls-card { border:1px solid #e5e7eb; border-radius:10px; overflow:hidden; margin-top:20px; background:#fff; }
+
+/* ── header row: 70% left | 30% right (mini graph) ── */
+.ls-header {
+    display:flex; align-items:stretch; min-height:68px;
+    background:#f9fafb; border-bottom:1px solid #e5e7eb;
+    cursor:pointer; user-select:none;
+}
+.ls-header-left {
+    flex:0 0 70%; display:flex; flex-direction:column; justify-content:center;
+    gap:6px; padding:12px 16px; border-right:1px solid #e5e7eb;
+}
+.ls-header-title { font-size:13px; font-weight:600; color:#111827; display:flex; align-items:center; gap:8px; }
+.ls-header-right {
+    flex:0 0 30%; display:flex; align-items:center; justify-content:center; padding:8px;
+}
+
+/* band pill */
+.ls-pill { display:inline-flex; align-items:center; gap:5px; padding:3px 10px; border-radius:20px; font-size:11px; font-weight:700; width:fit-content; }
+.ls-pill.hot  { background:#fee2e2; color:#b91c1c; }
+.ls-pill.warm { background:#fef3c7; color:#92400e; }
+.ls-pill.cold { background:#e5e7eb; color:#374151; }
+
+/* body */
+.ls-body { padding:18px; display:none; }
+.ls-body.open { display:block; }
+
+/* score bar */
+.ls-score-bar { display:flex; align-items:center; gap:0; margin-bottom:20px; border:1px solid #e5e7eb; border-radius:8px; overflow:hidden; }
+.ls-score-col { flex:1; text-align:center; padding:12px 8px; background:#f9fafb; }
+.ls-score-col + .ls-score-col { border-left:1px solid #e5e7eb; }
+.ls-score-col .sv { font-size:24px; font-weight:700; color:#111827; line-height:1; }
+.ls-score-col .sl { font-size:10px; color:#6b7280; text-transform:uppercase; letter-spacing:.5px; margin-top:3px; }
+.ls-score-col .sm { font-size:10px; color:#9ca3af; }
+
+/* section labels */
+.ls-sec { font-size:11px; font-weight:600; color:#6b7280; text-transform:uppercase; letter-spacing:.6px; margin:16px 0 8px; }
+.ls-sub { font-size:11px; color:#9ca3af; margin:8px 0 5px 2px; }
+
+/* checkbox rows */
+.ls-row { display:flex; align-items:center; gap:10px; padding:9px 12px; border:1px solid #e5e7eb; border-radius:7px; margin-bottom:6px; background:#fff; cursor:pointer; transition:border-color .15s,background .15s; }
+.ls-row:hover { border-color:#9ca3af; background:#f9fafb; }
+.ls-row.on { border-color:#111827; background:#f0fdf4; }
+.ls-row input[type=checkbox] { width:16px; height:16px; accent-color:#111827; cursor:pointer; flex-shrink:0; }
+.ls-row .lbl { flex:1; font-size:13px; color:#374151; cursor:pointer; }
+.ls-pts { font-size:11px; font-weight:600; color:#059669; background:#d1fae5; padding:2px 7px; border-radius:4px; white-space:nowrap; }
+
+/* number rows */
+.ls-nrow { display:flex; align-items:center; gap:10px; padding:9px 12px; border:1px solid #e5e7eb; border-radius:7px; margin-bottom:6px; background:#fff; }
+.ls-nrow label { flex:1; font-size:13px; color:#374151; margin:0; }
+.ls-nrow input[type=number] { width:68px; padding:5px 8px; border:1px solid #d1d5db; border-radius:5px; font-size:13px; text-align:center; color:#111827; }
+.ls-nrow input[type=number]:focus { outline:none; border-color:#111827; }
+</style>
+
+<div class="ls-card">
+
+    <!-- HEADER: 70% title+pill | 30% mini SVG graph -->
+    <div class="ls-header" onclick="lsToggle()">
+        <div class="ls-header-left">
+            <div class="ls-header-title">
+                <i class="bi bi-graph-up-arrow" style="color:#6b7280;"></i>
+                Lead Scoring
+                <i class="bi bi-chevron-down" id="lsChevron" style="font-size:11px;color:#9ca3af;margin-left:auto;transition:transform .2s;"></i>
+            </div>
+            <span class="ls-pill @bandLower" id="lsBandPill">
+                <span id="lsBandText">@band</span>
+                <span style="opacity:.5;">·</span>
+                <span id="lsTotalInPill">@totalScore</span> pts
+            </span>
+        </div>
+        <div class="ls-header-right">
+            <!-- Mini SVG matrix — always visible, no canvas issues -->
+            <svg id="lsMiniSvg" viewBox="0 0 100 70" width="100" height="70"
+                 style="border:1px solid #e5e7eb;border-radius:6px;background:#fff;">
+                <!-- quadrants -->
+                <rect x="0"  y="0"  width="50" height="35" fill="rgba(219,234,254,.6)"/>
+                <rect x="50" y="0"  width="50" height="35" fill="rgba(209,250,229,.7)"/>
+                <rect x="0"  y="35" width="50" height="35" fill="rgba(254,226,226,.6)"/>
+                <rect x="50" y="35" width="50" height="35" fill="rgba(219,234,254,.4)"/>
+                <!-- midlines -->
+                <line x1="50" y1="0" x2="50" y2="70" stroke="#d1d5db" stroke-width="1" stroke-dasharray="2,2"/>
+                <line x1="0" y1="35" x2="100" y2="35" stroke="#d1d5db" stroke-width="1" stroke-dasharray="2,2"/>
+                <!-- border -->
+                <rect x="0" y="0" width="100" height="70" fill="none" stroke="#d1d5db" stroke-width="1"/>
+                <!-- lead dot — position updated by JS -->
+                <circle id="lsMiniDot" cx="0" cy="70" r="5"
+                        fill="#6b7280" stroke="#fff" stroke-width="1.5"/>
+            </svg>
+        </div>
+    </div>
+
+    <!-- BODY -->
+    <div class="ls-body" id="lsBody">
+
+        <!-- score summary -->
+        <div class="ls-score-bar">
+            <div class="ls-score-col">
+                <div class="sv" id="lsFsVal">@fsScore</div>
+                <div class="sl">Fit (X)</div>
+                <div class="sm">/ 50</div>
+            </div>
+            <div class="ls-score-col">
+                <div class="sv" id="lsBsVal">@bsScore</div>
+                <div class="sl">Engage (Y)</div>
+                <div class="sm">/ 37</div>
+            </div>
+            <div class="ls-score-col">
+                <div class="sv" id="lsTsVal">@totalScore</div>
+                <div class="sl">Total</div>
+                <div class="sm">/ 87</div>
+            </div>
+        </div>
+
+        <!-- FULL SVG MATRIX GRAPH -->
+        <div style="margin-bottom:20px;">
+            <!--
+                Plot area: 300 wide × 200 tall
+                Left margin 110px for Y labels, bottom margin 36px for X labels
+                Total SVG: 420 × 260
+            -->
+            <svg id="lsFullSvg" viewBox="0 0 420 260" width="100%" style="display:block;overflow:visible;">
+
+                <!-- ── quadrant fills ── -->
+                <!-- top-left: Low Fit, High Engage = Nurture -->
+                <rect x="110" y="10" width="150" height="100" fill="rgba(219,234,254,.55)" rx="2"/>
+                <!-- top-right: High Fit, High Engage = Priority -->
+                <rect x="260" y="10" width="150" height="100" fill="rgba(209,250,229,.65)" rx="2"/>
+                <!-- bot-left: Low Fit, Low Engage = Disqualify -->
+                <rect x="110" y="110" width="150" height="100" fill="rgba(254,226,226,.55)" rx="2"/>
+                <!-- bot-right: High Fit, Low Engage = Warm-up -->
+                <rect x="260" y="110" width="150" height="100" fill="rgba(254,243,199,.55)" rx="2"/>
+
+                <!-- ── plot border ── -->
+                <rect x="110" y="10" width="300" height="200" fill="none" stroke="#d1d5db" stroke-width="1.5"/>
+
+                <!-- ── dashed midlines ── -->
+                <line x1="260" y1="10" x2="260" y2="210" stroke="#9ca3af" stroke-width="1" stroke-dasharray="4,3"/>
+                <line x1="110" y1="110" x2="410" y2="110" stroke="#9ca3af" stroke-width="1" stroke-dasharray="4,3"/>
+
+                <!-- ── quadrant labels ── -->
+                <text x="185" y="28" text-anchor="middle" font-size="8" font-weight="600" fill="#1e40af" opacity=".8">NURTURE FOR LATER</text>
+                <text x="335" y="28" text-anchor="middle" font-size="8" font-weight="600" fill="#065f46" opacity=".8">✓ PRIORITY LEAD</text>
+                <text x="185" y="200" text-anchor="middle" font-size="8" font-weight="600" fill="#991b1b" opacity=".8">DISQUALIFY</text>
+                <text x="335" y="200" text-anchor="middle" font-size="8" font-weight="600" fill="#92400e" opacity=".8">WARM-UP</text>
+
+                <!-- ── Y-axis labels (Behavioral / Engagement) ── -->
+                <!-- 5 evenly spaced rows, bottom→top -->
+                <text x="106" y="210" text-anchor="end" font-size="9" fill="#6b7280">Communicated</text>
+                <text x="106" y="170" text-anchor="end" font-size="9" fill="#6b7280">Attended Demo</text>
+                <text x="106" y="130" text-anchor="end" font-size="9" fill="#6b7280">Pricing/Product</text>
+                <text x="106" y="90"  text-anchor="end" font-size="9" fill="#6b7280">Replied Outreach</text>
+                <text x="106" y="50"  text-anchor="end" font-size="9" fill="#6b7280">Asked Proposal</text>
+                <!-- Y axis title -->
+                <text x="8" y="110" text-anchor="middle" font-size="9" font-weight="600" fill="#374151"
+                      transform="rotate(-90,8,110)">ENGAGEMENT →</text>
+
+                <!-- ── X-axis labels (Firmographic / Fit) ── -->
+                <!-- 5 evenly spaced columns -->
+                <text x="140" y="228" text-anchor="middle" font-size="9" fill="#6b7280">Industry</text>
+                <text x="200" y="228" text-anchor="middle" font-size="9" fill="#6b7280">Co. Size</text>
+                <text x="260" y="228" text-anchor="middle" font-size="9" fill="#6b7280">Budget</text>
+                <text x="320" y="228" text-anchor="middle" font-size="9" fill="#6b7280">Decision</text>
+                <text x="380" y="228" text-anchor="middle" font-size="9" fill="#6b7280">Geography</text>
+                <!-- X axis title -->
+                <text x="260" y="248" text-anchor="middle" font-size="9" font-weight="600" fill="#374151">FIRMOGRAPHIC FIT →</text>
+
+                <!-- ── tick marks ── -->
+                <line x1="140" y1="210" x2="140" y2="214" stroke="#d1d5db" stroke-width="1"/>
+                <line x1="200" y1="210" x2="200" y2="214" stroke="#d1d5db" stroke-width="1"/>
+                <line x1="260" y1="210" x2="260" y2="214" stroke="#d1d5db" stroke-width="1"/>
+                <line x1="320" y1="210" x2="320" y2="214" stroke="#d1d5db" stroke-width="1"/>
+                <line x1="380" y1="210" x2="380" y2="214" stroke="#d1d5db" stroke-width="1"/>
+                <line x1="106" y1="50"  x2="110" y2="50"  stroke="#d1d5db" stroke-width="1"/>
+                <line x1="106" y1="90"  x2="110" y2="90"  stroke="#d1d5db" stroke-width="1"/>
+                <line x1="106" y1="130" x2="110" y2="130" stroke="#d1d5db" stroke-width="1"/>
+                <line x1="106" y1="170" x2="110" y2="170" stroke="#d1d5db" stroke-width="1"/>
+                <line x1="106" y1="210" x2="110" y2="210" stroke="#d1d5db" stroke-width="1"/>
+
+                <!-- ── lead dot (positioned by JS) ── -->
+                <circle id="lsFullDot" cx="110" cy="210" r="7"
+                        fill="#6b7280" stroke="#fff" stroke-width="2"/>
+                <!-- dot label -->
+                <text id="lsFullDotLabel" x="110" y="198" text-anchor="middle"
+                      font-size="9" font-weight="600" fill="#111827"></text>
+
+            </svg>
+        </div>
+
+        <!-- FIRMOGRAPHIC INPUTS -->
+        <div class="ls-sec">Firmographic Score <span style="font-weight:400;color:#9ca3af;">(max 50)</span></div>
+
+        <div class="ls-sub">Role / Decision Power</div>
+        <label class="ls-row @(Model?.HasDecisionMakerRole == true ? "on" : "")">
+            <input type="checkbox" id="ls_hasDecisionMakerRole" name="HasDecisionMakerRole" value="true"
+                   @(Model?.HasDecisionMakerRole == true ? "checked" : "")
+                   onchange="lsRoleChange('ls_hasDecisionMakerRole')">
+            <span class="lbl">Decision Maker</span><span class="ls-pts">+20 pts</span>
+        </label>
+        <label class="ls-row @(Model?.HasExecutiveRole == true ? "on" : "")">
+            <input type="checkbox" id="ls_hasExecutiveRole" name="HasExecutiveRole" value="true"
+                   @(Model?.HasExecutiveRole == true ? "checked" : "")
+                   onchange="lsRoleChange('ls_hasExecutiveRole')">
+            <span class="lbl">Executive</span><span class="ls-pts">+15 pts</span>
+        </label>
+        <label class="ls-row @(Model?.HasManagerRole == true ? "on" : "")">
+            <input type="checkbox" id="ls_hasManagerRole" name="HasManagerRole" value="true"
+                   @(Model?.HasManagerRole == true ? "checked" : "")
+                   onchange="lsRoleChange('ls_hasManagerRole')">
+            <span class="lbl">Manager</span><span class="ls-pts">+5 pts</span>
+        </label>
+
+        <div class="ls-sub">Company Size</div>
+        <label class="ls-row @(Model?.IsLargeCompany == true ? "on" : "")">
+            <input type="checkbox" id="ls_isLargeCompany" name="IsLargeCompany" value="true"
+                   @(Model?.IsLargeCompany == true ? "checked" : "")
+                   onchange="lsSizeChange('ls_isLargeCompany')">
+            <span class="lbl">Large — 500+ employees</span><span class="ls-pts">+15 pts</span>
+        </label>
+        <label class="ls-row @(Model?.IsMediumCompany == true ? "on" : "")">
+            <input type="checkbox" id="ls_isMediumCompany" name="IsMediumCompany" value="true"
+                   @(Model?.IsMediumCompany == true ? "checked" : "")
+                   onchange="lsSizeChange('ls_isMediumCompany')">
+            <span class="lbl">Medium — 51–500 employees</span><span class="ls-pts">+13 pts</span>
+        </label>
+        <label class="ls-row @(Model?.IsSmallCompany == true ? "on" : "")">
+            <input type="checkbox" id="ls_isSmallCompany" name="IsSmallCompany" value="true"
+                   @(Model?.IsSmallCompany == true ? "checked" : "")
+                   onchange="lsSizeChange('ls_isSmallCompany')">
+            <span class="lbl">Small — 0–50 employees</span><span class="ls-pts">+10 pts</span>
+        </label>
+
+        <div class="ls-sub">Fit &amp; Budget</div>
+        <div class="ls-nrow">
+            <label for="ls_industryFitScore">Industry Fit Score</label>
+            <span style="font-size:11px;color:#9ca3af;">0–5</span>
+            <input type="number" id="ls_industryFitScore" name="IndustryFitScore"
+                   value="@(Model?.IndustryFitScore ?? 0)" min="0" max="5" oninput="lsCalc()">
+            <span class="ls-pts">up to +5</span>
+        </div>
+        <div class="ls-nrow">
+            <label for="ls_geographyScore">Geography Score</label>
+            <span style="font-size:11px;color:#9ca3af;">0–5</span>
+            <input type="number" id="ls_geographyScore" name="GeographyScore"
+                   value="@(Model?.GeographyScore ?? 0)" min="0" max="5" oninput="lsCalc()">
+            <span class="ls-pts">up to +5</span>
+        </div>
+        <label class="ls-row @(Model?.HasBudgetConfirmed == true ? "on" : "")">
+            <input type="checkbox" id="ls_hasBudgetConfirmed" name="HasBudgetConfirmed" value="true"
+                   @(Model?.HasBudgetConfirmed == true ? "checked" : "")
+                   onchange="lsCalc();lsToggleOn(this)">
+            <span class="lbl">Budget Confirmed</span><span class="ls-pts">+5 pts</span>
+        </label>
+
+        <!-- BEHAVIORAL INPUTS -->
+        <div class="ls-sec" style="margin-top:18px;">Behavioral Score <span style="font-weight:400;color:#9ca3af;">(max 37)</span></div>
+
+        <label class="ls-row @(Model?.HasProductPageVisit == true ? "on" : "")">
+            <input type="checkbox" id="ls_hasProductPageVisit" name="HasProductPageVisit" value="true"
+                   @(Model?.HasProductPageVisit == true ? "checked" : "")
+                   onchange="lsCalc();lsToggleOn(this)">
+            <span class="lbl">Product Page Visit</span><span class="ls-pts">+10 pts</span>
+        </label>
+        <label class="ls-row @(Model?.HasPricingPageVisit == true ? "on" : "")">
+            <input type="checkbox" id="ls_hasPricingPageVisit" name="HasPricingPageVisit" value="true"
+                   @(Model?.HasPricingPageVisit == true ? "checked" : "")
+                   onchange="lsCalc();lsToggleOn(this)">
+            <span class="lbl">Pricing Page Visit</span><span class="ls-pts">+5 pts</span>
+        </label>
+        <label class="ls-row @(Model?.HasEmailReply == true ? "on" : "")">
+            <input type="checkbox" id="ls_hasEmailReply" name="HasEmailReply" value="true"
+                   @(Model?.HasEmailReply == true ? "checked" : "")
+                   onchange="lsCalc();lsToggleOn(this)">
+            <span class="lbl">Replied to Outreach</span><span class="ls-pts">+7 pts</span>
+        </label>
+        <label class="ls-row @(Model?.HasEmailEngagement == true ? "on" : "")">
+            <input type="checkbox" id="ls_hasEmailEngagement" name="HasEmailEngagement" value="true"
+                   @(Model?.HasEmailEngagement == true ? "checked" : "")
+                   onchange="lsCalc();lsToggleOn(this)">
+            <span class="lbl">Email Engagement (3+ opens)</span><span class="ls-pts">+5 pts</span>
+        </label>
+        <label class="ls-row @(Model?.HasDemoAttended == true ? "on" : "")">
+            <input type="checkbox" id="ls_hasDemoAttended" name="HasDemoAttended" value="true"
+                   @(Model?.HasDemoAttended == true ? "checked" : "")
+                   onchange="lsCalc();lsToggleOn(this)">
+            <span class="lbl">Demo / Presentation Attended</span><span class="ls-pts">+5 pts</span>
+        </label>
+        <label class="ls-row @(Model?.HasIntentSignal == true ? "on" : "")">
+            <input type="checkbox" id="ls_hasIntentSignal" name="HasIntentSignal" value="true"
+                   @(Model?.HasIntentSignal == true ? "checked" : "")
+                   onchange="lsCalc();lsToggleOn(this)">
+            <span class="lbl">Intent Signal (Form / CTA click)</span><span class="ls-pts">+5 pts</span>
+        </label>
+
+    </div><!-- /ls-body -->
+</div><!-- /ls-card -->
+
+<script>
+(function () {
+    /*
+     * SVG viewBox for full graph: 420 × 260
+     *   plot area: x=110..410, y=10..210  (300 wide, 200 tall)
+     *   X range: 0–50 (firmographic)
+     *   Y range: 0–37 (behavioral)
+     *
+     * SVG viewBox for mini graph: 100 × 70
+     *   plot area: x=0..100, y=0..70
+     */
+
+    function svgX(fs) { return 110 + (fs / 50) * 300; }          /* full */
+    function svgY(bs) { return 210 - (bs / 37) * 200; }          /* full */
+    function miniX(fs) { return (fs / 50) * 100; }               /* mini */
+    function miniY(bs) { return 70 - (bs / 37) * 70; }           /* mini */
+
+    function dotColor(ts) {
+        return ts >= 60 ? '#ef4444' : ts >= 40 ? '#f59e0b' : '#6b7280';
+    }
+
+    function updateDots(fs, bs) {
+        var ts = fs + bs;
+        var col = dotColor(ts);
+
+        /* full dot */
+        var fd = document.getElementById('lsFullDot');
+        if (fd) {
+            fd.setAttribute('cx', svgX(fs));
+            fd.setAttribute('cy', svgY(bs));
+            fd.setAttribute('fill', col);
+        }
+        /* full dot label */
+        var fl = document.getElementById('lsFullDotLabel');
+        if (fl) {
+            fl.setAttribute('x', svgX(fs));
+            fl.setAttribute('y', svgY(bs) - 11);
+            fl.textContent = ts + ' pts';
+            fl.setAttribute('fill', col);
+        }
+        /* mini dot */
+        var md = document.getElementById('lsMiniDot');
+        if (md) {
+            md.setAttribute('cx', miniX(fs));
+            md.setAttribute('cy', miniY(bs));
+            md.setAttribute('fill', col);
+        }
+    }
+
+    /* ── helpers ── */
+    function g(id) { return document.getElementById(id); }
+    function chk(id) { var el = g(id); return el ? el.checked : false; }
+    function num(id) { var el = g(id); return el ? Math.min(Math.max(parseInt(el.value) || 0, 0), 5) : 0; }
+
+    /* ── main calc ── */
+    window.lsCalc = function () {
+        var fs = 0;
+        if      (chk('ls_hasDecisionMakerRole')) fs += 20;
+        else if (chk('ls_hasExecutiveRole'))     fs += 15;
+        else if (chk('ls_hasManagerRole'))       fs += 5;
+        if      (chk('ls_isLargeCompany'))       fs += 15;
+        else if (chk('ls_isMediumCompany'))      fs += 13;
+        else if (chk('ls_isSmallCompany'))       fs += 10;
+        fs += num('ls_industryFitScore');
+        fs += num('ls_geographyScore');
+        if (chk('ls_hasBudgetConfirmed'))        fs += 5;
+
+        var bs = 0;
+        if (chk('ls_hasProductPageVisit'))       bs += 10;
+        if (chk('ls_hasPricingPageVisit'))       bs += 5;
+        if (chk('ls_hasEmailReply'))             bs += 7;
+        if (chk('ls_hasEmailEngagement'))        bs += 5;
+        if (chk('ls_hasDemoAttended'))           bs += 5;
+        if (chk('ls_hasIntentSignal'))           bs += 5;
+
+        var ts   = fs + bs;
+        var band = ts >= 60 ? 'HOT' : ts >= 40 ? 'WARM' : 'COLD';
+
+        /* score bar */
+        if (g('lsFsVal'))       g('lsFsVal').textContent       = fs;
+        if (g('lsBsVal'))       g('lsBsVal').textContent       = bs;
+        if (g('lsTsVal'))       g('lsTsVal').textContent       = ts;
+
+        /* header pill */
+        var pill = g('lsBandPill');
+        if (pill) {
+            pill.className = 'ls-pill ' + band.toLowerCase();
+            if (g('lsBandText'))    g('lsBandText').textContent    = band;
+            if (g('lsTotalInPill')) g('lsTotalInPill').textContent = ts;
+        }
+
+        updateDots(fs, bs);
+    };
+
+    /* ── mutual exclusion ── */
+    var roleIds = ['ls_hasDecisionMakerRole','ls_hasExecutiveRole','ls_hasManagerRole'];
+    var sizeIds = ['ls_isLargeCompany','ls_isMediumCompany','ls_isSmallCompany'];
+
+    window.lsRoleChange = function (id) {
+        roleIds.forEach(function (rid) {
+            var el = g(rid); if (!el) return;
+            if (rid !== id) { el.checked = false; el.closest('.ls-row').classList.remove('on'); }
+            else el.closest('.ls-row').classList.toggle('on', el.checked);
+        });
+        lsCalc();
+    };
+
+    window.lsSizeChange = function (id) {
+        sizeIds.forEach(function (sid) {
+            var el = g(sid); if (!el) return;
+            if (sid !== id) { el.checked = false; el.closest('.ls-row').classList.remove('on'); }
+            else el.closest('.ls-row').classList.toggle('on', el.checked);
+        });
+        lsCalc();
+    };
+
+    window.lsToggleOn = function (input) {
+        input.closest('.ls-row').classList.toggle('on', input.checked);
+    };
+
+    /* ── collapse toggle ── */
+    window.lsToggle = function () {
+        var body = g('lsBody');
+        var icon = g('lsChevron');
+        if (!body) return;
+        var open = body.classList.toggle('open');
+        if (icon) icon.style.transform = open ? 'rotate(180deg)' : '';
+    };
+
+    /* initial dot placement */
+    document.addEventListener('DOMContentLoaded', function () {
+        updateDots(@fsScore, @bsScore);
+    });
+})();
+</script>

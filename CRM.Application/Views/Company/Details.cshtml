@@ -1,0 +1,316 @@
+@model CRM.Core.Models.Company
+
+@{
+    ViewData["Title"] = "Company Profile";
+}
+
+<!-- Font Import -->
+<style>
+    @@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap');
+
+    /* Shared Styles */
+    .company-profile {
+        font-family: 'Poppins', sans-serif;
+        background-color: #fff;
+    }
+
+    .section-title {
+        font-size: 14px;
+        font-weight: 600;
+        color: #333;
+        margin-bottom: 5px;
+        display: inline-block;
+    }
+
+    .card {
+        border: 1px solid #e5e7eb;
+        border-radius: 10px;
+        box-shadow: none;
+        margin-bottom: 24px;
+        background: #fff;
+    }
+
+    .card-body {
+        padding: 24px;
+    }
+
+    /* Detail Rows */
+    .detail-row {
+        display: flex;
+        align-items: center;
+        margin-bottom: 1.2rem;
+    }
+
+    .detail-label {
+        font-size: 13px;
+        font-weight: 600;
+        color: #333;
+        width: 180px;
+        min-width: 180px;
+        margin: 0;
+    }
+
+    .detail-value {
+        font-size: 13px;
+        color: #374151;
+        flex-grow: 1;
+    }
+    
+    .detail-value a {
+        color: #6366f1;
+        text-decoration: none;
+    }
+
+    /* Inner Card (Profile Section) */
+    .inner-card {
+        border: 1px solid #d1d5db;
+        border-radius: 8px;
+        padding: 20px;
+        margin-top: 10px;
+        position: relative;
+    }
+
+    .edit-icon-btn {
+        color: #6b7280;
+        font-size: 18px;
+        transition: color 0.2s;
+        text-decoration: none;
+    }
+    .edit-icon-btn:hover {
+        color: #333;
+    }
+
+    /* Collapsible Header Strip */
+    .profile-header-strip {
+        display: flex;
+        align-items: center;
+        padding: 15px 20px;
+        background: #fff;
+        border: 1px solid #e5e7eb;
+        border-radius: 8px;
+        margin-bottom: 24px;
+        position: relative;
+    }
+
+    .profile-header-strip h6 {
+        font-size: 14px;
+        font-weight: 600;
+        margin: 0;
+        color: #333;
+        margin-left: 10px;
+    }
+
+    /* Dropdown Toggle Icon - just the icon, no button styling */
+    .dropdown-toggle-icon {
+        margin-left: auto;
+        cursor: pointer;
+        color: #333;
+        font-size: 24px;
+        font-weight: 600;
+        background: none;
+        border: none;
+        padding: 5px;
+        line-height: 1;
+        transition: transform 0.3s ease;
+    }
+    .dropdown-toggle-icon::after {
+        display: none !important;
+    }
+    .dropdown-toggle-icon[aria-expanded="true"] {
+        transform: rotate(-90deg);
+    }
+
+    /* Dropdown Menu Styling - matching screenshot 4 */
+    .header-dropdown-menu {
+        min-width: 450px;
+        padding: 20px;
+        border: none;
+        border-radius: 0;
+        box-shadow: none;
+        background: transparent;
+        margin-top: 15px !important;
+    }
+
+    .header-dropdown-menu .dropdown-item {
+        display: block;
+        width: 100%;
+        margin-bottom: 15px;
+        padding: 20px 30px;
+        font-size: 16px;
+        font-weight: 500;
+        text-align: center;
+        color: #333;
+        background: #fff;
+        border: 1px solid #e5e7eb;
+        border-radius: 6px;
+        text-decoration: none;
+        transition: all 0.2s;
+    }
+    .header-dropdown-menu .dropdown-item:last-child {
+        margin-bottom: 0;
+    }
+    .header-dropdown-menu .dropdown-item:hover,
+    .header-dropdown-menu .dropdown-item:focus {
+        border-color: #9ca3af;
+        background: #f9fafb;
+        color: #333;
+    }
+
+    .img-fluid-max {
+        max-height: 60px;
+        width: auto;
+    }
+
+    /* Section Header with Edit */
+    .section-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 10px;
+    }
+</style>
+
+<div class="container-xxl flex-grow-1 container-p-y company-profile">
+    <!-- Success Message -->
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert" style="border-radius: 8px; border-left: 4px solid #10b981;">
+            <i class='bx bx-check-circle' style="font-size: 18px; vertical-align: middle;"></i>
+            @TempData["SuccessMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    <!-- Header Strip -->
+    <div class="profile-header-strip">
+        <i class='bx bx-cabinet' style="font-size: 20px; color: #6b7280;"></i>
+        <h6 class="mb-0">Company Profile :</h6>
+    </div>
+
+    <!-- Company Name Section -->
+    <div class="section-header">
+        <h6 class="section-title mb-0">Company Name:</h6>
+        <a asp-action="Edit" asp-route-id="@Model.Id" class="edit-icon-btn"><i class='bx bx-pencil'></i></a>
+    </div>
+    <div class="card">
+        <div class="card-body">
+            <div class="inner-card">
+                <div class="detail-row">
+                    <div class="detail-label">Company Logo:</div>
+                    <div class="detail-value">
+                        @if (!string.IsNullOrEmpty(Model.CompanyLogoPath))
+                        {
+                            <img src="@Model.CompanyLogoPath" alt="Logo" class="img-fluid-max" />
+                        }
+                        else
+                        {
+                            <img src="https://via.placeholder.com/150?text=Logo" alt="Placeholder" class="img-fluid-max" />
+                        }
+                    </div>
+                </div>
+
+                <div class="detail-row">
+                    <div class="detail-label">Short Name:</div>
+                    <div class="detail-value">@Model.CompanyShortName</div>
+                </div>
+
+                <div class="detail-row">
+                    <div class="detail-label">Company Header Image:</div>
+                    <div class="detail-value">
+                        @if (!string.IsNullOrEmpty(Model.CompanyHeaderLogoPath))
+                        {
+                            <img src="@Model.CompanyHeaderLogoPath" alt="Header" class="img-fluid-max" />
+                        }
+                    </div>
+                </div>
+
+                <div class="detail-row">
+                    <div class="detail-label">Company Sign:</div>
+                    <div class="detail-value">
+                        @if (!string.IsNullOrEmpty(Model.CompanySignPath))
+                        {
+                            <img src="@Model.CompanySignPath" alt="Sign" class="img-fluid-max" />
+                        }
+                    </div>
+                </div>
+
+                <div class="detail-row">
+                    <div class="detail-label">Business Type:</div>
+                    <div class="detail-value">@Model.BusinessType</div>
+                </div>
+
+                <div class="detail-row">
+                    <div class="detail-label">Address:</div>
+                    <div class="detail-value">@Model.PrimaryAddress</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Contact Details Section -->
+    <div class="section-header">
+        <h6 class="section-title mb-0">Contact Details:</h6>
+        <a asp-action="Edit" asp-route-id="@Model.Id" class="edit-icon-btn"><i class='bx bx-pencil'></i></a>
+    </div>
+    <div class="card">
+        <div class="card-body">
+            <div class="inner-card">
+                <div class="detail-row">
+                    <div class="detail-label">Phone Number:</div>
+                    <div class="detail-value">@Model.PrimaryPhone</div>
+                </div>
+                <div class="detail-row">
+                    <div class="detail-label">Phone Number 2:</div>
+                    <div class="detail-value">@Model.SecondaryPhone</div>
+                </div>
+                <div class="detail-row">
+                    <div class="detail-label">Email Address:</div>
+                    <div class="detail-value">@Model.Email</div>
+                </div>
+                <div class="detail-row">
+                    <div class="detail-label">Contact Person:</div>
+                    <div class="detail-value">@Model.ContactPersonName</div>
+                </div>
+                <div class="detail-row">
+                    <div class="detail-label">Contact Designation:</div>
+                    <div class="detail-value">@Model.ContactPersonDesignation</div>
+                </div>
+                <div class="detail-row">
+                    <div class="detail-label">Website:</div>
+                    <div class="detail-value"><a href="@Model.WebsiteUrl" target="_blank">@Model.WebsiteUrl</a></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Address Section -->
+    <div class="section-header">
+        <h6 class="section-title mb-0">Address:</h6>
+        <a asp-action="Edit" asp-route-id="@Model.Id" class="edit-icon-btn"><i class='bx bx-pencil'></i></a>
+    </div>
+    <div class="card">
+        <div class="card-body">
+            <div class="inner-card">
+                <div class="detail-row">
+                    <div class="detail-label">Primary Address:</div>
+                    <div class="detail-value">@Model.PrimaryAddress</div>
+                </div>
+                <div class="detail-row">
+                    <div class="detail-label">Secondary Address:</div>
+                    <div class="detail-value">@Model.SecondaryAddress</div>
+                </div>
+                <div class="detail-row">
+                    <div class="detail-label">Base Company:</div>
+                    <div class="detail-value">@Model.BaseCompany?.CompanyName</div>
+                </div>
+                <div class="detail-row">
+                    <div class="detail-label">Country:</div>
+                    <div class="detail-value">@Model.Country</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Icons -->
+<link href='https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css' rel='stylesheet'>

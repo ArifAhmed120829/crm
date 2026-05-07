@@ -1,0 +1,182 @@
+@{
+    ViewData["Title"] = "General Setting";
+    var companyId = ViewBag.CompanyId as Guid?;
+}
+
+<style>
+    /* Styling for the Settings Page to match screenshot 1 */
+    .settings-container {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding-top: 4rem;
+    }
+    .settings-header {
+        text-align: center;
+        margin-bottom: 3rem;
+    }
+    .settings-header h2 {
+        font-weight: 500;
+        color: #1a1b2f;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        font-size: 1.7rem;
+        margin-bottom: 0.5rem;
+    }
+    .settings-header p {
+        color: #4b5563;
+        font-size: 0.95rem;
+        margin: 0;
+    }
+    .settings-grid {
+        display: flex;
+        gap: 1.5rem;
+        justify-content: center;
+        flex-wrap: wrap;
+    }
+    .setting-card {
+        border: 1px solid #e5e7eb;
+        border-radius: 8px;
+        padding: 1.25rem 1.5rem;
+        width: 280px;
+        background-color: #fff;
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        cursor: pointer;
+        transition: all 0.2s;
+        text-decoration: none;
+        color: inherit;
+    }
+    .setting-card:hover {
+        border-color: #d1d5db;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+        color: inherit;
+    }
+    .setting-info {
+        display: flex;
+        flex-direction: column;
+    }
+    .setting-info h6 {
+        font-size: 0.95rem;
+        font-weight: 600;
+        color: #374151;
+        margin-bottom: 0.3rem;
+    }
+    .setting-info p {
+        font-size: 0.75rem;
+        color: #6b7280;
+        margin: 0;
+    }
+    .setting-icon {
+        color: #4b5563;
+        font-size: 1.2rem;
+    }
+</style>
+
+<div class="settings-container">
+    
+    <!-- Title & Subtitle -->
+    <div class="settings-header">
+        <h2><i class="bx bx-cog" style="font-size: 1.8rem;"></i> General Setting</h2>
+        <p>Manage your comapny , Deals, Lead, and more in one place</p>
+    </div>
+
+    <!-- Setting Cards Grid -->
+    <div class="settings-grid">
+        
+        <!-- Product List Card -->
+        <a href="@Url.Action("Index", "Product", new { companyId = companyId })" class="setting-card">
+            <div class="setting-info">
+                <h6>Product List</h6>
+                <p>Manage your products</p>
+            </div>
+            <i class="bi bi-box-seam setting-icon"></i>
+        </a>
+
+        <!-- Document Card -->
+        <a href="@Url.Action("Index", "Document", new { companyId = companyId })" class="setting-card">
+            <div class="setting-info">
+                <h6>Document</h6>
+                <p>Manage your documents</p>
+            </div>
+            <i class="bi bi-file-earmark-text setting-icon"></i>
+        </a>
+
+        <!-- Stage Card -->
+        <a href="@Url.Action("Index", "Pipeline", new { companyId = companyId })" class="setting-card">
+            <div class="setting-info">
+                <h6>Stage</h6>
+                <p>Manage pipeline stages</p>
+            </div>
+            <i class="bi bi-diagram-3 setting-icon"></i>
+        </a>
+
+        <!-- Communication Card -->
+        <a href="@Url.Action("Index", "Communication", new { companyId = companyId })" class="setting-card">
+            <div class="setting-info">
+                <h6>Communication</h6>
+                <p>Manage communication settings</p>
+            </div>
+            <i class="bi bi-chat-dots setting-icon"></i>
+        </a>
+
+        <!-- Register User Card -->
+        <a href="@Url.Action("Index", "User", new { companyId = companyId })" class="setting-card">
+            <div class="setting-info">
+                <h6>Register User</h6>
+                <p>Manage user accounts</p>
+            </div>
+            <i class="bi bi-person-plus setting-icon"></i>
+        </a>
+
+        <!-- Tag Card -->
+        <a href="@Url.Action("Index", "Tag", new { companyId = companyId })" class="setting-card">
+            <div class="setting-info">
+                <h6>Tag</h6>
+                <p>Manage tags</p>
+            </div>
+            <i class="bi bi-tags setting-icon"></i>
+        </a>
+        
+        <!-- Department & Designation Card -->
+        <a href="@Url.Action("Index", "Department", new { companyId = companyId })" class="setting-card">
+            <div class="setting-info">
+                <h6>Department & Designation</h6>
+                <p>Manage departments and designations</p>
+            </div>
+            <i class="bi bi-building setting-icon"></i>
+        </a>
+
+        <!-- Variable Data Card -->
+        <a href="#" class="setting-card">
+            <div class="setting-info">
+                <h6>Variable Data</h6>
+                <p>View or edit company details</p>
+            </div>
+            <i class="bi bi-person-video2 setting-icon"></i>
+        </a>
+
+        <!-- Zone & Area Card -->
+        <a href="@Url.Action("Index", "Zone", new { companyId = companyId })" class="setting-card">
+            <div class="setting-info">
+                <h6>Zone & Area</h6>
+                <p>Manage zones and areas</p>
+            </div>
+            <i class="bi bi-geo-alt setting-icon"></i>
+        </a>
+
+        <!-- Custom Report Card -->
+        <a href="@Url.Action("Index", "Report")" class="setting-card">
+            <div class="setting-info">
+                <h6>Custom Report</h6>
+                <p>Filter and export lead reports</p>
+            </div>
+            <i class="bi bi-file-earmark-bar-graph setting-icon"></i>
+        </a>
+
+    </div>
+</div>

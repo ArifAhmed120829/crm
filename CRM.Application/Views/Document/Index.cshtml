@@ -1,0 +1,380 @@
+@model IEnumerable<CRM.Core.Models.Document>
+
+@{
+    ViewData["Title"] = "Document";
+    var companyId = ViewBag.CompanyId;
+    var companyName = ViewBag.CompanyName;
+}
+
+<!-- Google Fonts -->
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<!-- Bootstrap Icons -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
+<!-- Boxicons -->
+<link href='https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css' rel='stylesheet'>
+<!-- Toastr CSS -->
+<link href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.css" rel="stylesheet" />
+
+<style>
+    * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+    }
+
+    body {
+        font-family: 'Poppins', sans-serif;
+        background-color: #f5f5f5;
+    }
+
+    /* --- Global Theme (Black & White) --- */
+    .form-control:focus, .form-select:focus { 
+        box-shadow: none !important; 
+        border-color: #000 !important; 
+    }
+    .btn:focus, .btn:active { 
+        box-shadow: none !important; 
+        outline: none !important; 
+    }
+
+    /* --- Full Width Container Breakout --- */
+    .full-width-breakout {
+        margin-left: calc(-50vw + 50%);
+        margin-right: calc(-50vw + 50%);
+        padding-left: 1.5rem;
+        padding-right: 1.5rem;
+    }
+
+    /* --- Card & Toolbar --- */
+    .crm-card { background: #fff; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); padding: 20px; }
+    
+    .search-box { position: relative; }
+    .search-box i { position: absolute; left: 15px; top: 50%; transform: translateY(-50%); color: #aaa; }
+    .search-box input { padding-left: 40px; border-radius: 6px; border: 1px solid #ced4da; font-size: 13px; height: 38px; }
+
+    /* --- Button Hover States --- */
+    .btn.text-white:hover {
+        background-color: #1a1a1a !important;
+        opacity: 0.9;
+    }
+    .btn-outline-secondary:hover {
+        background-color: #f8f9fa !important;
+        border-color: #6c757d !important;
+        color: #40424C !important;
+    }
+    .btn-outline-light:hover {
+        background-color: #f8f9fa !important;
+        border-color: #dee2e6 !important;
+        color: #40424C !important;
+    }
+
+    /* --- Exact Mapped Bordered Table Style --- */
+    .document-table-wrapper {
+        border: 1px solid #e5e7eb;
+        border-radius: 6px;
+        overflow: hidden;
+    }
+    .document-table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-bottom: 0;
+    }
+    .document-table th {
+        padding: 16px;
+        font-size: 13px;
+        font-weight: 500;
+        color: #40424C;
+        background-color: #fff;
+        border-bottom: 1px solid #e5e7eb;
+        border-right: 1px solid #e5e7eb;
+        text-align: center;
+        vertical-align: middle;
+    }
+    .document-table th:last-child {
+        border-right: none;
+    }
+    .document-table td {
+        padding: 16px;
+        font-size: 13px;
+        color: #6b7280;
+        background-color: #fff;
+        border-bottom: 1px solid #e5e7eb;
+        border-right: 1px solid #e5e7eb;
+        text-align: center;
+        vertical-align: middle;
+    }
+    .document-table td:last-child {
+        border-right: none;
+    }
+    .document-table tbody tr:last-child td {
+        border-bottom: none;
+    }
+
+    /* Interactions & Links */
+    .view-link {
+        color: #3b82f6;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 12px;
+    }
+    .view-link:hover {
+        text-decoration: underline;
+    }
+    
+    .upload-icon {
+        color: #40424C;
+        font-size: 18px;
+        transition: color 0.2s;
+        text-decoration: none;
+        display: inline-flex;
+    }
+    .upload-icon:hover { color: #000; }
+
+    .action-icons {
+        display: flex;
+        gap: 16px;
+        justify-content: center;
+        align-items: center;
+    }
+    .action-icons a {
+        color: #6c757d;
+        font-size: 15px;
+        text-decoration: none;
+        transition: color 0.2s;
+    }
+    .action-icons a:hover {
+        color: #262626;
+    }
+    .action-icons a:last-child:hover {
+        color: #dc3545;
+    }
+</style>
+
+<div class="full-width-breakout py-4">
+    @Html.AntiForgeryToken()
+
+    <div class="mb-3"><h4 style="margin-left: 20px; font-weight: 600; color: #40424C;">Document</h4></div>
+
+    <div class="crm-card" style="margin: 0 20px;">
+        <!-- Toolbar -->
+        <div class="row g-3 mb-4 align-items-center">
+            <div class="col-md-4">
+                <div class="search-box">
+                    <i class="bi bi-search"></i>
+                    <input type="text" id="searchInput" class="form-control" placeholder="Searching" style="max-width: 350px;">
+                </div>
+            </div>
+            <div class="col-md-8 d-flex justify-content-end gap-2">
+                <button class="btn text-white" style="width: 110px; background-color: #262626; font-size: 13px;" onclick="loadCreateForm()">
+                    Create
+                </button>
+                <!-- <button class="btn btn-outline-secondary" style="width: 110px; font-size: 13px;">
+                    Import
+                </button> -->
+                <div class="btn-group" role="group">
+                    <button class="btn btn-outline-light text-dark border" title="Filter"><i class="bi bi-sliders"></i></button>
+                    <button class="btn btn-outline-light text-dark border" title="Print"><i class="bi bi-printer"></i></button>
+                    <!-- <button class="btn btn-outline-light text-dark border" title="Export Document">
+                        <i class="bi bi-file-earmark-text"></i> <i class="bi bi-chevron-down" style="font-size: 10px; margin-left: 2px;"></i>
+                    </button> -->
+                    <!-- <button class="btn btn-outline-light text-dark border" title="Download">
+                        <i class="bi bi-cloud-arrow-down"></i> <i class="bi bi-chevron-down" style="font-size: 10px; margin-left: 2px;"></i>
+                    </button> -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Table -->
+        <div class="document-table-wrapper">
+            <table class="document-table">
+                <thead>
+                    <tr>
+                        <th>Document Code</th>
+                        <th>Product Name:</th>
+                        <th>Document Name:</th>
+                        <th>Document</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model != null && Model.Any())
+                    {
+                        @foreach (var document in Model)
+                        {
+                            <tr>
+                                <td>@document.DocumentCode</td>
+                                <td>@(document.Product?.ProductName ?? "")</td>
+                                <td>@document.Title</td>
+                                <td>
+                                    @if (!string.IsNullOrEmpty(document.Link))
+                                    {
+                                        <a href="@document.Link" target="_blank" class="view-link">
+                                            View <i class="bi bi-file-earmark-pdf-fill text-danger" style="font-size: 16px;"></i>
+                                        </a>
+                                    }
+                                    else
+                                    {
+                                        <a href="javascript:void(0);" onclick="loadEditForm('@document.Id')" class="upload-icon" title="Upload Document">
+                                            <i class="bi bi-upload"></i>
+                                        </a>
+                                    }
+                                </td>
+                                <td>
+                                    <div class="action-icons">
+                                        <a href="javascript:void(0);" onclick="loadEditForm('@document.Id')" title="Edit">
+                                            <i class="bi bi-pencil"></i>
+                                        </a>
+                                        <a href="javascript:void(0);" onclick="confirmDelete('@document.Id', '@document.Title')" title="Delete">
+                                            <i class="bi bi-trash"></i>
+                                        </a>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="5" style="padding: 60px 20px; text-align: center;">
+                                <i class="bi bi-file-earmark-text" style="font-size: 48px; color: #d0d0d0; margin-bottom: 16px; display: block;"></i>
+                                <h6 style="font-weight: 500; color: #40424C;">No Documents Yet</h6>
+                                <p style="font-size: 13px; color: #6c757d; margin-bottom: 24px;">Create your first document to get started</p>
+                                <button class="btn text-white" style="background-color: #262626; font-size: 13px; padding: 6px 16px;" onclick="loadCreateForm()">
+                                    Create Document
+                                </button>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Create/Edit Offcanvas -->
+<div class="offcanvas offcanvas-end" tabindex="-1" id="documentOffcanvas" aria-labelledby="documentOffcanvasLabel" style="width: 500px; font-family: 'Poppins', sans-serif; border-left: 1px solid #e0e0e0;">
+    <div class="offcanvas-header" style="background-color: #fff; border-bottom: 1px solid #e5e7eb; padding: 1.25rem 1.5rem;">
+        <h5 id="documentOffcanvasLabel" class="offcanvas-title" style="font-size: 16px; font-weight: 600; color: #40424C; margin: 0;">Create Document</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+    </div>
+    <div class="offcanvas-body" style="background-color: #fff; padding: 1.5rem;">
+        <div id="offcanvasContent" style="height: 100%;">
+            <div class="text-center mt-5">
+                <div class="spinner-border" style="color: #262626;" role="status">
+                    <span class="visually-hidden">Loading...</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <!-- jQuery -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <!-- Toastr JS -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.js"></script>
+    <!-- SweetAlert2 -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    
+    <script>
+        toastr.options = {
+            "closeButton": true,
+            "progressBar": true,
+            "positionClass": "toast-bottom-right",
+            "timeOut": "3000",
+            "extendedTimeOut": "1000"
+        };
+        
+        @if (TempData["Success"] != null)
+        {
+            <text>
+            toastr.success('@TempData["Success"]');
+            </text>
+        }
+        
+        @if (TempData["Error"] != null)
+        {
+            <text>
+            toastr.error('@TempData["Error"]');
+            </text>
+        }
+        
+        var documentOffcanvas = new bootstrap.Offcanvas(document.getElementById('documentOffcanvas'));
+        var companyId = '@companyId';
+
+        function loadCreateForm() {
+            var url = '@Url.Action("Create")' + '?companyId=' + companyId;
+            
+            $('#offcanvasContent').html('<div class="text-center mt-5"><div class="spinner-border" style="color: #262626;" role="status"><span class="visually-hidden">Loading...</span></div></div>');
+            $('#documentOffcanvasLabel').text('Create Document');
+            documentOffcanvas.show();
+
+            $.get(url, function(data) {
+                $('#offcanvasContent').html(data);
+            });
+        }
+
+        function loadEditForm(id) {
+            var url = '@Url.Action("Edit")/' + id;
+            
+            $('#offcanvasContent').html('<div class="text-center mt-5"><div class="spinner-border" style="color: #262626;" role="status"><span class="visually-hidden">Loading...</span></div></div>');
+            $('#documentOffcanvasLabel').text('Edit Document');
+            documentOffcanvas.show();
+
+            $.get(url, function(data) {
+                $('#offcanvasContent').html(data);
+            });
+        }
+
+        function confirmDelete(documentId, documentName) {
+            Swal.fire({
+                title: 'Delete Document?',
+                text: `Are you sure you want to delete "${documentName}"? This action cannot be undone.`,
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#dc3545',
+                cancelButtonColor: '#6c757d',
+                confirmButtonText: 'Yes, delete it!',
+                cancelButtonText: 'Cancel'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    var form = document.createElement('form');
+                    form.method = 'POST';
+                    form.action = '@Url.Action("DeleteConfirmed")';
+                    
+                    var idInput = document.createElement('input');
+                    idInput.type = 'hidden';
+                    idInput.name = 'id';
+                    idInput.value = documentId;
+                    form.appendChild(idInput);
+                    
+                    var token = document.createElement('input');
+                    token.type = 'hidden';
+                    token.name = '__RequestVerificationToken';
+                    token.value = document.querySelector('input[name="__RequestVerificationToken"]').value;
+                    form.appendChild(token);
+                    
+                    document.body.appendChild(form);
+                    form.submit();
+                }
+            });
+        }
+        
+        window.confirmDelete = confirmDelete;
+        window.loadEditForm = loadEditForm;
+
+        // Search functionality matching text content of rows
+        document.getElementById('searchInput').addEventListener('input', function(e) {
+            const searchTerm = e.target.value.toLowerCase();
+            const rows = document.querySelectorAll('.document-table tbody tr');
+            
+            rows.forEach(row => {
+                if (row.children.length === 1) return; // Skip empty state row
+                const text = row.textContent.toLowerCase();
+                row.style.display = text.includes(searchTerm) ? '' : 'none';
+            });
+        });
+    </script>
+}

@@ -1,0 +1,283 @@
+@model CRM.Core.Models.Document
+
+@{
+    var isEdit = Model.Id != Guid.Empty;
+    var actionUrl = isEdit ? Url.Action("Edit", new { id = Model.Id }) : Url.Action("Create");
+    var companyId = ViewBag.CompanyId as Guid?;
+    var products = ViewBag.Products as List<CRM.Core.Models.Product>;
+    var hasExistingFile = !string.IsNullOrEmpty(Model.Link);
+}
+
+<form id="documentForm" method="post" action="@actionUrl" enctype="multipart/form-data">
+    @Html.AntiForgeryToken()
+    @Html.HiddenFor(m => m.Id)
+    
+    <div class="row">
+        <div class="col-md-12">
+            <div id="validationErrors" class="alert alert-danger" role="alert" style="display:none;"></div>
+            
+            <!-- Document Code -->
+            <div class="mb-3">
+                <label class="form-label" style="font-size: 13px; color: #6c757d; font-weight: 500;">Document Code:</label>
+                <input asp-for="DocumentCode" class="form-control" placeholder="Add Task Name" style="font-size: 12px; padding: 10px; border: 1px solid #e0e0e0; border-radius: 6px;" />
+                <span asp-validation-for="DocumentCode" class="text-danger"></span>
+            </div>
+            
+            <!-- Document Name -->
+            <div class="mb-3">
+                <label class="form-label" style="font-size: 13px; color: #6c757d; font-weight: 500;">Document Name:</label>
+                <input asp-for="Title" class="form-control" placeholder="Add Task Name" style="font-size: 12px; padding: 10px; border: 1px solid #e0e0e0; border-radius: 6px;" />
+                <span asp-validation-for="Title" class="text-danger"></span>
+            </div>
+            
+            <!-- Product Name -->
+            <div class="mb-3">
+                <label class="form-label" style="font-size: 13px; color: #6c757d; font-weight: 500;">Product Name:</label>
+                <select id="productSelector" name="ProductId" class="form-control" required style="font-size: 12px; padding: 10px; border: 1px solid #e0e0e0; border-radius: 6px;" @(isEdit ? "disabled" : "")>
+                    <option value="">Add Task Name</option>
+                    @if (products != null && products.Any())
+                    {
+                        @foreach (var product in products)
+                        {
+                            <option value="@product.Id" selected="@(Model.ProductId == product.Id)">@product.ProductName</option>
+                        }
+                    }
+                </select>
+                @if (isEdit)
+                {
+                    <input type="hidden" name="ProductId" value="@Model.ProductId" />
+                }
+                <span class="text-danger" id="productError"></span>
+            </div>
+            
+            <!-- Document Upload -->
+            <div class="mb-3">
+                <label class="form-label" style="font-size: 13px; color: #6c757d; font-weight: 500;">Document Upload:</label>
+                @if (hasExistingFile)
+                {
+                    <div class="mb-2" style="padding: 10px; background-color: #f8f9fa; border-radius: 6px; display: flex; align-items: center; justify-content: space-between;">
+                        <div style="display: flex; align-items: center; gap: 8px;">
+                            <i class="ph ph-file" style="font-size: 20px; color: #414042;"></i>
+                            <a href="@Model.Link" target="_blank" style="font-size: 12px; color: #007bff; text-decoration: none;">View Current Document</a>
+                        </div>
+                        <span style="font-size: 11px; color: #6c757d;">Upload new file to replace</span>
+                    </div>
+                }
+                <div class="upload-area" id="uploadArea" style="border: 2px dashed #e0e0e0; border-radius: 8px; padding: 40px; text-align: center; background-color: #fafafa; cursor: pointer; transition: all 0.3s;">
+                    <input type="file" id="fileInput" name="uploadedFile" accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png" style="display: none;" />
+                    <div id="uploadPlaceholder">
+                        <i class="ph ph-upload-simple" style="font-size: 48px; color: #9ca3af; margin-bottom: 12px;"></i>
+                        <p style="font-size: 12px; color: #6c757d; margin: 0;">Click to upload or drag and drop</p>
+                        <p style="font-size: 11px; color: #9ca3af; margin-top: 4px;">PDF, DOC, XLS, JPG, PNG (Max 10MB)</p>
+                    </div>
+                    <div id="fileInfo" style="display: none;">
+                        <i class="ph ph-file" style="font-size: 48px; color: #414042; margin-bottom: 12px;"></i>
+                        <p id="fileName" style="font-size: 12px; color: #414042; margin: 0; font-weight: 500;"></p>
+                        <p id="fileSize" style="font-size: 11px; color: #6c757d; margin-top: 4px;"></p>
+                        <button type="button" class="btn btn-sm btn-outline-secondary mt-2" onclick="clearFile()" style="font-size: 11px;">Remove</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="mt-4 text-end">
+        <button type="button" class="btn" data-bs-dismiss="offcanvas" style="background-color: #414042; color: #fff; border: none; padding: 8px 24px; border-radius: 6px; font-size: 12px;">Cancel</button>
+        @if (!isEdit)
+        {
+            <button type="button" class="btn ms-2" onclick="submitDocumentForm('saveAndNew')" style="background-color: #fff; color: #414042; border: 1px solid #e0e0e0; padding: 8px 24px; border-radius: 6px; font-size: 12px;">Save & New</button>
+        }
+        <button type="button" class="btn ms-2" onclick="submitDocumentForm('save')" style="background-color: #fff; color: #414042; border: 1px solid #e0e0e0; padding: 8px 24px; border-radius: 6px; font-size: 12px;">Save</button>
+    </div>
+</form>
+
+<style>
+    .upload-area:hover {
+        border-color: #414042;
+        background-color: #f5f5f5;
+    }
+    
+    .upload-area.dragover {
+        border-color: #414042;
+        background-color: #e8e8e8;
+    }
+</style>
+
+<script>
+    (function() {
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInput = document.getElementById('fileInput');
+        const uploadPlaceholder = document.getElementById('uploadPlaceholder');
+        const fileInfo = document.getElementById('fileInfo');
+        const fileName = document.getElementById('fileName');
+        const fileSize = document.getElementById('fileSize');
+        
+        // Click to upload
+        uploadArea.addEventListener('click', function(e) {
+            if (e.target.tagName !== 'BUTTON') {
+                fileInput.click();
+            }
+        });
+        
+        // File selected
+        fileInput.addEventListener('change', function(e) {
+            if (this.files && this.files[0]) {
+                displayFileInfo(this.files[0]);
+            }
+        });
+        
+        // Drag and drop
+        uploadArea.addEventListener('dragover', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            this.classList.add('dragover');
+        });
+        
+        uploadArea.addEventListener('dragleave', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            this.classList.remove('dragover');
+        });
+        
+        uploadArea.addEventListener('drop', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            this.classList.remove('dragover');
+            
+            if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+                fileInput.files = e.dataTransfer.files;
+                displayFileInfo(e.dataTransfer.files[0]);
+            }
+        });
+        
+        function displayFileInfo(file) {
+            fileName.textContent = file.name;
+            fileSize.textContent = formatFileSize(file.size);
+            uploadPlaceholder.style.display = 'none';
+            fileInfo.style.display = 'block';
+        }
+        
+        function formatFileSize(bytes) {
+            if (bytes === 0) return '0 Bytes';
+            const k = 1024;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return Math.round(bytes / Math.pow(k, i) * 100) / 100 + ' ' + sizes[i];
+        }
+        
+        window.clearFile = function() {
+            fileInput.value = '';
+            uploadPlaceholder.style.display = 'block';
+            fileInfo.style.display = 'none';
+        };
+    })();
+    
+    function submitDocumentForm(action) {
+        const form = document.getElementById('documentForm');
+        const formData = new FormData(form);
+        
+        // Validate Product
+        const productId = formData.get('ProductId');
+        if (!productId || productId === '') {
+            toastr.error('Please select a product');
+            return;
+        }
+        
+        // Validate Document Code
+        const documentCode = formData.get('DocumentCode');
+        if (!documentCode || documentCode.trim() === '') {
+            toastr.error('Please enter a document code');
+            return;
+        }
+        
+        // Validate Document Name
+        const title = formData.get('Title');
+        if (!title || title.trim() === '') {
+            toastr.error('Please enter a document name');
+            return;
+        }
+        
+        if (action === 'saveAndNew') {
+            formData.append('saveAction', 'saveAndNew');
+        }
+        
+        // Show loading state
+        const saveButtons = document.querySelectorAll('[onclick*="submitDocumentForm"]');
+        saveButtons.forEach(btn => {
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Saving...';
+        });
+        
+        $.ajax({
+            url: form.action,
+            type: 'POST',
+            data: formData,
+            processData: false,
+            contentType: false,
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest'
+            },
+            success: function(response) {
+                console.log('Success response:', response);
+                
+                if (response.success && response.action === 'saveAndNew') {
+                    toastr.success('Document created successfully!');
+                    // Clear the form for new entry
+                    document.getElementById('documentForm').reset();
+                    clearFile();
+                    
+                    // Re-enable buttons
+                    saveButtons.forEach(btn => {
+                        btn.disabled = false;
+                        btn.innerHTML = btn.getAttribute('data-original-text') || 'Save';
+                    });
+                } else if (response.success) {
+                    toastr.success('Document saved successfully!');
+                    // Close offcanvas and reload page
+                    var offcanvasElement = document.getElementById('documentOffcanvas');
+                    var offcanvasInstance = bootstrap.Offcanvas.getInstance(offcanvasElement);
+                    if (offcanvasInstance) {
+                        offcanvasInstance.hide();
+                    }
+                    setTimeout(function() {
+                        window.location.reload();
+                    }, 300);
+                } else {
+                    toastr.error(response.message || 'Failed to save document');
+                    // Re-enable buttons
+                    saveButtons.forEach(btn => {
+                        btn.disabled = false;
+                        btn.innerHTML = btn.getAttribute('data-original-text') || 'Save';
+                    });
+                }
+            },
+            error: function(xhr, status, error) {
+                console.error('Error response:', xhr.responseText);
+                console.error('Status:', status);
+                console.error('Error:', error);
+                
+                if (xhr.responseText) {
+                    try {
+                        const errorData = JSON.parse(xhr.responseText);
+                        toastr.error(errorData.message || 'Failed to save document');
+                    } catch (e) {
+                        // If response is HTML (validation errors), show in offcanvas
+                        $('#offcanvasContent').html(xhr.responseText);
+                    }
+                } else {
+                    toastr.error('An error occurred while saving the document');
+                }
+                
+                // Re-enable buttons
+                saveButtons.forEach(btn => {
+                    btn.disabled = false;
+                    btn.innerHTML = btn.getAttribute('data-original-text') || 'Save';
+                });
+            }
+        });
+    }
+</script>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+}

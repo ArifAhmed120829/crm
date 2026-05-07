@@ -1,0 +1,438 @@
+@model IEnumerable<CRM.Core.Models.Pipeline>
+
+@{
+    ViewData["Title"] = "Sales Pipeline";
+    var productId = ViewBag.ProductId;
+    var productName = ViewBag.ProductName;
+    var companyId = ViewBag.CompanyId;
+    var companyName = ViewBag.CompanyName;
+    var isCompanyView = ViewBag.IsCompanyView ?? false;
+    var hasAvailableProducts = ViewBag.HasAvailableProducts ?? true;
+}
+
+<!-- Google Fonts -->
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<!-- Phosphor Icons -->
+<link rel="stylesheet" href="https://unpkg.com/@@phosphor-icons/web@@2.0.3/src/regular/style.css">
+<!-- Bootstrap Icons -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
+<!-- Toastr CSS -->
+<link href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.css" rel="stylesheet" />
+
+<style>
+    * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+    }
+
+    body {
+        font-family: 'Poppins', sans-serif;
+        background-color: #f9fafb;
+    }
+
+    .pipeline-page {
+        padding: 24px;
+        max-width: 1400px;
+        margin: 0 auto;
+    }
+
+    .pipeline-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 24px;
+    }
+
+    .pipeline-title {
+        font-size: 20px;
+        font-weight: 600;
+        color: #111827;
+        margin: 0;
+    }
+
+    .create-btn {
+        background-color: #1f2937;
+        color: #ffffff;
+        border: none;
+        padding: 8px 20px;
+        border-radius: 6px;
+        font-size: 13px;
+        font-weight: 500;
+        cursor: pointer;
+        font-family: 'Poppins', sans-serif;
+        transition: background-color 0.2s;
+    }
+
+    .create-btn:hover {
+        background-color: #111827;
+    }
+
+    .filter-btn {
+        background-color: #ffffff;
+        color: #4b5563;
+        border: 1px solid #e5e7eb;
+        width: 36px;
+        height: 36px;
+        border-radius: 6px;
+        font-size: 16px;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.2s;
+    }
+
+    .filter-btn:hover {
+        background-color: #f3f4f6;
+        border-color: #d1d5db;
+    }
+
+    .pipeline-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+        gap: 24px;
+        margin-bottom: 40px;
+    }
+
+    .pipeline-card {
+        background: #ffffff;
+        border: 1px solid #e5e7eb;
+        border-radius: 12px;
+        padding: 24px;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+        transition: box-shadow 0.2s;
+    }
+
+    .pipeline-card:hover {
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    }
+
+    .pipeline-card-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 20px;
+    }
+
+    .pipeline-name {
+        font-size: 18px;
+        font-weight: 600;
+        color: #111827;
+        margin: 0;
+    }
+
+    .product-subtitle {
+        font-size: 12px;
+        color: #6b7280;
+        margin: 4px 0 0 0;
+        font-weight: 400;
+    }
+
+    .pipeline-actions {
+        display: flex;
+        gap: 8px;
+    }
+
+    .action-icon {
+        width: 30px;
+        height: 30px;
+        border-radius: 6px;
+        border: 1px solid #e5e7eb;
+        background: #ffffff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: all 0.2s;
+        text-decoration: none;
+    }
+
+    .action-icon i.ph-pencil-simple {
+        color: #6b7280;
+        font-size: 16px;
+    }
+
+    .action-icon i.ph-trash {
+        color: #ef4444; /* Exact red from the screenshot */
+        font-size: 16px;
+    }
+
+    .action-icon:hover {
+        background: #f9fafb;
+        border-color: #d1d5db;
+    }
+
+    .stages-container {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px 6px; /* Row gap: 12px, Column gap: 6px */
+        margin-top: 16px;
+    }
+
+    .stage-badge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        height: 32px;
+        padding: 0 16px 0 24px;
+        font-size: 13px;
+        font-weight: 500;
+        background-color: #e5e7eb;
+        color: #111827;
+        white-space: nowrap;
+        /* Arrow Left (cut in) and Arrow Right (pointy) */
+        clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 0 100%, 12px 50%);
+    }
+
+    .stage-badge:first-child {
+        padding: 0 16px 0 16px; /* Less left padding since there is no cut-in */
+        /* Flat Left and Arrow Right (pointy) */
+        clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 0 100%);
+    }
+
+    .empty-state {
+        text-align: center;
+        padding: 80px 20px;
+        background: #ffffff;
+        border: 1px solid #e5e7eb;
+        border-radius: 12px;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    }
+
+    .empty-state-icon {
+        font-size: 64px;
+        color: #d1d5db;
+        margin-bottom: 16px;
+    }
+
+    .empty-state-title {
+        font-size: 18px;
+        font-weight: 600;
+        color: #111827;
+        margin-bottom: 8px;
+    }
+
+    .empty-state-text {
+        font-size: 14px;
+        color: #6b7280;
+        margin-bottom: 24px;
+    }
+</style>
+
+<div class="pipeline-page">
+    @Html.AntiForgeryToken()
+
+    <!-- Header -->
+    <div class="pipeline-header">
+        <h1 class="pipeline-title">Sales Pipeline</h1>
+        
+        <div style="display: flex; gap: 12px; align-items: center;">
+            <button class="filter-btn" title="Filter">
+                <i class="ph ph-sliders"></i>
+            </button>
+            @if (hasAvailableProducts)
+            {
+                <button class="create-btn" onclick="loadCreateForm()">
+                    Create
+                </button>
+            }
+            else
+            {
+                <button class="create-btn" disabled title="All products have pipelines" style="opacity: 0.5; cursor: not-allowed;">
+                    Create
+                </button>
+            }
+        </div>
+    </div>
+
+    <!-- Pipeline Grid -->
+    @if (Model != null && Model.Any())
+    {
+        <div class="pipeline-grid">
+            @foreach (var pipeline in Model)
+            {
+                <div class="pipeline-card" style="cursor: pointer;">
+                    <div class="pipeline-card-header">
+                    <h3 class="pipeline-name">@pipeline.Name</h3>
+                        <!-- <div>
+                            
+                            @if (isCompanyView && pipeline.Product != null)
+                            {
+                                <p class="product-subtitle">@pipeline.Product.ProductName</p>
+                            }
+                        </div> -->
+                        <div class="pipeline-actions" onclick="event.stopPropagation();">
+                            <a href="javascript:void(0);" onclick="loadEditForm('@pipeline.Id')" class="action-icon" title="Edit">
+                                <i class="ph ph-pencil-simple"></i>
+                            </a>
+                            <a href="javascript:void(0);" onclick="confirmDelete('@pipeline.Id', '@pipeline.Name')" class="action-icon delete" title="Delete">
+                                <i class="ph ph-trash"></i>
+                            </a>
+                        </div>
+                    </div>
+
+                    <div class="stages-container">
+                        @if (!string.IsNullOrEmpty(pipeline.Stage))
+                        {
+                            var stages = pipeline.Stage.Split(',', StringSplitOptions.RemoveEmptyEntries);
+                            foreach (var stage in stages)
+                            {
+                                <span class="stage-badge">@stage.Trim()</span>
+                            }
+                        }
+                        else
+                        {
+                            <span class="stage-badge" style="clip-path: none; padding: 0 16px; border-radius: 4px;">No stages defined</span>
+                        }
+                    </div>
+
+                    <div style="margin-top: 16px; padding-top: 16px; border-top: 1px solid #e5e7eb;">
+                        <div style="display: flex; align-items: center; gap: 8px; font-size: 12px; color: #6b7280;">
+                            <i class="bi bi-clock" style="font-size: 14px;"></i>
+                            <span>Stage Duration: <strong style="color: #111827;">@pipeline.StageDurationDays days</strong></span>
+                        </div>
+                        <div style="font-size: 11px; color: #9ca3af; margin-top: 4px; margin-left: 22px;">
+                            Notification sent after @pipeline.StageDurationDays days in any stage
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="empty-state">
+            <div class="empty-state-icon">
+                <i class="ph ph-funnel"></i>
+            </div>
+            <h2 class="empty-state-title">No Pipelines Yet</h2>
+            @if (isCompanyView)
+            {
+                <p class="empty-state-text">No pipelines have been created for any products in this company</p>
+            }
+            else
+            {
+                <p class="empty-state-text">Create your first sales pipeline to start tracking your deals</p>
+                <button class="create-btn" onclick="loadCreateForm()">
+                    <i class="ph ph-plus"></i> Create Pipeline
+                </button>
+            }
+        </div>
+    }
+</div>
+
+
+
+<!-- Create/Edit Offcanvas -->
+<div class="offcanvas offcanvas-end" tabindex="-1" id="pipelineOffcanvas" aria-labelledby="pipelineOffcanvasLabel" style="width: 500px; font-family: 'Poppins', sans-serif;">
+    <div class="offcanvas-header" style="background-color: #fff; border-bottom: 1px solid #e5e7eb; padding: 20px 24px;">
+        <h5 id="pipelineOffcanvasLabel" class="offcanvas-title" style="font-size: 16px; font-weight: 600; color: #111827; margin: 0;">Create Stage</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+    </div>
+    <div class="offcanvas-body" style="background-color: #fff; padding: 24px;">
+        <div id="offcanvasContent">
+            <div class="text-center mt-5">
+                <div class="spinner-border" style="color: #111827;" role="status">
+                    <span class="visually-hidden">Loading...</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <!-- jQuery -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <!-- Toastr JS -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.js"></script>
+    <!-- SweetAlert2 -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    
+    <script>
+        toastr.options = {
+            "closeButton": true,
+            "progressBar": true,
+            "positionClass": "toast-bottom-right",
+            "timeOut": "3000",
+            "extendedTimeOut": "1000"
+        };
+        
+        @if (TempData["Success"] != null)
+        {
+            <text>
+            toastr.success('@TempData["Success"]');
+            </text>
+        }
+        
+        @if (TempData["Error"] != null)
+        {
+            <text>
+            toastr.error('@TempData["Error"]');
+            </text>
+        }
+        
+        var pipelineOffcanvas = new bootstrap.Offcanvas(document.getElementById('pipelineOffcanvas'));
+        var companyId = '@companyId';
+
+        function loadCreateForm() {
+            var url = '@Url.Action("Create")' + '?companyId=' + companyId;
+            
+            $('#offcanvasContent').html('<div class="text-center mt-5"><div class="spinner-border" style="color: #111827;" role="status"><span class="visually-hidden">Loading...</span></div></div>');
+            $('#pipelineOffcanvasLabel').text('Create Stage');
+            pipelineOffcanvas.show();
+
+            $.get(url, function(data) {
+                $('#offcanvasContent').html(data);
+            });
+        }
+
+        function loadEditForm(id) {
+            var url = '@Url.Action("Edit")/' + id;
+            
+            $('#offcanvasContent').html('<div class="text-center mt-5"><div class="spinner-border" style="color: #111827;" role="status"><span class="visually-hidden">Loading...</span></div></div>');
+            $('#pipelineOffcanvasLabel').text('Edit Stage');
+            pipelineOffcanvas.show();
+
+            $.get(url, function(data) {
+                $('#offcanvasContent').html(data);
+            });
+        }
+
+        function confirmDelete(pipelineId, pipelineName) {
+            Swal.fire({
+                title: 'Delete Pipeline?',
+                text: `Are you sure you want to delete "${pipelineName}"? This action cannot be undone.`,
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#dc3545',
+                cancelButtonColor: '#6c757d',
+                confirmButtonText: 'Yes, delete it!',
+                cancelButtonText: 'Cancel'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    var form = document.createElement('form');
+                    form.method = 'POST';
+                    form.action = '@Url.Action("DeleteConfirmed")';
+                    
+                    var idInput = document.createElement('input');
+                    idInput.type = 'hidden';
+                    idInput.name = 'id';
+                    idInput.value = pipelineId;
+                    form.appendChild(idInput);
+                    
+                    var token = document.createElement('input');
+                    token.type = 'hidden';
+                    token.name = '__RequestVerificationToken';
+                    token.value = document.querySelector('input[name="__RequestVerificationToken"]').value;
+                    form.appendChild(token);
+                    
+                    document.body.appendChild(form);
+                    form.submit();
+                }
+            });
+        }
+        
+        window.confirmDelete = confirmDelete;
+    </script>
+}

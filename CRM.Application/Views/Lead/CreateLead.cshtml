@@ -1,0 +1,577 @@
+@{
+    ViewData["Title"] = "Create Lead";
+}
+
+@section Styles {
+    <!-- Flatpickr CSS -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+    
+    <style>
+        .container-wrapper {
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+        }
+
+        .form-card {
+            width: 680px;
+            background-color: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+            border: none;
+        }
+
+        .form-header {
+            padding: 16px 20px;
+            border-bottom: 1px solid #e5e5e5;
+            display: flex;
+            justify-content: between;
+            align-items: center;
+            background-color: white;
+        }
+
+        .form-header h5 {
+            margin: 0;
+            font-size: 16px;
+            font-weight: 500;
+            color: #333;
+        }
+
+        .header-buttons {
+            display: flex;
+            gap: 12px;
+        }
+
+        .header-btn {
+            border: none;
+            background: none;
+            cursor: pointer;
+            padding: 4px;
+            color: #666;
+            font-size: 18px;
+        }
+
+        .form-content {
+            padding: 30px 32px;
+        }
+
+        .logo-section {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-bottom: 32px;
+        }
+
+        .logo-container {
+            position: relative;
+            margin-bottom: 12px;
+        }
+
+        .logo-placeholder {
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            background-color: #f0f0f0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            border: 1px solid #e5e5e5;
+        }
+
+        .camera-btn {
+            position: absolute;
+            bottom: 0;
+            right: 0;
+            width: 28px;
+            height: 28px;
+            background-color: #1a1a1a;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            border: 2px solid white;
+            color: white;
+            font-size: 14px;
+        }
+
+        .logo-label {
+            margin: 0;
+            font-size: 13px;
+            color: #666;
+            font-weight: 400;
+        }
+
+        .form-label {
+            font-size: 12px;
+            color: #666;
+            margin-bottom: 6px;
+            display: block;
+            font-weight: 400;
+        }
+
+        .form-control,
+        .form-select {
+            font-size: 13px;
+            padding: 8px 12px;
+            height: 38px;
+            border: 1px solid #e5e5e5;
+            color: #333;
+            border-radius: 4px;
+        }
+
+        .form-control:focus,
+        .form-select:focus {
+            border-color: #171717;
+            box-shadow: 0 0 0 0.2rem rgba(23, 23, 23, 0.1);
+        }
+
+        .input-group-relative {
+            position: relative;
+        }
+
+        .input-addon-btn {
+            position: absolute;
+            right: 8px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 20px;
+            height: 20px;
+            background-color: #1a1a1a;
+            border: none;
+            border-radius: 2px;
+            color: white;
+            font-size: 16px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            font-weight: bold;
+            line-height: 1;
+            padding: 0;
+        }
+
+        .form-check {
+            padding-left: 24px;
+            display: flex;
+            align-items: center;
+        }
+
+        .form-check-input {
+            margin-top: 0;
+            margin-right: 8px;
+            width: 1em;
+            height: 1em;
+        }
+
+        .form-check-input:checked {
+            background-color: #171717;
+            border-color: #171717;
+        }
+
+        .form-check-input:focus {
+            border-color: #171717;
+            box-shadow: 0 0 0 0.2rem rgba(23, 23, 23, 0.1);
+        }
+
+        .form-check-label {
+            font-size: 13px;
+            color: #666;
+            font-weight: 400;
+            margin-bottom: 0;
+        }
+
+        .flatpickr-day.selected,
+        .flatpickr-day.startRange,
+        .flatpickr-day.endRange,
+        .flatpickr-day.selected.inRange,
+        .flatpickr-day.startRange.inRange,
+        .flatpickr-day.endRange.inRange,
+        .flatpickr-day.selected:focus,
+        .flatpickr-day.startRange:focus,
+        .flatpickr-day.endRange:focus,
+        .flatpickr-day.selected:hover,
+        .flatpickr-day.startRange:hover,
+        .flatpickr-day.endRange:hover,
+        .flatpickr-day.selected.prevMonthDay,
+        .flatpickr-day.startRange.prevMonthDay,
+        .flatpickr-day.endRange.prevMonthDay,
+        .flatpickr-day.selected.nextMonthDay,
+        .flatpickr-day.startRange.nextMonthDay,
+        .flatpickr-day.endRange.nextMonthDay {
+            background-color: #171717 !important;
+            box-shadow: 0 0.125rem 0.25rem 0 rgba(23, 23, 23, 0.4) !important;
+            color: white !important;
+            border-color: #171717 !important;
+        }
+
+        .flatpickr-day.inRange,
+        .flatpickr-day.prevMonthDay.inRange,
+        .flatpickr-day.nextMonthDay.inRange,
+        .flatpickr-day.today.inRange,
+        .flatpickr-day.prevMonthDay.today.inRange,
+        .flatpickr-day.nextMonthDay.today.inRange {
+            background-color: rgba(23, 23, 23, 0.1) !important;
+            color: #333 !important;
+            border-color: transparent !important;
+        }
+
+        .flatpickr-day.inRange:not(.startRange, .endRange) {
+            border-radius: 0 !important;
+        }
+
+        .flatpickr-day.selected.startRange,
+        .flatpickr-day.startRange.startRange,
+        .flatpickr-day.endRange.startRange {
+            border-end-end-radius: 0 !important;
+            border-start-end-radius: 0 !important;
+        }
+
+        .flatpickr-day.selected.endRange,
+        .flatpickr-day.startRange.endRange,
+        .flatpickr-day.endRange.endRange {
+            border-end-start-radius: 0 !important;
+            border-start-start-radius: 0 !important;
+        }
+
+        .button-group {
+            display: flex;
+            justify-content: flex-end;
+            gap: 12px;
+            margin-top: 32px;
+            padding-top: 24px;
+        }
+
+        .btn-dark {
+            background-color: #1a1a1a;
+            color: white;
+            border: none;
+            padding: 8px 24px;
+            font-size: 13px;
+            font-weight: 400;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+        .btn-dark:hover {
+            background-color: #333;
+        }
+
+        .btn-secondary {
+            background-color: white;
+            color: #333;
+            border: 1px solid #e5e5e5;
+            padding: 8px 20px;
+            font-size: 13px;
+            font-weight: 400;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+        .btn-secondary:hover {
+            background-color: #f9f9f9;
+        }
+
+        .btn-outline-dark {
+            background-color: white;
+            color: #333;
+            border: 1px solid #e5e5e5;
+            padding: 8px 24px;
+            font-size: 13px;
+            font-weight: 400;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+        .btn-outline-dark:hover {
+            background-color: #f9f9f9;
+        }
+
+        svg {
+            stroke: #d0d0d0;
+            stroke-width: 1.5;
+            fill: none;
+        }
+
+        .btn-outline-secondary.dropdown-toggle {
+            font-size: 13px;
+            padding: 8px 12px;
+            height: 38px;
+            border: 1px solid #e5e5e5;
+            color: #333;
+            background-color: white;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .btn-outline-secondary.dropdown-toggle:hover,
+        .btn-outline-secondary.dropdown-toggle:focus,
+        .btn-outline-secondary.dropdown-toggle:active,
+        .btn-outline-secondary.dropdown-toggle.show {
+            background-color: white !important;
+            border-color: #171717 !important;
+            color: #333 !important;
+            box-shadow: 0 0 0 0.2rem rgba(23, 23, 23, 0.1) !important;
+        }
+
+        .btn-outline-secondary.dropdown-toggle::after {
+            margin-left: auto;
+        }
+
+        .dropdown-menu .dropdown-item:hover,
+        .dropdown-menu .dropdown-item:focus {
+            background-color: rgba(23, 23, 23, 0.1) !important;
+            color: #333 !important;
+        }
+
+        .dropdown-menu .dropdown-item:active {
+            background-color: #171717 !important;
+            color: white !important;
+        }
+    </style>
+}
+
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h4 class="mb-1">Create Lead</h4>
+                    <nav aria-label="breadcrumb">
+                        <ol class="breadcrumb mb-0">
+                            <li class="breadcrumb-item">
+                                <a href="javascript:void(0);">Home</a>
+                            </li>
+                            <li class="breadcrumb-item">
+                                <a href="javascript:void(0);">CRM</a>
+                            </li>
+                            <li class="breadcrumb-item active">Create Lead</li>
+                        </ol>
+                    </nav>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="container-wrapper">
+        <div class="form-card">
+            <div class="form-header">
+                <h5>Create Lead</h5>
+                <div class="header-buttons">
+                    <button class="header-btn">−</button>
+                    <button class="header-btn">✕</button>
+                </div>
+            </div>
+
+            <div class="form-content">
+                <!-- Logo Section -->
+                <div class="logo-section">
+                    <div class="logo-container">
+                        <div class="logo-placeholder" id="logoPlaceholder">
+                            <svg width="48" height="48" viewBox="0 0 24 24">
+                                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                                <circle cx="12" cy="7" r="4" />
+                            </svg>
+                        </div>
+                        <input type="file" id="logoUpload" accept="image/*" style="display: none;">
+                        <div class="camera-btn" id="cameraBtn">
+                            <i class="icon-base bx bx-camera"></i>
+                        </div>
+                    </div>
+                    <p class="logo-label">Product Logo</p>
+                </div>
+
+                <form asp-action="Create" method="post">
+                    <div class="row g-3">
+                        <!-- Company Name -->
+                        <div class="col-6">
+                            <label for="companyName" class="form-label">Company Name</label>
+                            <input type="text" class="form-control" id="companyName" name="CompanyName" placeholder="Enter company name">
+                        </div>
+
+                        <!-- Employee -->
+                        <div class="col-6">
+                            <label for="employee" class="form-label">Employee</label>
+                            <input type="text" class="form-control" id="employee" name="Employee" placeholder="Enter employee count">
+                        </div>
+
+                        <!-- Owner Name -->
+                        <div class="col-6">
+                            <label for="ownerName" class="form-label">Owner Name</label>
+                            <input type="text" class="form-control" id="ownerName" name="OwnerName" placeholder="Enter owner name">
+                        </div>
+
+                        <!-- Designation -->
+                        <div class="col-6">
+                            <label for="designation" class="form-label">Designation</label>
+                            <input type="text" class="form-control" id="designation" name="Designation" placeholder="Enter designation">
+                        </div>
+
+                        <!-- Product Name -->
+                        <div class="col-6">
+                            <label for="productName" class="form-label">Product Name</label>
+                            <input type="text" class="form-control" id="productName" name="ProductName" placeholder="Enter product name">
+                        </div>
+
+                        <!-- Product Code -->
+                        <div class="col-6">
+                            <label for="productCode" class="form-label">Product Code</label>
+                            <input type="text" class="form-control" id="productCode" name="ProductCode" placeholder="Enter product code">
+                        </div>
+
+                        <!-- Lead Source -->
+                        <div class="col-6">
+                            <label for="leadSource" class="form-label">Lead Source</label>
+                            <input type="text" class="form-control" id="leadSource" name="LeadSource" placeholder="Enter lead source">
+                        </div>
+
+                        <!-- Campaign Name -->
+                        <div class="col-6">
+                            <label for="campaignName" class="form-label">Campaign name</label>
+                            <input type="text" class="form-control" id="campaignName" name="CampaignName" placeholder="Enter campaign name">
+                        </div>
+
+                        <!-- Others Contact Person -->
+                        <div class="col-6">
+                            <label for="contactPerson" class="form-label">Others contact person</label>
+                            <input type="text" class="form-control" id="contactPerson" name="ContactPerson" placeholder="Enter contact person">
+                        </div>
+
+                        <!-- Designation with Add Button -->
+                        <div class="col-6">
+                            <label for="contactDesignation" class="form-label">Designation</label>
+                            <div class="input-group-relative">
+                                <input type="text" class="form-control" id="contactDesignation" name="ContactDesignation" placeholder="Enter designation" style="padding-right: 32px;">
+                                <button class="input-addon-btn" type="button" id="addContactBtn">+</button>
+                            </div>
+                        </div>
+
+                        <!-- Dynamic Contact Rows Container -->
+                        <div id="dynamicContactRows" class="col-12"></div>
+
+                        <!-- Date Range Picker -->
+                        <div class="col-6">
+                            <label for="dateRange" class="form-label">Date</label>
+                            <input type="text" class="form-control flatpickr-range" id="dateRange" name="DateRange" placeholder="DD-MM-YYYY to DD-MM-YYYY">
+                        </div>
+
+                        <!-- Template Name - Secondary Dropdown -->
+                        <div class="col-6">
+                            <label class="form-label">Template Name</label>
+                            <div class="btn-group w-100">
+                                <button type="button" class="btn btn-outline-secondary dropdown-toggle w-100 text-start" data-bs-toggle="dropdown" aria-expanded="false">
+                                    Select Template
+                                </button>
+                                <ul class="dropdown-menu w-100">
+                                    <li><a class="dropdown-item" href="javascript:void(0);">Halda</a></li>
+                                    <li><a class="dropdown-item" href="javascript:void(0);">OKR</a></li>
+                                    <li><a class="dropdown-item" href="javascript:void(0);">CRM</a></li>
+                                    <li><a class="dropdown-item" href="javascript:void(0);">Atrai</a></li>
+                                </ul>
+                            </div>
+                            <input type="hidden" id="templateName" name="TemplateName">
+                        </div>
+
+                        <!-- Zone -->
+                        <div class="col-6">
+                            <label for="zone" class="form-label">Zone</label>
+                            <input type="text" class="form-control" id="zone" name="Zone" placeholder="Enter zone">
+                        </div>
+
+                        <div class="col-6"></div>
+
+                        <!-- Follow Up Checkbox -->
+                        <div class="col-12">
+                            <div class="form-check form-check-dark">
+                                <input class="form-check-input" type="checkbox" id="followUp" name="FollowUp">
+                                <label class="form-check-label" for="followUp">
+                                    Follow Up ?
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- Lead Scoring Section -->
+                        <div class="col-12">
+                            @Html.Partial("_LeadScoringSection", null)
+                        </div>
+                    </div>
+
+                    <!-- Buttons -->
+                    <div class="button-group">
+                        <button type="button" class="btn-dark" onclick="window.history.back()">Cancel</button>
+                        <button type="submit" class="btn-secondary">Save & New</button>
+                        <button type="submit" class="btn-outline-dark">Save</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <!-- Flatpickr JS -->
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+    
+    <script>
+        // Logo Upload functionality
+        document.getElementById('cameraBtn').addEventListener('click', function() {
+            document.getElementById('logoUpload').click();
+        });
+
+        document.getElementById('logoUpload').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file && file.type.startsWith('image/')) {
+                const reader = new FileReader();
+                reader.onload = function(event) {
+                    const logoPlaceholder = document.getElementById('logoPlaceholder');
+                    logoPlaceholder.innerHTML = `<img src="${event.target.result}" alt="Product Logo" style="width: 100%; height: 100%; object-fit: cover; border-radius: 50%;">`;
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+
+        // Initialize Flatpickr Range Picker
+        flatpickr(".flatpickr-range", {
+            mode: "range",
+            dateFormat: "d-M-Y"
+        });
+
+        // Dropdown item click handler
+        document.querySelectorAll('.dropdown-menu .dropdown-item').forEach(item => {
+            item.addEventListener('click', function(e) {
+                e.preventDefault();
+                const button = this.closest('.btn-group').querySelector('.dropdown-toggle');
+                button.textContent = this.textContent;
+                document.getElementById('templateName').value = this.textContent;
+            });
+        });
+
+        // Add Contact Row functionality
+        let contactRowCounter = 1;
+        document.getElementById('addContactBtn').addEventListener('click', function() {
+            const container = document.getElementById('dynamicContactRows');
+            const newRow = document.createElement('div');
+            newRow.className = 'row g-3 mt-0';
+            newRow.innerHTML = `
+                <div class="col-6">
+                    <label for="contactPerson${contactRowCounter}" class="form-label">Others contact person</label>
+                    <input type="text" class="form-control" id="contactPerson${contactRowCounter}" name="ContactPersons[${contactRowCounter}]" placeholder="Enter contact person">
+                </div>
+                <div class="col-6">
+                    <label for="contactDesignation${contactRowCounter}" class="form-label">Designation</label>
+                    <div class="input-group-relative">
+                        <input type="text" class="form-control" id="contactDesignation${contactRowCounter}" name="ContactDesignations[${contactRowCounter}]" placeholder="Enter designation" style="padding-right: 32px;">
+                        <button class="input-addon-btn remove-contact-btn" type="button">−</button>
+                    </div>
+                </div>
+            `;
+            container.appendChild(newRow);
+            contactRowCounter++;
+
+            newRow.querySelector('.remove-contact-btn').addEventListener('click', function() {
+                newRow.remove();
+            });
+        });
+    </script>
+}

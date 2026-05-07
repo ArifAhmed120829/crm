@@ -1,0 +1,1196 @@
+@model IEnumerable<CRM.Core.Models.Product>
+
+@{
+    ViewData["Title"] = "Product List";
+    var companyId = ViewBag.CompanyId;
+    var companyName = ViewBag.CompanyName;
+}
+
+@functions {
+    public static string TruncateString(string value, int maxLength)
+    {
+        if (string.IsNullOrEmpty(value)) return value;
+        return value.Length <= maxLength ? value : value.Substring(0, maxLength) + "...";
+    }
+}
+
+<!-- Phosphor Icons -->
+<link rel="stylesheet" href="https://unpkg.com/@@phosphor-icons/web@@2.0.3/src/regular/style.css">
+<!-- Bootstrap Icons -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
+<!-- Toastr CSS -->
+<link href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.css" rel="stylesheet" />
+
+<style>
+    /* --- Global Theme (Black & White) --- */
+    .form-control:focus, .form-select:focus { 
+        box-shadow: none !important; 
+        border-color: #000 !important; 
+    }
+    .btn:focus, .btn:active { 
+        box-shadow: none !important; 
+        outline: none !important; 
+    }
+
+    /* Product List Specific Styles */
+    .product-page {
+        font-family: 'Poppins', sans-serif;
+        padding: 20px;
+    }
+    
+    .product-breadcrumb {
+        font-size: 14px;
+        margin-bottom: 20px;
+        color: #40424C;
+    }
+    
+    .product-breadcrumb a {
+        color: #007bff;
+        text-decoration: underline;
+        margin: 0 8px;
+    }
+    
+    .product-breadcrumb span {
+        color: #6c757d;
+        margin: 0 8px;
+    }
+    
+    .product-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 20px;
+    }
+    
+    .back-to-company-btn {
+        background-color: #6c757d;
+        color: #fff;
+        border: none;
+        padding: 8px 16px;
+        border-radius: 6px;
+        font-size: 14px;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        text-decoration: none;
+    }
+    
+    .back-to-company-btn:hover {
+        background-color: #5a6268;
+        color: #fff;
+    }
+    
+    .product-title {
+        font-size: 16px;
+        font-weight: 600;
+        color: #40424C;
+        margin: 0;
+    }
+    
+    .product-table-container {
+        background: #fff;
+        border: 1px solid #e0e0e0;
+        border-radius: 8px;
+        overflow: hidden;
+    }
+    
+    .product-table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+    
+    .product-table thead {
+        background-color: #f8f9fa;
+    }
+    
+    .product-table th {
+        padding: 16px;
+        text-align: left;
+        font-size: 14px;
+        font-weight: 600;
+        color: #40424C;
+        border-bottom: 1px solid #e0e0e0;
+    }
+    
+    .product-table td {
+        padding: 16px;
+        font-size: 12px;
+        color: #40424C;
+        border-bottom: 1px solid #f0f0f0;
+    }
+    
+    .product-table tbody tr:hover {
+        background-color: #f8f9fa;
+    }
+    
+    .product-name-cell {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+    
+    .product-name {
+        font-weight: 500;
+        color: #40424C;
+        font-size: 14px;
+    }
+    
+    .submodule-row {
+        display: none;
+    }
+    
+    .submodule-row.show {
+        display: table-row;
+    }
+    
+    .submodule-row td {
+        padding-left: 60px !important;
+        color: #6c757d;
+        font-size: 12px;
+    }
+    
+    .toggle-icon {
+        cursor: pointer;
+        transition: transform 0.3s ease;
+        color: #28a745;
+        font-size: 20px;
+        transform: rotate(-90deg); /* Default: pointing right */
+    }
+    
+    .toggle-icon.rotated {
+        transform: rotate(0deg); /* Expanded: pointing down */
+    }
+    
+    .action-icons {
+        display: flex;
+        gap: 12px;
+    }
+    
+    .action-icons a {
+        color: #40424C;
+        font-size: 14px;
+        text-decoration: none;
+    }
+    
+    .action-icons a:hover {
+        color: #000;
+    }
+
+    /* --- Button Hover States --- */
+    .btn.text-white:hover {
+        background-color: #1a1a1a !important;
+        opacity: 0.9;
+    }
+    .btn-outline-secondary:hover {
+        background-color: #f8f9fa !important;
+        border-color: #6c757d !important;
+        color: #40424C !important;
+    }
+    .btn-outline-light:hover {
+        background-color: #f8f9fa !important;
+        border-color: #dee2e6 !important;
+        color: #40424C !important;
+    }
+
+    /* --- Category Filter Tabs --- */
+    .category-filter-tabs {
+        display: flex;
+        gap: 8px;
+        margin-bottom: 20px;
+        flex-wrap: wrap;
+    }
+    
+    .category-tab {
+        background-color: #fff;
+        color: #40424C;
+        border: 1px solid #e0e0e0;
+        padding: 8px 16px;
+        border-radius: 6px;
+        font-size: 12px;
+        font-weight: 500;
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+    
+    .category-tab:hover {
+        background-color: #f8f9fa;
+        border-color: #6c757d;
+    }
+    
+    .category-tab.active {
+        background-color: #262626;
+        color: #fff;
+        border-color: #262626;
+    }
+    
+    /* --- Category Badge in Table --- */
+    .category-badge {
+        display: inline-block;
+        font-size: 11px;
+        padding: 2px 8px;
+        border-radius: 4px;
+        border: 1px solid #e5e7eb;
+        background: #f9fafb;
+        color: #374151;
+    }
+</style>
+
+<div class="product-page">
+    @Html.AntiForgeryToken()
+
+    <!-- Header -->
+    <div class="product-header">
+        <div style="display: flex; align-items: center; gap: 16px;">
+            <!-- <a asp-controller="Company" asp-action="Details" asp-route-id="@companyId" class="back-to-company-btn">
+                <i class="bx bx-arrow-back"></i> Back to Company
+            </a> -->
+            <h2 class="product-title">Product List</h2>
+        </div>
+        <div class="d-flex justify-content-end gap-2">
+            <button class="btn text-white" style="width: 110px; background-color: #262626;" onclick="loadCreateForm()">Create</button>
+            <button class="btn btn-outline-secondary" style="width: 110px;" onclick="openImportModal()">Import</button>
+            <div class="btn-group" role="group">
+                <button class="btn btn-outline-light text-dark border" type="button" title="Column Settings">
+                    <i class="bi bi-sliders"></i>
+                </button>
+                <button type="button" class="btn btn-outline-light text-dark border" id="export-csv" title="Export CSV">
+                    <i class="bi bi-file-earmark-spreadsheet"></i>
+                </button>
+                <button type="button" class="btn btn-outline-light text-dark border" id="print-table" title="Print">
+                    <i class="bi bi-printer"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Category Filter Tabs -->
+    <div class="category-filter-tabs">
+        <button class="category-tab active" data-category="all" onclick="filterByCategory('all')">All</button>
+        <button class="category-tab" data-category="Software" onclick="filterByCategory('Software')">Software</button>
+        <button class="category-tab" data-category="Hardware" onclick="filterByCategory('Hardware')">Hardware</button>
+        <button class="category-tab" data-category="HardwareAndSoftware" onclick="filterByCategory('HardwareAndSoftware')">Hardware & Software</button>
+        <button class="category-tab" data-category="SecuritySystem" onclick="filterByCategory('SecuritySystem')">Security System</button>
+        <button class="category-tab" data-category="GBEGBE" onclick="filterByCategory('GBEGBE')">GBEGBE</button>
+        <button class="category-tab" data-category="FireAndLifeSafetySolution" onclick="filterByCategory('FireAndLifeSafetySolution')">Fire & Life Safety</button>
+    </div>
+
+    <!-- Table -->
+    <div class="product-table-container">
+        <table class="product-table">
+            <thead>
+                <tr>
+                    <th>Product Name</th>
+                    <th>Product Code</th>
+                    <th>Category</th>
+                    <th>Price</th>
+                    <th>Description</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model != null && Model.Any())
+                {
+                    @foreach (var item in Model)
+                    {
+                        var hasSubModules = item.SubModules != null && item.SubModules.Any();
+                        var rowId = "product-" + item.Id;
+                        
+                        <tr data-category="@item.Category">
+                            <td>
+                                <div class="product-name-cell">
+                                    @if (hasSubModules)
+                                    {
+                                        <i class="ph ph-caret-circle-down toggle-icon" onclick="toggleSubModules('@rowId')" id="icon-@rowId"></i>
+                                    }
+                                    else
+                                    {
+                                        <div style="width: 20px;"></div>
+                                    }
+                                    <span class="product-name">@item.ProductName</span>
+                                </div>
+                            </td>
+                            <td style="font-size: 14px;">@item.ProductCode</td>
+                            <td style="font-size: 14px;"><span class="category-badge">@item.Category</span></td>
+                            <td style="font-size: 14px;">@(item.Price.HasValue ? item.Price.Value.ToString("N2") : "-")</td>
+                            <td style="font-size: 14px;" title="@item.Description">@TruncateString(item.Description, 30)</td>
+                            <td>
+                                <div class="action-icons">
+                                    <a href="javascript:void(0);" onclick="loadEditForm('@item.Id')" title="Edit">
+                                        <i class="bx bx-edit-alt"></i>
+                                    </a>
+                                    <a href="javascript:void(0);" onclick="confirmDelete('@item.Id', '@item.ProductName')" title="Delete">
+                                        <i class="bx bx-trash"></i>
+                                    </a>
+                                    <a href="javascript:void(0);" onclick="togglePin('@item.Id')" title="Activity Template">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 256 256" style="display: inline-block; vertical-align: middle;"><path d="M224,208H203.94A88.05,88.05,0,0,0,144,64.37V32a16,16,0,0,0-16-16H80A16,16,0,0,0,64,32V136a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V80.46A72,72,0,0,1,181.25,208H32a8,8,0,0,0,0,16H224a8,8,0,0,0,0-16Zm-96-72H80V32h48V136ZM72,184a8,8,0,0,1,0-16h64a8,8,0,0,1,0,16Z"></path></svg>
+                                    </a>
+                                    <a href="javascript:void(0);" onclick="changeOrder('@item.Id')" title="Scoring Criteria">
+                                        <i class="bx bx-sort-down"></i>
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                        @if (hasSubModules)
+                        {
+                            @foreach (var sub in item.SubModules)
+                            {
+                                <tr class="submodule-row" data-parent="@rowId" data-category="@item.Category">
+                                    <td>@sub.SubModuleName</td>
+                                    <td></td>
+                                    <td></td>
+                                    <td></td>
+                                    <td>@sub.Description</td>
+                                    <td>
+                                        <div class="action-icons">
+                                            <a href="javascript:void(0);" onclick="editSubModule('@sub.Id', '@item.Id')" title="Edit"><i class="bx bx-edit-alt"></i></a>
+                                            <a href="javascript:void(0);" onclick="deleteSubModule('@sub.Id', '@sub.SubModuleName', '@item.Id')" title="Delete"><i class="bx bx-trash"></i></a>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        }
+                    }
+                }
+                else
+                {
+                    <tr>
+                        <td colspan="5" style="text-align: center; padding: 40px; color: #6c757d;">
+                            No products found. Click "Create" to add your first product.
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+
+
+<!-- Offcanvas (Slideout) -->
+<div class="offcanvas offcanvas-end" tabindex="-1" id="productOffcanvas" aria-labelledby="productOffcanvasLabel" style="width: 500px; font-family: 'Poppins', sans-serif;">
+    <div class="offcanvas-header" style="background-color: #fff; border-bottom: 1px solid #e0e0e0; padding: 20px 24px;">
+        <h5 id="productOffcanvasLabel" class="offcanvas-title" style="font-size: 16px; font-weight: 600; color: #414042; margin: 0;">Product</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+    </div>
+    <div class="offcanvas-body" style="background-color: #fff; padding: 24px;">
+        <div id="offcanvasContent">
+            <!-- Content loaded via AJAX -->
+            <div class="text-center mt-5">
+                <div class="spinner-border" style="color: #414042;" role="status">
+                    <span class="visually-hidden">Loading...</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    /* Offcanvas Form Styling */
+    #productOffcanvas .form-label {
+        font-family: 'Poppins', sans-serif;
+        font-size: 14px;
+        font-weight: 600;
+        color: #414042;
+        margin-bottom: 8px;
+    }
+    
+    #productOffcanvas .form-control {
+        font-family: 'Poppins', sans-serif;
+        font-size: 12px;
+        color: #414042;
+        border: 1px solid #d9dee3;
+        border-radius: 6px;
+        padding: 8px 12px;
+    }
+    
+    #productOffcanvas .form-control:focus {
+        border-color: #414042;
+        box-shadow: 0 0 0 0.2rem rgba(65, 64, 66, 0.1);
+    }
+    
+    #productOffcanvas .form-control::placeholder {
+        color: #9ca3af;
+        font-size: 12px;
+    }
+    
+    #productOffcanvas textarea.form-control {
+        resize: vertical;
+        min-height: 100px;
+    }
+    
+    #productOffcanvas .btn {
+        font-family: 'Poppins', sans-serif;
+        font-size: 12px;
+        padding: 8px 16px;
+        border-radius: 6px;
+    }
+    
+    #productOffcanvas .btn-dark {
+        background-color: #262626;
+        border-color: #262626;
+        color: #fff;
+    }
+    
+    #productOffcanvas .btn-dark:hover {
+        background-color: #1a1a1a;
+        border-color: #1a1a1a;
+    }
+    
+    #productOffcanvas .btn-outline-secondary {
+        color: #40424C;
+        border-color: #d9dee3;
+        background-color: #fff;
+    }
+    
+    #productOffcanvas .btn-outline-secondary:hover {
+        background-color: #f8f9fa;
+        border-color: #6c757d;
+        color: #40424C;
+    }
+    
+    #productOffcanvas .btn-link {
+        color: #40424C;
+        font-size: 14px;
+    }
+    
+    #productOffcanvas .btn-link:hover {
+        color: #1a1a1a;
+    }
+    
+    #productOffcanvas .text-danger {
+        font-size: 11px;
+        margin-top: 4px;
+    }
+    
+    #productOffcanvas .alert {
+        font-family: 'Poppins', sans-serif;
+        font-size: 12px;
+        border-radius: 6px;
+        padding: 12px 16px;
+    }
+    
+    #productOffcanvas .submodule-row {
+        margin-bottom: 8px;
+    }
+    
+    #productOffcanvas .submodule-row input {
+        font-size: 12px;
+    }
+</style>
+
+@section Scripts {
+    <!-- jQuery -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <!-- Toastr JS -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.js"></script>
+    <!-- SweetAlert2 -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <!-- XLSX for Excel file parsing -->
+    <script type="text/javascript" src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    
+    <script>
+        // Initialize toastr
+        toastr.options = {
+            "closeButton": true,
+            "progressBar": true,
+            "positionClass": "toast-bottom-right",
+            "timeOut": "3000",
+            "extendedTimeOut": "1000"
+        };
+        
+        // Show TempData messages as toastr
+        @if (TempData["Success"] != null)
+        {
+            <text>
+            toastr.success('@TempData["Success"]');
+            </text>
+        }
+        
+        @if (TempData["Error"] != null)
+        {
+            <text>
+            toastr.error('@TempData["Error"]');
+            </text>
+        }
+        
+        var productOffcanvas = new bootstrap.Offcanvas(document.getElementById('productOffcanvas'));
+        var companyId = '@companyId';
+
+        function loadCreateForm() {
+            var url = '@Url.Action("Create")';
+            if(companyId) {
+                url += '?companyId=' + companyId;
+            }
+            
+            $('#offcanvasContent').html('<div class="text-center mt-5"><div class="spinner-border text-primary" role="status"><span class="visually-hidden">Loading...</span></div></div>');
+            $('#productOffcanvasLabel').text('Create Product');
+            productOffcanvas.show();
+
+            $.get(url, function(data) {
+                $('#offcanvasContent').html(data);
+                initializeDynamicSubModules();
+            });
+        }
+
+        function loadEditForm(id) {
+            var url = '@Url.Action("Edit")/' + id;
+            
+            $('#offcanvasContent').html('<div class="text-center mt-5"><div class="spinner-border text-primary" role="status"><span class="visually-hidden">Loading...</span></div></div>');
+             $('#productOffcanvasLabel').text('Edit Product');
+            productOffcanvas.show();
+
+            $.get(url, function(data) {
+                $('#offcanvasContent').html(data);
+                initializeDynamicSubModules();
+            });
+        }
+
+        function initializeDynamicSubModules() {
+             // Re-attach event listeners for submodules since content is dynamic
+             const container = document.getElementById('subModulesContainer');
+             if(container) {
+                // Remove existing listeners to avoid doubles if any (though partial replace should be clean)
+                // Actually, since we replace HTML, just standard binding is fine.
+                // The _CreateOrEdit partial script block might not execute if loaded via AJAX depending on how jQuery handles it.
+                // Best to include the logic here or ensure it's in the partial.
+                // Assuming partial script runs, but let's be safe.
+             }
+        }
+        
+        // Function to update the product table without closing offcanvas
+        function updateProductTable(companyId) {
+            // Reload just the table body
+            var url = '@Url.Action("Index")' + '?companyId=' + companyId;
+            
+            fetch(url)
+                .then(response => response.text())
+                .then(html => {
+                    // Parse the HTML and extract just the table body
+                    var parser = new DOMParser();
+                    var doc = parser.parseFromString(html, 'text/html');
+                    var newTableBody = doc.querySelector('tbody');
+                    
+                    if (newTableBody) {
+                        var currentTableBody = document.querySelector('tbody');
+                        if (currentTableBody) {
+                            currentTableBody.innerHTML = newTableBody.innerHTML;
+                        }
+                    }
+                })
+                .catch(error => {
+                    console.error('Error updating product table:', error);
+                });
+        }
+        
+        // Make updateProductTable available globally
+        window.updateProductTable = updateProductTable;
+        
+        // Delete confirmation using SweetAlert2
+        function confirmDelete(productId, productName) {
+            Swal.fire({
+                title: 'Delete Product?',
+                text: `Are you sure you want to delete "${productName}"? This action cannot be undone.`,
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#dc3545',
+                cancelButtonColor: '#6c757d',
+                confirmButtonText: 'Yes, delete it!',
+                cancelButtonText: 'Cancel'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    // Create form and submit
+                    var form = document.createElement('form');
+                    form.method = 'POST';
+                    form.action = '@Url.Action("DeleteConfirmed")';
+                    
+                    var idInput = document.createElement('input');
+                    idInput.type = 'hidden';
+                    idInput.name = 'id';
+                    idInput.value = productId;
+                    form.appendChild(idInput);
+                    
+                    var token = document.createElement('input');
+                    token.type = 'hidden';
+                    token.name = '__RequestVerificationToken';
+                    token.value = document.querySelector('input[name="__RequestVerificationToken"]').value;
+                    form.appendChild(token);
+                    
+                    document.body.appendChild(form);
+                    form.submit();
+                }
+            });
+        }
+        
+        window.confirmDelete = confirmDelete;
+        
+        // SubModule functions
+        function editSubModule(subModuleId, productId) {
+            // For now, open the product edit form
+            // In the future, you could create a dedicated submodule edit modal
+            loadEditForm(productId);
+        }
+        
+        function deleteSubModule(subModuleId, subModuleName, productId) {
+            Swal.fire({
+                title: 'Delete Submodule?',
+                text: `Are you sure you want to delete "${subModuleName}"? This action cannot be undone.`,
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#dc3545',
+                cancelButtonColor: '#6c757d',
+                confirmButtonText: 'Yes, delete it!',
+                cancelButtonText: 'Cancel'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    // Create form and submit
+                    var form = document.createElement('form');
+                    form.method = 'POST';
+                    form.action = '@Url.Action("DeleteSubModule")';
+                    
+                    var idInput = document.createElement('input');
+                    idInput.type = 'hidden';
+                    idInput.name = 'subModuleId';
+                    idInput.value = subModuleId;
+                    form.appendChild(idInput);
+                    
+                    var productIdInput = document.createElement('input');
+                    productIdInput.type = 'hidden';
+                    productIdInput.name = 'productId';
+                    productIdInput.value = productId;
+                    form.appendChild(productIdInput);
+                    
+                    var token = document.createElement('input');
+                    token.type = 'hidden';
+                    token.name = '__RequestVerificationToken';
+                    token.value = document.querySelector('input[name="__RequestVerificationToken"]').value;
+                    form.appendChild(token);
+                    
+                    document.body.appendChild(form);
+                    form.submit();
+                }
+            });
+        }
+        
+        window.editSubModule = editSubModule;
+        window.deleteSubModule = deleteSubModule;
+        
+        // Toggle submodules
+        function toggleSubModules(rowId) {
+            var subModules = document.querySelectorAll('tr.submodule-row[data-parent="' + rowId + '"]');
+            var icon = document.getElementById('icon-' + rowId);
+            
+            subModules.forEach(function(row) {
+                row.classList.toggle('show');
+            });
+            
+            icon.classList.toggle('rotated');
+        }
+        
+        window.toggleSubModules = toggleSubModules;
+        
+        // Pin/Unpin product - redirect to Activity Template page
+        function togglePin(productId) {
+            window.location.href = '@Url.Action("Index", "ActivityTemplate")' + '?productId=' + productId;
+        }
+        
+        // Change product order - redirect to Scoring Criteria page
+        function changeOrder(productId) {
+            window.location.href = '@Url.Action("ScoringCriteria", "Product")' + '?productId=' + productId;
+        }
+        
+        // Pin/Unpin submodule
+        function toggleSubModulePin(subModuleId) {
+            // Implement submodule pin functionality
+            toastr.info('Submodule pin functionality to be implemented');
+            console.log('Toggle pin for submodule:', subModuleId);
+        }
+        
+        // Change submodule order
+        function changeSubModuleOrder(subModuleId) {
+            // Implement submodule order change functionality
+            toastr.info('Submodule order change functionality to be implemented');
+            console.log('Change order for submodule:', subModuleId);
+        }
+        
+        window.togglePin = togglePin;
+        window.changeOrder = changeOrder;
+        window.toggleSubModulePin = toggleSubModulePin;
+        window.changeSubModuleOrder = changeSubModuleOrder;
+
+        // --- PRODUCT FORM SUBMISSION (for AJAX-loaded partial) ---
+        function submitProductForm(action) {
+            const form = document.getElementById('productForm');
+            if (!form) {
+                console.error('Product form not found');
+                return;
+            }
+            
+            const formData = new FormData(form);
+            formData.append('saveAction', action);
+            
+            // Show loading state
+            const submitButtons = form.querySelectorAll('button[data-save-action]');
+            submitButtons.forEach(btn => {
+                btn.disabled = true;
+                const originalText = btn.textContent;
+                btn.setAttribute('data-original-text', originalText);
+                btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Saving...';
+            });
+            
+            fetch(form.action, {
+                method: 'POST',
+                body: formData,
+                headers: {
+                    'RequestVerificationToken': form.querySelector('input[name="__RequestVerificationToken"]').value
+                }
+            })
+            .then(response => {
+                // Check if it's a JSON response
+                const contentType = response.headers.get('content-type');
+                if (contentType && contentType.includes('application/json')) {
+                    return response.json();
+                } else if (response.redirected) {
+                    // Success - redirect to the product list
+                    window.location.href = response.url;
+                    return null;
+                } else {
+                    return response.text();
+                }
+            })
+            .then(data => {
+                if (!data) return; // Redirect happened
+                
+                if (typeof data === 'object') {
+                    // Handle JSON response
+                    if (data.success === false) {
+                        // Show error message
+                        if (typeof toastr !== 'undefined') {
+                            toastr.error(data.message || 'An error occurred while saving the product.');
+                        } else {
+                            alert(data.message || 'An error occurred while saving the product.');
+                        }
+                    } else if (data.success && data.action === 'saveAndNew') {
+                        // Handle "Save & New" - reload the create form
+                        if (typeof toastr !== 'undefined') {
+                            toastr.success('Product created successfully!');
+                        }
+                        
+                        // Reload the create form with empty fields
+                        const companyId = data.companyId;
+                        const url = '@Url.Action("Create")' + '?companyId=' + companyId;
+                        
+                        fetch(url)
+                            .then(response => response.text())
+                            .then(html => {
+                                document.getElementById('offcanvasContent').innerHTML = html;
+                                // Re-initialize the form
+                                if (typeof initializeDynamicSubModules === 'function') {
+                                    initializeDynamicSubModules();
+                                }
+                            });
+                        
+                        // Reload the product table in the background without closing offcanvas
+                        updateProductTable(companyId);
+                    }
+                } else if (typeof data === 'string') {
+                    // Validation errors - reload the form content
+                    document.getElementById('offcanvasContent').innerHTML = data;
+                    if (typeof initializeDynamicSubModules === 'function') {
+                        initializeDynamicSubModules();
+                    }
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                if (typeof toastr !== 'undefined') {
+                    toastr.error('An error occurred while saving the product.');
+                } else {
+                    alert('An error occurred while saving the product.');
+                }
+            })
+            .finally(() => {
+                // Reset button state
+                submitButtons.forEach(btn => {
+                    btn.disabled = false;
+                    const originalText = btn.getAttribute('data-original-text');
+                    btn.innerHTML = originalText || 'Save';
+                });
+            });
+        }
+        
+        // Expose to global scope for onclick handlers
+        window.submitProductForm = submitProductForm;
+        console.log('submitProductForm registered:', typeof window.submitProductForm);
+        
+        // Event delegation for dynamically loaded form buttons
+        document.addEventListener('click', function(e) {
+            const btn = e.target.closest('button[data-save-action]');
+            if (btn) {
+                e.preventDefault();
+                submitProductForm(btn.getAttribute('data-save-action'));
+            }
+        });
+
+        // --- IMPORT FUNCTIONALITY ---
+        function openImportModal() {
+            Swal.fire({
+                title: 'Import Products',
+                html: `
+                    <div style="text-align: left;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+                            <p style="font-size: 13px; color: #666; margin: 0;">Upload an Excel (.xlsx, .xls) or CSV file with product data.</p>
+                            <button type="button" onclick="downloadSampleTemplate()" style="display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; font-size: 12px; color: #fff; background-color: #217346; border: none; border-radius: 4px; cursor: pointer; transition: background-color 0.2s; font-weight: 500;" onmouseover="this.style.backgroundColor='#1a5c37'" onmouseout="this.style.backgroundColor='#217346'">
+                                <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" style="flex-shrink: 0;">
+                                    <path d="M.5 9.9a.5.5 0 0 1 .5.5v2.5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-2.5a.5.5 0 0 1 1 0v2.5a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2v-2.5a.5.5 0 0 1 .5-.5z"/>
+                                    <path d="M7.646 11.854a.5.5 0 0 0 .708 0l3-3a.5.5 0 0 0-.708-.708L8.5 10.293V1.5a.5.5 0 0 0-1 0v8.793L5.354 8.146a.5.5 0 1 0-.708.708l3 3z"/>
+                                </svg>
+                                Download Sample
+                            </button>
+                        </div>
+                        <p style="font-size: 12px; color: #666; margin-bottom: 8px; font-weight: 500;">Required columns:</p>
+                        <ul style="font-size: 12px; color: #666; margin-bottom: 16px; padding-left: 20px;">
+                            <li>Product Name / ProductName</li>
+                            <li>Product Code / ProductCode</li>
+                            <li>Category / ProductCategory (Software or Hardware)</li>
+                            <li>Description (optional)</li>
+                            <li>SubModule Name / SubModuleName (optional - use semicolon to separate multiple)</li>
+                            <li>SubModule Description / SubModuleDescription (optional - use semicolon to separate multiple)</li>
+                        </ul>
+                        <p style="font-size: 11px; color: #999; margin-bottom: 16px; font-style: italic;">Example: SubModule Name: "Module A; Module B" with SubModule Description: "Description A; Description B"</p>
+                        <input type="file" id="importFile" accept=".csv,.xlsx,.xls" class="form-control" style="font-size: 13px;">
+                        <div id="importPreview" style="margin-top: 16px; display: none;">
+                            <p style="font-size: 12px; color: #40424C; margin-bottom: 8px; font-weight: 500;">Preview:</p>
+                            <div id="importPreviewContent" style="max-height: 300px; overflow: auto; border: 1px solid #e5e5e5; border-radius: 6px; background: #fff;"></div>
+                        </div>
+                    </div>
+                `,
+                showCancelButton: true,
+                confirmButtonText: 'Import',
+                cancelButtonText: 'Cancel',
+                confirmButtonColor: '#262626',
+                cancelButtonColor: '#6c757d',
+                width: '800px',
+                didOpen: () => {
+                    const fileInput = document.getElementById('importFile');
+                    fileInput.addEventListener('change', handleFilePreview);
+                },
+                preConfirm: () => {
+                    const fileInput = document.getElementById('importFile');
+                    if (!fileInput.files || fileInput.files.length === 0) {
+                        Swal.showValidationMessage('Please select a file to import');
+                        return false;
+                    }
+                    return fileInput.files[0];
+                }
+            }).then((result) => {
+                if (result.isConfirmed && result.value) {
+                    uploadImportFile(result.value);
+                }
+            });
+        }
+
+        function handleFilePreview(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            const extension = file.name.split('.').pop().toLowerCase();
+
+            reader.onload = function(e) {
+                const preview = document.getElementById('importPreview');
+                const previewContent = document.getElementById('importPreviewContent');
+                
+                if (extension === 'csv') {
+                    const text = e.target.result;
+                    const lines = text.split('\n').filter(line => line.trim() !== '').slice(0, 6);
+                    
+                    if (lines.length === 0) {
+                        previewContent.innerHTML = '<p style="color: #999; font-size: 12px; text-align: center; padding: 20px;">Empty file</p>';
+                        preview.style.display = 'block';
+                        return;
+                    }
+                    
+                    const parseCsvLine = (line) => {
+                        const values = [];
+                        let currentValue = '';
+                        let inQuotes = false;
+                        
+                        for (let i = 0; i < line.length; i++) {
+                            const char = line[i];
+                            if (char === '"') {
+                                inQuotes = !inQuotes;
+                            } else if (char === ',' && !inQuotes) {
+                                values.push(currentValue.trim());
+                                currentValue = '';
+                            } else {
+                                currentValue += char;
+                            }
+                        }
+                        values.push(currentValue.trim());
+                        return values;
+                    };
+                    
+                    const headers = parseCsvLine(lines[0]);
+                    const rows = lines.slice(1).map(line => parseCsvLine(line));
+                    
+                    let tableHtml = `
+                        <div style="background: #fff; border-radius: 6px; overflow: hidden;">
+                            <table style="width: 100%; border-collapse: collapse; font-size: 12px;">
+                                <thead>
+                                    <tr style="background-color: #f8f9fa; border-bottom: 2px solid #dee2e6;">
+                    `;
+                    
+                    headers.forEach(header => {
+                        tableHtml += `<th style="padding: 10px 12px; text-align: left; font-weight: 600; color: #40424C; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 120px;" title="${header}">${header}</th>`;
+                    });
+                    
+                    tableHtml += `
+                                    </tr>
+                                </thead>
+                                <tbody>
+                    `;
+                    
+                    rows.forEach((row, rowIndex) => {
+                        tableHtml += `<tr style="border-bottom: 1px solid #e5e5e5; ${rowIndex % 2 === 0 ? 'background-color: #fafafa;' : ''}">`;
+                        row.forEach(cell => {
+                            tableHtml += `<td style="padding: 8px 12px; color: #666; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 120px;" title="${cell}">${cell || '-'}</td>`;
+                        });
+                        tableHtml += `</tr>`;
+                    });
+                    
+                    tableHtml += `
+                                </tbody>
+                            </table>
+                        </div>
+                    `;
+                    
+                    if (lines.length > 6) {
+                        tableHtml += `<p style="font-size: 11px; color: #999; margin-top: 8px; text-align: center;">Showing first 5 rows of ${lines.length - 1} total rows</p>`;
+                    }
+                    
+                    previewContent.innerHTML = tableHtml;
+                    preview.style.display = 'block';
+                } else if (extension === 'xlsx' || extension === 'xls') {
+                    try {
+                        const data = new Uint8Array(e.target.result);
+                        const workbook = XLSX.read(data, { type: 'array' });
+                        const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+                        const jsonData = XLSX.utils.sheet_to_json(firstSheet, { header: 1 });
+                        
+                        if (jsonData.length === 0) {
+                            previewContent.innerHTML = '<p style="color: #999; font-size: 12px; text-align: center; padding: 20px;">Empty file</p>';
+                            preview.style.display = 'block';
+                            return;
+                        }
+                        
+                        const previewRows = jsonData.slice(0, 6);
+                        let tableHtml = `
+                            <div style="background: #fff; border-radius: 6px; overflow: hidden;">
+                                <table style="width: 100%; border-collapse: collapse; font-size: 12px;">
+                                    <thead>
+                                        <tr style="background-color: #f8f9fa; border-bottom: 2px solid #dee2e6;">
+                        `;
+                        
+                        const headers = previewRows[0];
+                        headers.forEach(header => {
+                            tableHtml += `<th style="padding: 10px 12px; text-align: left; font-weight: 600; color: #40424C; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 120px;" title="${header || ''}">${header || ''}</th>`;
+                        });
+                        
+                        tableHtml += `
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                        `;
+                        
+                        for (let i = 1; i < previewRows.length; i++) {
+                            tableHtml += `<tr style="border-bottom: 1px solid #e5e5e5; ${i % 2 === 0 ? 'background-color: #fafafa;' : ''}">`;
+                            const row = previewRows[i];
+                            for (let j = 0; j < headers.length; j++) {
+                                const cell = row[j] !== undefined ? row[j] : '';
+                                tableHtml += `<td style="padding: 8px 12px; color: #666; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 120px;" title="${cell}">${cell || '-'}</td>`;
+                            }
+                            tableHtml += '</tr>';
+                        }
+                        
+                        tableHtml += `
+                                    </tbody>
+                                </table>
+                            </div>
+                        `;
+                        
+                        if (jsonData.length > 6) {
+                            tableHtml += `<p style="font-size: 11px; color: #999; margin-top: 8px; text-align: center;">Showing first 5 rows of ${jsonData.length - 1} total rows</p>`;
+                        }
+                        
+                        previewContent.innerHTML = tableHtml;
+                        preview.style.display = 'block';
+                    } catch (error) {
+                        console.error('Error parsing Excel file:', error);
+                        previewContent.innerHTML = `
+                            <div style="text-align: center; padding: 30px; background: #f8f9fa; border-radius: 6px;">
+                                <i class="bi bi-file-earmark-excel" style="font-size: 48px; color: #217346; margin-bottom: 12px;"></i>
+                                <p style="color: #40424C; font-size: 13px; font-weight: 500; margin-bottom: 4px;">${file.name}</p>
+                                <p style="color: #666; font-size: 12px; margin: 0;">Excel file ready to import</p>
+                            </div>
+                        `;
+                        preview.style.display = 'block';
+                    }
+                }
+            };
+
+            if (extension === 'csv') {
+                reader.readAsText(file);
+            } else {
+                reader.readAsArrayBuffer(file);
+            }
+        }
+
+        function downloadSampleTemplate() {
+            const headers = [
+                'Product Name',
+                'Product Code',
+                'Category',
+                'Description',
+                'SubModule Name',
+                'SubModule Description'
+            ];
+            
+            const sampleRows = [
+                [
+                    'Enterprise Software Suite',
+                    'ENT-001',
+                    'Software',
+                    'Complete enterprise management solution',
+                    'User Management; Reporting; Analytics',
+                    'Manage users and permissions; Generate reports; Data analytics dashboard'
+                ],
+                [
+                    'Cloud Storage Pro',
+                    'CLD-002',
+                    'Software',
+                    'Secure cloud storage solution',
+                    'File Sync; Backup',
+                    'Automatic file synchronization; Automated backup system'
+                ],
+                [
+                    'Marketing Automation',
+                    'MKT-003',
+                    'Hardware',
+                    'Automated marketing platform',
+                    '',
+                    ''
+                ]
+            ];
+            
+            let csvContent = headers.map(h => `"${h}"`).join(',') + '\n';
+            sampleRows.forEach(row => {
+                csvContent += row.map(cell => `"${cell}"`).join(',') + '\n';
+            });
+            
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            const url = URL.createObjectURL(blob);
+            link.setAttribute('href', url);
+            link.setAttribute('download', 'product_import_sample.csv');
+            link.style.visibility = 'hidden';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        function uploadImportFile(file) {
+            const formData = new FormData();
+            formData.append('file', file);
+            
+            if (companyId) {
+                formData.append('companyId', companyId);
+            }
+
+            Swal.fire({
+                title: 'Importing...',
+                html: 'Please wait while we import your products.',
+                allowOutsideClick: false,
+                allowEscapeKey: false,
+                didOpen: () => {
+                    Swal.showLoading();
+                }
+            });
+
+            fetch('@Url.Action("Import", "Product")', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => {
+                console.log('Response status:', response.status);
+                if (!response.ok) {
+                    return response.json().then(data => {
+                        throw new Error(data.message || `HTTP error! status: ${response.status}`);
+                    }).catch(err => {
+                        if (err.message) throw err;
+                        throw new Error(`HTTP error! status: ${response.status}`);
+                    });
+                }
+                return response.json();
+            })
+            .then(data => {
+                console.log('Import response:', data);
+                if (data.success) {
+                    Swal.fire({
+                        title: 'Success!',
+                        text: data.message,
+                        icon: 'success',
+                        confirmButtonColor: '#262626'
+                    }).then(() => {
+                        location.reload(); // Refresh the page to show new products
+                    });
+                } else {
+                    Swal.fire({
+                        title: 'Error!',
+                        text: data.message || 'Failed to import products.',
+                        icon: 'error',
+                        confirmButtonColor: '#262626'
+                    });
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                Swal.fire({
+                    title: 'Error!',
+                    text: error.message || 'An error occurred while importing products.',
+                    icon: 'error',
+                    confirmButtonColor: '#262626'
+                });
+            });
+        }
+
+        window.openImportModal = openImportModal;
+        window.downloadSampleTemplate = downloadSampleTemplate;
+
+        // --- CATEGORY FILTERING ---
+        function filterByCategory(category) {
+            // Update active tab
+            document.querySelectorAll('.category-tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            document.querySelector(`.category-tab[data-category="${category}"]`).classList.add('active');
+            
+            // Filter table rows
+            const rows = document.querySelectorAll('.product-table tbody tr');
+            rows.forEach(row => {
+                if (category === 'all') {
+                    row.style.display = '';
+                } else {
+                    const rowCategory = row.getAttribute('data-category');
+                    if (rowCategory === category) {
+                        row.style.display = '';
+                    } else {
+                        row.style.display = 'none';
+                    }
+                }
+            });
+        }
+        
+        window.filterByCategory = filterByCategory;
+    </script>
+}

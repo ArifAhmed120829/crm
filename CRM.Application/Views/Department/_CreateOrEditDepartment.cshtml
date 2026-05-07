@@ -1,0 +1,73 @@
+@model CRM.Core.Models.Department
+
+<style>
+    .form-label { font-family:'Poppins',sans-serif; font-size:14px; font-weight:500; color:#374151; margin-bottom:8px; }
+    .form-control { font-family:'Poppins',sans-serif; font-size:13px; color:#111827; border:1px solid #d1d5db; border-radius:6px; padding:10px 12px; transition:border-color 0.2s,box-shadow 0.2s; }
+    .form-control:focus { border-color:#6366f1; box-shadow:0 0 0 3px rgba(99,102,241,0.1); outline:none; }
+    .btn-save { background-color:#111827; color:#fff; border:none; padding:10px 24px; border-radius:6px; font-size:14px; font-weight:500; cursor:pointer; width:100%; transition:background-color 0.2s; }
+    .btn-save:hover { background-color:#000; color:#fff; }
+</style>
+
+<form id="deptForm" action="@Url.Action("SaveDepartment", "Department")" method="post" onsubmit="return false">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="Id" value="@Model.Id" />
+    <input type="hidden" name="CompanyId" value="@Model.CompanyId" />
+
+    <div class="mb-4">
+        <label class="form-label">Department Name <span class="text-danger">*</span></label>
+        <input name="Name" value="@Model.Name" class="form-control" placeholder="Enter department name" />
+    </div>
+
+    <div id="deptFormAlert" class="alert alert-danger d-none" style="font-size:13px; padding:10px; margin-bottom:20px;"></div>
+
+    <div class="mt-4">
+        <button type="submit" class="btn-save" id="btnSaveDept">
+            @(Model.Id == Guid.Empty ? "Create Department" : "Save Changes")
+        </button>
+    </div>
+</form>
+
+<script>
+    (function () {
+        var form = document.getElementById('deptForm');
+        if (!form) return;
+        form.addEventListener('submit', function (e) {
+            e.preventDefault();
+            var nameVal = form.querySelector('[name="Name"]').value.trim();
+            var alertEl = document.getElementById('deptFormAlert');
+            if (!nameVal) {
+                alertEl.classList.remove('d-none');
+                alertEl.textContent = 'Department Name is required.';
+                return;
+            }
+            alertEl.classList.add('d-none');
+            var btn = document.getElementById('btnSaveDept');
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status"></span> Saving...';
+
+            var formData = new FormData(form);
+            fetch(form.action, {
+                method: 'POST',
+                body: new URLSearchParams(formData)
+            })
+            .then(function (r) { return r.json(); })
+            .then(function (res) {
+                if (res.success) {
+                    bootstrap.Offcanvas.getInstance(document.getElementById('deptOffcanvas')).hide();
+                    toastr.success('Department saved successfully.');
+                    if (typeof departmentsTable !== 'undefined') departmentsTable.replaceData();
+                } else {
+                    alertEl.classList.remove('d-none');
+                    alertEl.textContent = res.message || 'Error saving department.';
+                    btn.disabled = false;
+                    btn.textContent = 'Save';
+                }
+            })
+            .catch(function () {
+                alertEl.classList.remove('d-none');
+                alertEl.textContent = 'Server error occurred.';
+                btn.disabled = false;
+            });
+        });
+    })();
+</script>
